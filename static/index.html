@@ -11,7 +11,7 @@
 <button id="begin" data-t="begin">Tap anywhere to start Culnisense</button>
 <main>
   <div class="langs" id="chips"></div>
-  <select id="lang" aria-label="Language"></select>
+  <select id="lang" aria-label="Language" hidden></select>
   <div id="notice" class="card" role="alert" hidden></div>
 
   <section id="home">
@@ -69,6 +69,11 @@
     <button data-go="home" data-t="back"></button>
   </section>
 </main>
+<div id="hearbar" data-state="micoff">
+  <div class="meter" aria-hidden="true"><i id="level"></i></div>
+  <b id="micstate">Mic off</b>
+  <span id="heardtext" aria-live="polite"></span>
+</div>
 <script src="/static/audio.js"></script>
 <script src="/static/app.js"></script>
 </body>
