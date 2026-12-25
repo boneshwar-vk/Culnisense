@@ -90,12 +90,16 @@ def strings(lang: str):
     """Screen text. Hand translations ship with the app; anything missing is translated once and cached."""
     table = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))
     built = table.get(lang_ok(lang)[:2], {})
-    return {k: built.get(k) or brain.tr(v, lang) for k, v in table["en"].items()}
+    missing = [k for k in table["en"] if not built.get(k)]
+    made = dict(zip(missing, brain.tr_many([table["en"][k] for k in missing], lang)))
+    return {k: built.get(k) or made[k] for k in table["en"]}
 
 
 @app.get("/api/recipes")
 def recipes(lang: str = "en-IN", q: str = ""):
-    return [{"id": r["id"], "name": brain.tr(r["name"], lang_ok(lang))} for r in store.search(q, 30)]
+    found = store.search(q, 30)
+    names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
+    return [{"id": r["id"], "name": name} for r, name in zip(found, names)]
 
 
 @app.get("/api/recipes/{rid}")
