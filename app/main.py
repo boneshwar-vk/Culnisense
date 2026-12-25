@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, mcp, sarvam_api as sv, store, trace
+from . import brain, config, mcp, sarvam_api as sv, store, trace, voice_agent
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -241,6 +241,11 @@ class Ask(BaseModel):
 def recipe_helpline(body: Ask, authorization: str = Header("")):
     require_token(authorization)
     return {"answer": brain.helpline(body.question, lang_ok(body.language))}
+
+
+@app.post("/api/agent/ask")
+async def ask_agent(body: Ask):
+    return {"answer": await voice_agent.ask(body.question, lang_ok(body.language))}
 
 
 @app.post("/mcp")
