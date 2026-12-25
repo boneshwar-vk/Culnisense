@@ -50,9 +50,10 @@ Only tick a product on the submission form once you have seen it work.
 2. In Sarvam Voice Agents, create a cooking helpline agent and add an [HTTPS tool](https://docs.sarvam.ai/voice-agents/build/tools/https-tool.md).
 3. Tool: `POST https://YOUR-APP/api/tools/recipe-helpline`, header `Authorization: Bearer YOUR_TOOL_TOKEN`, body `{"question": "...", "language": "hi-IN"}`.
 4. Make a test call and keep a recording for the demo.
+5. Put the agent's `AGENT_ORG_ID`, `AGENT_WORKSPACE_ID` and `AGENT_APP_ID` in `.env`, then run `python -m scripts.ask_agent "How do I make tomato rice?"`. The app can also reach the agent at `POST /api/agent/ask` with `{"question": "...", "language": "hi-IN"}` (`app/voice_agent.py`, Python 3.11+). There is no button for this on screen yet.
 
 ### Cowork setup
-Add `https://YOUR-APP/mcp` as a custom MCP connector with the same Bearer token, then ask: "Find two tomato dishes and make one shopping list." I have not confirmed that your Cowork plan allows custom connectors.
+Add `https://YOUR-APP/mcp` as a custom MCP connector with the same Bearer token, then ask: "Find two tomato dishes and make one shopping list." Not tested: [Sarvam's connector docs](https://docs.sarvam.ai/cowork/build/connectors) describe OAuth sign-in and do not mention custom connectors with a Bearer token, so this may not be possible yet.
 
 ## Put it online (live link)
 
