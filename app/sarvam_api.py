@@ -40,7 +40,7 @@ def transcribe(wav: bytes, lang: str) -> str:
 # Product: Sarvam 105B
 def chat_json(system: str, user: str, max_tokens: int = 700) -> dict:
     res = client().chat.completions(
-        model="sarvam-105b", temperature=0.2, max_tokens=max_tokens, reasoning_effort="none",
+        model="sarvam-105b", temperature=0.2, max_tokens=max_tokens, reasoning_effort=None,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
     return parse_json(res.choices[0].message.content)
 
