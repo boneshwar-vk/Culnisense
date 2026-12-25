@@ -23,6 +23,8 @@ main{padding-bottom:150px}
 #hearbar b{font-size:18px}#heardtext{color:#BDB9AE;min-height:1.4em}
 #hearbar[data-state=hearing]{border-color:#4ADE80}#hearbar[data-state=hearing]#hearbar[data-state=hearing] b{color:#4ADE80}
 #hearbar[data-state=thinking]{border-color:#FFC233}#hearbar[data-state=thinking] b{color:#FFC233}
+.how{margin:0;padding:12px 12px 12px 32px;color:#BDB9AE;font-weight:400}
+progress{width:100%;height:10px;accent-color:#FFC233}
 #list{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#list .card{font-size:15px;min-height:52px}
 #hearbar{align-items:center;text-align:center}
 .dots{display:flex;gap:10px;height:40px;align-items:center}

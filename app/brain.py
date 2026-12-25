@@ -1,4 +1,5 @@
 """Recipe planning, voice intents and camera judgement. Prompts live here."""
+import re
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 import json, uuid
@@ -30,10 +31,14 @@ def tr_many(texts: list[str], lang: str) -> list[str]:
 
 
 def localise(recipe: dict, lang: str) -> dict:
-    return {"id": recipe["id"], "name": tr(recipe["name"], lang),
-            "ingredients": [tr(x, lang) for x in recipe["ingredients"]],
-            "missing": [tr(x, lang) for x in recipe.get("missing", [])],
-            "steps": [{**s, "say": tr(s["do"], lang)} for s in recipe["steps"]]}
+    ingredients, missing, steps = recipe["ingredients"], recipe.get("missing", []), recipe["steps"]
+    texts = [recipe["name"], *ingredients, *missing, *[s["do"] for s in steps], *[s["look_for"] for s in steps]]
+    done = iter(tr_many(texts, lang))
+    take = lambda n: [next(done) for _ in range(n)]
+    name = next(done)
+    ing, miss, say, cue = take(len(ingredients)), take(len(missing)), take(len(steps)), take(len(steps))
+    return {"id": recipe["id"], "name": name, "ingredients": ing, "missing": miss,
+            "steps": [{**s, "say": say[n], "cue": cue[n]} for n, s in enumerate(steps)]}
 
 
 PLAN = """You turn a recipe or task text into JSON. Write every value in simple English. Reply with JSON only:
@@ -59,15 +64,37 @@ def make_recipe(text: str) -> dict:
 
 INTENT = """You are the voice brain of a hands-free cooking assistant, often used by blind people.
 The user's words are transcribed speech. Reply with JSON only:
-{"intent": "choose|start|next|previous|repeat|wait|resume|stop|yes|no|look|question|ignore", "dish": str, "reply": str}
+{"intent": "choose|start|next|previous|repeat|wait|resume|stop|yes|no|look|cue|question|ignore", "dish": str, "reply": str}
 - choose: they name a dish; put its English name in "dish".
 - look: answering needs the camera (what is in the pan, is it done, read a date or label).
+- cue: they ask how the food should look when this step is done.
 - question: a cooking question; answer in "reply" in one or two short sentences.
 - ignore: background chatter or noise.
 "reply" must be in %s. Never say food is safe to eat, and never say you can detect gas or fire."""
 
 
+# Whole phrases only, so ordinary talk in the kitchen never skips a step.
+COMMANDS = {
+    "next": {"next", "next step", "अगला", "आगे", "ಮುಂದೆ", "ಮುಂದಿನದು", "அடுத்து", "அடுத்தது"},
+    "repeat": {"repeat", "say again", "say that again", "दोहराओ", "फिर से", "ಮತ್ತೆ ಹೇಳಿ", "மீண்டும்", "திரும்ப சொல்லு"},
+    "previous": {"previous", "previous step", "go back", "पिछला", "ಹಿಂದೆ", "முந்தையது"},
+    "stop": {"stop", "रुको", "ನಿಲ್ಲಿಸಿ", "நிறுத்து"},
+    "wait": {"wait", "pause"},
+    "resume": {"continue", "resume"},
+    "cue": {"how should it look", "what should it look like", "what do i look for"},
+}
+
+
+def quick_command(text: str) -> str:
+    said = " ".join(re.sub(r"[.,!?।]", " ", text.lower()).split())
+    return next((intent for intent, phrases in COMMANDS.items() if said in phrases), "")
+
+
 def understand(text: str, lang: str, recipe: dict | None, step: int) -> dict:
+    quick = quick_command(text) if recipe else ""
+    if quick:
+        trace.add("App decision", "instant command, no model call", f'heard: "{text}"', f"intent: {quick}")
+        return {"intent": quick, "dish": "", "reply": ""}
     context = ""
     if recipe:
         current = recipe["steps"][min(step, len(recipe["steps"]) - 1)]["do"]

@@ -17,6 +17,8 @@
   <section id="home">
     <div><h1>Culnisense</h1><p data-t="what"></p></div>
     <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="say"></div></div>
+    <ol class="card how"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+    <div class="card" id="journey" hidden><b data-t="learned"></b> <span id="learnedlist"></span></div>
     <div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
     <button data-go="add" data-t="add"></button>
   </section>
@@ -59,6 +61,8 @@
   <section id="cooking" hidden>
     <div><h1 id="stepno"></h1><p data-t="watch"></p></div>
     <div class="alert" id="now" aria-live="polite"></div>
+    <progress id="bar" max="1" value="0"></progress>
+    <div class="card" id="cue" hidden><b data-t="lookfor"></b> <span id="cuetext"></span></div>
     <div class="card" id="unsure" hidden><div data-t="cant"></div><p data-t="stir"></p><p data-t="timer"></p>
       <button class="primary" id="yes" data-t="yes"></button> <button id="no" data-t="no"></button></div>
     <div class="card" id="chat" hidden></div>

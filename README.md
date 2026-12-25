@@ -1,6 +1,15 @@
 # Culnisense: a hands-free cooking companion
 
+**The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time. A recipe says "fry for 6 minutes", but every stove is different.
+
 Point a camera at the pan. Culnisense guides you step by step in your own Indian language, speaks up when it sees a step is done, and says so when it cannot tell. It is for anyone who wants help while cooking, including people who are blind or have low vision.
+
+## What makes it different
+
+- **It teaches by the eye, not the clock:** each step shows what "done" looks like. Ask "how should it look?"
+- **It says when it is not sure**, instead of guessing.
+- **Hands-free:** no button to hold, so it works with messy hands and with low vision.
+- **You can see it work:** the "Under the hood" panel lists every model call and why the app decided what it did.
 
 > It does not detect gas or fire, cannot judge whether food is safe to eat, and does not replace care around heat.
 

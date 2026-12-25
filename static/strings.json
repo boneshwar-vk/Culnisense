@@ -50,7 +50,12 @@
   "thinking": "Thinking…",
   "speaking": "Speaking",
   "yousaid": "You said",
-  "missed": "I did not catch that"
+  "missed": "I did not catch that",
+  "how1": "Say the name of a dish",
+  "how2": "Point the camera at your pan",
+  "how3": "I tell you when to move on, and when I cannot tell",
+  "learned": "Dishes you have learned:",
+  "lookfor": "Look for:"
  },
  "kn": {
   "title": "Culnisense",

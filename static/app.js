@@ -64,6 +64,7 @@ async function loadList() {
   try {
     const items = await api('/api/recipes?lang=' + lang);
     if (lang !== S.lang) return;
+    S.items = items; showJourney();
     $('list').replaceChildren(...items.map(r => {
       const b = document.createElement('button'); b.className = 'card'; b.textContent = r.name;
       b.onclick = () => openRecipe(r.id); return b;
@@ -123,9 +124,24 @@ async function goCamera() {
 }
 
 // ---- cooking ----
+// ---- what you have learned (kept only on this device) ----
+function learned() {
+  try { return JSON.parse(localStorage.getItem('culnisense-learned')) || {}; } catch (_) { return {}; }
+}
+function learn(id) {
+  const all = learned(); all[id] = (all[id] || 0) + 1;
+  try { localStorage.setItem('culnisense-learned', JSON.stringify(all)); } catch (_) {}
+  showJourney();
+}
+function showJourney() {
+  const all = learned(), names = (S.items || []).filter(r => all[r.id]).map(r => `${r.name} ×${all[r.id]}`);
+  $('journey').hidden = !names.length; $('learnedlist').textContent = names.join(', ');
+}
 function renderStep() {
   $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('now').textContent = S.recipe.steps[S.step].say;
+  $('bar').max = S.recipe.steps.length; $('bar').value = S.step + 1;
+  $('cuetext').textContent = S.recipe.steps[S.step].cue || ''; $('cue').hidden = !S.recipe.steps[S.step].cue;
 }
 function startStep(i, prefix = '') {
   S.run++; S.step = i; S.frames = []; S.first = null; S.hits = 0; S.misses = 0; S.paused = false;
@@ -137,7 +153,8 @@ function startStep(i, prefix = '') {
 function nextStep(prefix = '') {
   if (!S.recipe) return;
   if (S.step + 1 < S.recipe.steps.length) return startStep(S.step + 1, prefix);
-  S.run++; S.paused = true; $('now').textContent = S.t.done; sayKey('done', { interrupt: true });
+  learn(S.recipe.id);
+  S.run++; S.paused = true; $('now').textContent = S.t.done; $('cue').hidden = true; sayKey('done', { interrupt: true });
 }
 
 async function watch() {                             // one check at a time, so delays never pile up
@@ -199,6 +216,7 @@ async function heard(wav, whileSpeaking) {
     if (i === 'previous') return startStep(Math.max(S.step - 1, 0));
     if (i === 'no') { S.misses = 0; $('unsure').hidden = true; return; }
     if (i === 'repeat') return say(S.recipe.steps[S.step].say, { interrupt: true });
+    if (i === 'cue') { const c = S.recipe.steps[S.step].cue; return say(c ? `${S.t.lookfor} ${c}` : S.t.timer, { interrupt: true }); }
   }
   if (i === 'repeat') return say(S.last, { interrupt: true });
   let reply = out.reply;
