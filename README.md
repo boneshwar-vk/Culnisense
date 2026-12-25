@@ -1,5 +1,9 @@
 # Culnisense: a hands-free cooking companion
 
+**Try it now: https://culnisense.onrender.com** (on a phone or laptop, allow the camera and microphone, then say "tea"). The free server may take a minute to wake.
+
+<img src="docs/home.png" alt="Culnisense home screen: language buttons, three steps to start, and the recipe list" width="300">
+
 **The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time. A recipe says "fry for 6 minutes", but every stove is different.
 
 Point a camera at the pan. Culnisense guides you step by step in your own Indian language, speaks up when it sees a step is done, and says so when it cannot tell. It is for anyone who wants help while cooking, including people who are blind or have low vision.
@@ -12,6 +16,13 @@ Point a camera at the pan. Culnisense guides you step by step in your own Indian
 - **You can see it work:** the "Under the hood" panel lists every model call and why the app decided what it did.
 
 > It does not detect gas or fire, cannot judge whether food is safe to eat, and does not replace care around heat.
+
+## Try it in one minute
+
+1. Open the link and tap to start.
+2. Say **"tea"**, then point the camera at your pan.
+3. Ask **"how should it look?"**, then say **"next"**.
+4. Switch to Tamil or Kannada, and open **Under the hood** to see every model call.
 
 ## Set up (about 5 minutes)
 
