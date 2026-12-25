@@ -16,8 +16,15 @@ def tr(text: str, lang: str) -> str:
 
 
 def tr_many(texts: list[str], lang: str) -> list[str]:
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        return list(pool.map(lambda t: tr(t, lang), texts))
+    def one(text):
+        try:
+            return tr(text, lang)
+        except Exception as e:  # show English for this line; it is retried next time
+            print("Translation skipped:", e)
+            return text
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(one, texts))
 
 
 def localise(recipe: dict, lang: str) -> dict:

@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const S = { lang: localStorage.getItem('culnisense-lang') || 'en-IN', t: {}, screen: 'home', recipe: null, step: 0,
+const S = { lang: 'en-IN', t: {}, screen: 'home', recipe: null, step: 0,
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', heard: '', run: 0,
   stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0 };
 
@@ -11,6 +11,15 @@ async function api(path, opts = {}) {
   return data;
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
+let thinking = false;
+function setMic(state) {
+  $('hearbar').dataset.state = state;
+  $('micstate').textContent = S.t[state] || state;
+}
+function meter(level, state) {
+  $('level').style.width = Math.min(100, Math.round(level * 600)) + '%';
+  setMic(thinking && state === 'listening' ? 'thinking' : state);
+}
 function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
 
 async function say(text, { translate = false, interrupt = false } = {}) {
@@ -34,14 +43,14 @@ function show(name) {
 }
 
 async function setLanguage(code) {
-  S.lang = code; localStorage.setItem('culnisense-lang', code); document.documentElement.lang = code.slice(0, 2);
+  S.lang = code; document.documentElement.lang = code.slice(0, 2);
   $('lang').value = code;
   [...$('chips').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === code));
   Voice.stop(); S.last = ''; $('tip').textContent = ''; $('chat').hidden = true;   // drop old-language text
   try {
     const strings = await api('/api/strings?lang=' + code);
     if (code !== S.lang) return;        // a newer choice was made while this one was loading
-    S.t = strings; notice('');
+    S.t = strings; notice(''); $('heardtext').textContent = ''; setMic($('hearbar').dataset.state);
   } catch (e) { if (code === S.lang) notice(e.message); return; }
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
   await loadList();
@@ -160,9 +169,12 @@ async function watch() {                             // one check at a time, so 
 async function heard(wav, whileSpeaking) {
   if (!['home', 'confirm', 'camera', 'cooking'].includes(S.screen)) return;
   let out;
+  thinking = true;
   try {
     out = await api('/api/listen', form({ audio: [wav, 'speech.wav'], lang: S.lang, step: S.step, recipe_id: S.recipe ? S.recipe.id : '' }));
   } catch (e) { return notice(e.message); }
+  finally { thinking = false; }
+  $('heardtext').textContent = out.heard ? `${S.t.yousaid}: “${out.heard}”` : S.t.missed;
   if (whileSpeaking && !['stop', 'wait'].includes(out.intent)) return;   // probably our own voice
   S.heard = out.heard;
   const i = out.intent;
@@ -243,7 +255,7 @@ $('dubgo').onclick = async () => {
 
 $('begin').onclick = async () => {
   $('begin').hidden = true;
-  try { await Voice.init(heard); } catch (e) { notice('Microphone unavailable. Use HTTPS and allow the mic. Buttons still work.'); }
+  try { await Voice.init(heard, meter); } catch (e) { setMic('micoff'); notice('Microphone unavailable. Use HTTPS and allow the mic. Buttons still work.'); }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   sayKey('safety').then(() => sayKey('say'));
 };
@@ -251,7 +263,7 @@ $('begin').onclick = async () => {
 (async () => {
   const cfg = await api('/api/config');
   Object.entries(cfg.languages).forEach(([code, name]) => $('lang').add(new Option(name, code)));
-  ['en-IN', 'kn-IN', 'ta-IN', 'hi-IN'].forEach(code => {
+  ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN'].forEach(code => {
     const b = document.createElement('button'); b.dataset.lang = code; b.lang = code; b.textContent = cfg.languages[code];
     b.onclick = () => setLanguage(code); $('chips').append(b);
   });
