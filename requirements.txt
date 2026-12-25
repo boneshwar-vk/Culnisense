@@ -5,3 +5,4 @@ python-multipart>=0.0.9
 python-dotenv>=1.0
 pypdf>=5.0
 httpx>=0.27
+sarvam-conv-ai-sdk==1.1.1; python_version >= "3.11"

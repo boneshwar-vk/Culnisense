@@ -43,7 +43,14 @@
   "timeup": "Time is up for this step. Please check the pan.",
   "done": "The recipe is finished. Please turn off the stove.",
   "notfound": "I do not have that dish. Say another, or add your own recipe.",
-  "paused": "Paused. Say resume when you are ready."
+  "paused": "Paused. Say resume when you are ready.",
+  "micoff": "Mic off",
+  "listening": "Listening… speak now",
+  "hearing": "I can hear you",
+  "thinking": "Thinking…",
+  "speaking": "Speaking",
+  "yousaid": "You said",
+  "missed": "I did not catch that"
  },
  "kn": {
   "title": "Culnisense",

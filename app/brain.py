@@ -1,6 +1,8 @@
 """Recipe planning, voice intents and camera judgement. Prompts live here."""
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 import json, uuid
-from . import config, sarvam_api as sv, store
+from . import config, sarvam_api as sv, store, trace
 
 LANG_NAMES = {"kn-IN": "Kannada", "ta-IN": "Tamil", "hi-IN": "Hindi", "en-IN": "English", "te-IN": "Telugu",
               "ml-IN": "Malayalam", "mr-IN": "Marathi", "bn-IN": "Bengali", "gu-IN": "Gujarati",
@@ -12,6 +14,19 @@ def tr(text: str, lang: str) -> str:
     if not text or lang == "en-IN" or not config.HAS_KEY:
         return text
     return store.cached(f"tr|{lang}|{text}", lambda: sv.translate(text, lang))
+
+
+def tr_many(texts: list[str], lang: str) -> list[str]:
+    def one(text):
+        try:
+            return tr(text, lang)
+        except Exception as e:  # show English for this line; it is retried next time
+            print("Translation skipped:", e)
+            return text
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = [pool.submit(copy_context().run, one, t) for t in texts]
+        return [j.result() for j in jobs]
 
 
 def localise(recipe: dict, lang: str) -> dict:
@@ -58,6 +73,8 @@ def understand(text: str, lang: str, recipe: dict | None, step: int) -> dict:
         current = recipe["steps"][min(step, len(recipe["steps"]) - 1)]["do"]
         context = f"Recipe: {recipe['name']}. Ingredients: {'; '.join(recipe['ingredients'])}. Current step: {current}\n"
     out = sv.chat_json(INTENT % LANG_NAMES[lang], context + "User said: " + text)
+    trace.add("App decision", "intent router", f'heard: "{text}"', f'intent: {out.get("intent", "ignore")}'
+              + (f', dish: {out["dish"]}' if out.get("dish") else ""))
     return {"intent": out.get("intent", "ignore"), "dish": out.get("dish", ""), "reply": out.get("reply", "")}
 
 
@@ -87,6 +104,9 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str) -> dict:
                 result["status"] = "unsure"
         except Exception as e:  # Prism being down must not stop cooking
             print("Prism skipped:", e)
+    why = (f'view={result["view"]}, camera sees: "{result["seen"]}". Looking for: "{s["look_for"] or "nothing visual, timer only"}".'
+           + (f' Prism second opinion {result["prism"]:.2f} (below 0.35 means not sure).' if result["prism"] is not None else ""))
+    trace.add("App decision", "rules in brain.py", why, f'status: {result["status"]}' + (", WARNING" if result["warning"] else ""))
     if result["warning"]:
         result["say"] = tr("Careful. Check the pan now: " + s["warn_if"] + ".", lang)
     return result

@@ -1,6 +1,6 @@
 // Hands-free microphone (with simple voice detection) and speaker.
 const Voice = (() => {
-  let ctx, onSpeech, playing = null, queue = Promise.resolve(), generation = 0, capture = null;
+  let ctx, onSpeech, onMeter = () => {}, playing = null, queue = Promise.resolve(), generation = 0, capture = null;
 
   function toWav(chunks, rate) {                      // 16 kHz mono PCM, works on iPhone too
     const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
@@ -15,8 +15,14 @@ const Voice = (() => {
     return new Blob([view], { type: 'audio/wav' });
   }
 
-  async function init(callback) {
-    onSpeech = callback;
+  function chime() {                                  // short tone: "got that"
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.05; o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.12);
+  }
+
+  async function init(callback, meter) {
+    onSpeech = callback; onMeter = meter || onMeter;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -24,16 +30,17 @@ const Voice = (() => {
     let chunks = [], pre = [], quiet = 0, loud = 0, noise = 0.01, during = false;
     node.onaudioprocess = e => {
       const data = new Float32Array(e.inputBuffer.getChannelData(0));
-      if (capture) { capture.push(data); return; }     // dictation records everything
       const level = Math.sqrt(data.reduce((s, x) => s + x * x, 0) / data.length);
+      if (capture) { capture.push(data); onMeter(level, 'hearing'); return; }   // dictation records everything
       // While the app is talking, require a louder voice so it does not hear itself.
       const threshold = Math.max(noise * 3, 0.02) * (playing ? 2.5 : 1);
       if (level > threshold) { if (!chunks.length) { chunks = [...pre]; during = !!playing; } loud++; quiet = 0; }
       else if (chunks.length) quiet++; else noise = noise * 0.95 + level * 0.05;
       if (chunks.length) chunks.push(data);
       pre = [...pre.slice(-2), data];
+      onMeter(level, chunks.length ? 'hearing' : playing ? 'speaking' : 'listening');
       if (chunks.length && (quiet > 9 || chunks.length > 120)) {
-        if (loud > 2) onSpeech(toWav(chunks, ctx.sampleRate), during);
+        if (loud > 2) { chime(); onSpeech(toWav(chunks, ctx.sampleRate), during); }
         chunks = []; loud = 0; quiet = 0;
       }
     };

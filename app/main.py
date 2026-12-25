@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, mcp, sarvam_api as sv, store
+from . import brain, config, mcp, sarvam_api as sv, store, trace, voice_agent
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -17,7 +17,8 @@ MAX_UPLOAD, MAX_VIDEO = 10_000_000, 60_000_000
 
 @app.middleware("http")
 async def limits(request: Request, call_next):
-    if request.url.path.startswith(("/api/", "/mcp")):
+    trace.session.set(request.headers.get("x-session", "")[:64])
+    if request.url.path != "/api/trace" and request.url.path.startswith(("/api/", "/mcp")):
         now, q = time.time(), _hits[request.client.host if request.client else "?"]
         while q and now - q[0] > 60:
             q.popleft()
@@ -85,17 +86,26 @@ def app_config():
     return {"ready": config.HAS_KEY, "languages": {k: v[0] for k, v in config.LANGUAGES.items()}}
 
 
+@app.get("/api/trace")
+def model_calls(after: int = 0):
+    return trace.after(trace.session.get(), after)
+
+
 @app.get("/api/strings")
 def strings(lang: str):
     """Screen text. Hand translations ship with the app; anything missing is translated once and cached."""
     table = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))
     built = table.get(lang_ok(lang)[:2], {})
-    return {k: built.get(k) or brain.tr(v, lang) for k, v in table["en"].items()}
+    missing = [k for k in table["en"] if not built.get(k)]
+    made = dict(zip(missing, brain.tr_many([table["en"][k] for k in missing], lang)))
+    return {k: built.get(k) or made[k] for k in table["en"]}
 
 
 @app.get("/api/recipes")
 def recipes(lang: str = "en-IN", q: str = ""):
-    return [{"id": r["id"], "name": brain.tr(r["name"], lang_ok(lang))} for r in store.search(q, 30)]
+    found = store.search(q, 30)
+    names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
+    return [{"id": r["id"], "name": name} for r, name in zip(found, names)]
 
 
 @app.get("/api/recipes/{rid}")
@@ -231,6 +241,11 @@ class Ask(BaseModel):
 def recipe_helpline(body: Ask, authorization: str = Header("")):
     require_token(authorization)
     return {"answer": brain.helpline(body.question, lang_ok(body.language))}
+
+
+@app.post("/api/agent/ask")
+async def ask_agent(body: Ask):
+    return {"answer": await voice_agent.ask(body.question, lang_ok(body.language))}
 
 
 @app.post("/mcp")

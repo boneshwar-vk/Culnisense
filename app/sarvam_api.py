@@ -3,6 +3,7 @@ import base64, io, json, re, time, zipfile
 import httpx
 from sarvamai import SarvamAI
 from . import config
+from .trace import traced
 
 _client = None
 
@@ -30,6 +31,7 @@ def parse_json(text: str) -> dict:
 
 
 # Product: Saaras (speech to text)
+@traced('Saaras', "saaras:v4")
 def transcribe(wav: bytes, lang: str) -> str:
     res = client().speech_to_text.transcribe(
         file=("speech.wav", wav, "audio/wav"), model="saaras:v4",
@@ -38,6 +40,7 @@ def transcribe(wav: bytes, lang: str) -> str:
 
 
 # Product: Sarvam 105B
+@traced('Sarvam 105B', "sarvam-105b, thinking off")
 def chat_json(system: str, user: str, max_tokens: int = 700) -> dict:
     res = client().chat.completions(
         model="sarvam-105b", temperature=0.2, max_tokens=max_tokens, reasoning_effort=None,
@@ -46,6 +49,7 @@ def chat_json(system: str, user: str, max_tokens: int = 700) -> dict:
 
 
 # Product: Bulbul (text to speech)
+@traced('Bulbul', lambda: config.TTS_MODEL)
 def speak(text: str, lang: str) -> bytes:
     """Returns one WAV clip per 500-character chunk, joined as a list by the caller."""
     res = client().text_to_speech.convert(
@@ -55,6 +59,7 @@ def speak(text: str, lang: str) -> bytes:
 
 
 # Product: Mayura / Sarvam Translate
+@traced('Sarvam Translate', "sarvam-translate:v1")
 def translate(text: str, target: str, source: str = "en-IN") -> str:
     if not text or target == source:
         return text
@@ -65,6 +70,7 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
 
 
 # Product: Token Factory (open-weight vision model on Sarvam infrastructure)
+@traced('Vision', lambda: config.VISION_LOCAL_MODEL + " (own GPU)" if config.VISION_BASE_URL else config.VISION_MODEL + " on Token Factory")
 def see(prompt: str, images: list[str]) -> dict:
     """images are data:image/jpeg;base64 URIs."""
     content = [{"type": "text", "text": prompt}]
@@ -85,6 +91,7 @@ def see(prompt: str, images: list[str]) -> dict:
 
 
 # Product: Sarvam Prism (Decisions API)
+@traced('Sarvam Prism', "sarvam-prism")
 def step_done_probability(observation: str, condition: str) -> float:
     res = client().decisions.create(
         model="sarvam-prism",
@@ -98,6 +105,7 @@ COOKING_WORDS = ["jeera", "hing", "haldi", "tadka", "rai", "urad dal", "curry le
                  "garam masala", "jaggery", "tamarind", "ghee", "paneer", "poha", "rava"]
 
 
+@traced('Dictate', "dictate")
 def dictate(wav: bytes, lang: str) -> str:
     res = client().dictate.transcribe(
         file=("recipe.wav", wav, "audio/wav"), language_code=lang,
@@ -106,6 +114,7 @@ def dictate(wav: bytes, lang: str) -> str:
 
 
 # Product: Document AI
+@traced('Document AI', "doc_ai.parse")
 def read_document(name: str, data: bytes, mime: str) -> str:
     job = client().doc_ai.parse(file=[(name, data, mime)], output_format="md")
     for _ in range(60):
@@ -123,6 +132,7 @@ def read_document(name: str, data: bytes, mime: str) -> str:
 
 
 # Product: Content Studio (dubbing)
+@traced('Content Studio', "dubbing")
 def dub_start(data: bytes, filename: str, mime: str, source: str, target: str) -> str:
     fix = lambda c: "or-IN" if c == "od-IN" else c  # dubbing spells Odia differently
     job = client().dubbing.create(source_language_code=fix(source), target_language_codes=[fix(target)],

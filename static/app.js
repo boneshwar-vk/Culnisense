@@ -1,24 +1,35 @@
 const $ = id => document.getElementById(id);
-const S = { lang: localStorage.getItem('lang') || 'kn-IN', t: {}, screen: 'home', recipe: null, step: 0,
+const S = { lang: 'en-IN', t: {}, screen: 'home', recipe: null, step: 0,
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', heard: '', run: 0,
   stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0 };
 
+const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 async function api(path, opts = {}) {
   if (opts.json) opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.json) };
+  opts.headers = { ...opts.headers, 'X-Session': SESSION };
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.detail || 'Request failed');
   return data;
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
+let thinking = false;
+function setMic(state) {
+  $('hearbar').dataset.state = state;
+  $('micstate').textContent = S.t[state] || state;
+}
+function meter(level, state) {
+  $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
+  setMic(thinking && state === 'listening' ? 'thinking' : state);
+}
 function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
 
 async function say(text, { translate = false, interrupt = false } = {}) {
   if (!text) return;
-  const run = S.run;
+  const run = S.run, lang = S.lang;
   try {
-    const out = await api('/api/speak', { json: { lang: S.lang, text, translate } });
-    if (run !== S.run) return;                       // the user has moved on
+    const out = await api('/api/speak', { json: { lang, text, translate } });
+    if (run !== S.run || lang !== S.lang) return;                       // the user has moved on
     if (interrupt) Voice.stop();
     S.last = out.text;
     Voice.play(out.audio);
@@ -34,22 +45,26 @@ function show(name) {
 }
 
 async function setLanguage(code) {
-  S.lang = code; localStorage.setItem('lang', code); document.documentElement.lang = code.slice(0, 2);
+  S.lang = code; document.documentElement.lang = code.slice(0, 2);
   $('lang').value = code;
   [...$('chips').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === code));
+  Voice.stop(); S.last = ''; $('tip').textContent = ''; $('chat').hidden = true;   // drop old-language text
   try {
-    S.t = await api('/api/strings?lang=' + code);
-    notice('');
-  } catch (e) { notice(e.message); return; }
+    const strings = await api('/api/strings?lang=' + code);
+    if (code !== S.lang) return;        // a newer choice was made while this one was loading
+    S.t = strings; notice(''); $('heardtext').textContent = ''; setMic($('hearbar').dataset.state);
+  } catch (e) { if (code === S.lang) notice(e.message); return; }
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
   await loadList();
   if (S.recipe) { await openRecipe(S.recipe.id, false); if (S.screen === 'cooking') renderStep(); }
 }
 
 async function loadList() {
+  const lang = S.lang;
   try {
-    const items = await api('/api/recipes?lang=' + S.lang);
-    $('list').replaceChildren(...items.slice(0, 6).map(r => {
+    const items = await api('/api/recipes?lang=' + lang);
+    if (lang !== S.lang) return;
+    $('list').replaceChildren(...items.map(r => {
       const b = document.createElement('button'); b.className = 'card'; b.textContent = r.name;
       b.onclick = () => openRecipe(r.id); return b;
     }));
@@ -57,8 +72,11 @@ async function loadList() {
 }
 
 async function openRecipe(id, announce = true) {
+  const lang = S.lang;
   try {
-    S.recipe = await api(`/api/recipes/${encodeURIComponent(id)}?lang=${S.lang}`);
+    const recipe = await api(`/api/recipes/${encodeURIComponent(id)}?lang=${lang}`);
+    if (lang !== S.lang) return;
+    S.recipe = recipe;
   } catch (e) { return notice(e.message); }
   $('cname').textContent = S.recipe.name;
   $('cing').replaceChildren(...S.recipe.ingredients.map(i => Object.assign(document.createElement('li'), { textContent: i })));
@@ -140,6 +158,7 @@ async function watch() {                             // one check at a time, so 
     if (out.warning && Date.now() - S.warned > 15000) { S.warned = Date.now(); say(out.say, { interrupt: true }); }
     S.hits = out.status === 'ready' ? S.hits + 1 : 0;
     S.misses = out.status === 'unsure' && step.look_for ? S.misses + 1 : 0;
+    if (S.hits === 1) logLocal('Waiting for a second "ready" check before moving on');
     if (S.hits >= 2) nextStep(S.t.ready);            // two checks in a row must agree
     else if (S.misses === 3) { $('unsure').hidden = false; say(`${S.t.cant}. ${S.t.stir}`); }
     else if (out.status !== 'unsure') $('unsure').hidden = true;
@@ -153,9 +172,12 @@ async function watch() {                             // one check at a time, so 
 async function heard(wav, whileSpeaking) {
   if (!['home', 'confirm', 'camera', 'cooking'].includes(S.screen)) return;
   let out;
+  thinking = true;
   try {
     out = await api('/api/listen', form({ audio: [wav, 'speech.wav'], lang: S.lang, step: S.step, recipe_id: S.recipe ? S.recipe.id : '' }));
   } catch (e) { return notice(e.message); }
+  finally { thinking = false; }
+  $('heardtext').textContent = out.heard ? `${S.t.yousaid}: “${out.heard}”` : S.t.missed;
   if (whileSpeaking && !['stop', 'wait'].includes(out.intent)) return;   // probably our own voice
   S.heard = out.heard;
   const i = out.intent;
@@ -188,6 +210,29 @@ async function heard(wav, whileSpeaking) {
   }
   if (reply) { $('chat').textContent = `“${out.heard}” — ${reply}`; $('chat').hidden = false; say(reply, { interrupt: true }); }
 }
+
+// ---- under the hood ----
+let lastTrace = 0;
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+function addEntry(e) {
+  const box = el('div', 'entry' + (e.ok ? '' : ' bad'), '');
+  const head = el('div', 'head', '');
+  head.append(el('b', '', e.product), el('span', '', e.ms == null ? '' : `${(e.ms / 1000).toFixed(1)} s`));
+  box.append(head, el('small', '', e.model));
+  if (e.sent) box.append(el('pre', '', '→ ' + e.sent));
+  box.append(el('pre', 'got', '← ' + e.got));
+  $('log').prepend(box);
+  while ($('log').children.length > 60) $('log').lastChild.remove();
+}
+const logLocal = text => addEntry({ product: 'App decision', model: 'in your browser', sent: '', got: text, ok: true });
+async function pollTrace() {
+  try {
+    for (const e of await api('/api/trace?after=' + lastTrace)) { lastTrace = e.id; addEntry(e); }
+  } catch (_) {}
+  setTimeout(pollTrace, 1000);
+}
+$('hood').onclick = () => document.body.classList.toggle('show-trace');
+$('closehood').onclick = () => document.body.classList.remove('show-trace');
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
@@ -236,7 +281,7 @@ $('dubgo').onclick = async () => {
 
 $('begin').onclick = async () => {
   $('begin').hidden = true;
-  try { await Voice.init(heard); } catch (e) { notice('Microphone unavailable. Use HTTPS and allow the mic. Buttons still work.'); }
+  try { await Voice.init(heard, meter); } catch (e) { setMic('micoff'); notice('Microphone unavailable. Use HTTPS and allow the mic. Buttons still work.'); }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   sayKey('safety').then(() => sayKey('say'));
 };
@@ -244,7 +289,7 @@ $('begin').onclick = async () => {
 (async () => {
   const cfg = await api('/api/config');
   Object.entries(cfg.languages).forEach(([code, name]) => $('lang').add(new Option(name, code)));
-  ['kn-IN', 'ta-IN', 'hi-IN', 'en-IN'].forEach(code => {
+  ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN'].forEach(code => {
     const b = document.createElement('button'); b.dataset.lang = code; b.lang = code; b.textContent = cfg.languages[code];
     b.onclick = () => setLanguage(code); $('chips').append(b);
   });
@@ -252,4 +297,5 @@ $('begin').onclick = async () => {
   await setLanguage(S.lang);
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');
   setInterval(watch, 2500);
+  pollTrace();
 })();
