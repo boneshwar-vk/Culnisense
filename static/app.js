@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const S = { lang: localStorage.getItem('lang') || 'kn-IN', t: {}, screen: 'home', recipe: null, step: 0,
+const S = { lang: localStorage.getItem('culnisense-lang') || 'en-IN', t: {}, screen: 'home', recipe: null, step: 0,
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', heard: '', run: 0,
   stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0 };
 
@@ -15,10 +15,10 @@ function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden =
 
 async function say(text, { translate = false, interrupt = false } = {}) {
   if (!text) return;
-  const run = S.run;
+  const run = S.run, lang = S.lang;
   try {
-    const out = await api('/api/speak', { json: { lang: S.lang, text, translate } });
-    if (run !== S.run) return;                       // the user has moved on
+    const out = await api('/api/speak', { json: { lang, text, translate } });
+    if (run !== S.run || lang !== S.lang) return;                       // the user has moved on
     if (interrupt) Voice.stop();
     S.last = out.text;
     Voice.play(out.audio);
@@ -34,21 +34,25 @@ function show(name) {
 }
 
 async function setLanguage(code) {
-  S.lang = code; localStorage.setItem('lang', code); document.documentElement.lang = code.slice(0, 2);
+  S.lang = code; localStorage.setItem('culnisense-lang', code); document.documentElement.lang = code.slice(0, 2);
   $('lang').value = code;
   [...$('chips').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === code));
+  Voice.stop(); S.last = ''; $('tip').textContent = ''; $('chat').hidden = true;   // drop old-language text
   try {
-    S.t = await api('/api/strings?lang=' + code);
-    notice('');
-  } catch (e) { notice(e.message); return; }
+    const strings = await api('/api/strings?lang=' + code);
+    if (code !== S.lang) return;        // a newer choice was made while this one was loading
+    S.t = strings; notice('');
+  } catch (e) { if (code === S.lang) notice(e.message); return; }
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
   await loadList();
   if (S.recipe) { await openRecipe(S.recipe.id, false); if (S.screen === 'cooking') renderStep(); }
 }
 
 async function loadList() {
+  const lang = S.lang;
   try {
-    const items = await api('/api/recipes?lang=' + S.lang);
+    const items = await api('/api/recipes?lang=' + lang);
+    if (lang !== S.lang) return;
     $('list').replaceChildren(...items.slice(0, 6).map(r => {
       const b = document.createElement('button'); b.className = 'card'; b.textContent = r.name;
       b.onclick = () => openRecipe(r.id); return b;
@@ -57,8 +61,11 @@ async function loadList() {
 }
 
 async function openRecipe(id, announce = true) {
+  const lang = S.lang;
   try {
-    S.recipe = await api(`/api/recipes/${encodeURIComponent(id)}?lang=${S.lang}`);
+    const recipe = await api(`/api/recipes/${encodeURIComponent(id)}?lang=${lang}`);
+    if (lang !== S.lang) return;
+    S.recipe = recipe;
   } catch (e) { return notice(e.message); }
   $('cname').textContent = S.recipe.name;
   $('cing').replaceChildren(...S.recipe.ingredients.map(i => Object.assign(document.createElement('li'), { textContent: i })));
@@ -244,7 +251,7 @@ $('begin').onclick = async () => {
 (async () => {
   const cfg = await api('/api/config');
   Object.entries(cfg.languages).forEach(([code, name]) => $('lang').add(new Option(name, code)));
-  ['kn-IN', 'ta-IN', 'hi-IN', 'en-IN'].forEach(code => {
+  ['en-IN', 'kn-IN', 'ta-IN', 'hi-IN'].forEach(code => {
     const b = document.createElement('button'); b.dataset.lang = code; b.lang = code; b.textContent = cfg.languages[code];
     b.onclick = () => setLanguage(code); $('chips').append(b);
   });

@@ -1,4 +1,5 @@
 """Recipe planning, voice intents and camera judgement. Prompts live here."""
+from concurrent.futures import ThreadPoolExecutor
 import json, uuid
 from . import config, sarvam_api as sv, store
 
@@ -12,6 +13,11 @@ def tr(text: str, lang: str) -> str:
     if not text or lang == "en-IN" or not config.HAS_KEY:
         return text
     return store.cached(f"tr|{lang}|{text}", lambda: sv.translate(text, lang))
+
+
+def tr_many(texts: list[str], lang: str) -> list[str]:
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(lambda t: tr(t, lang), texts))
 
 
 def localise(recipe: dict, lang: str) -> dict:
