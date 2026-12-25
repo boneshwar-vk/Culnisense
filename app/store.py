@@ -1,0 +1,68 @@
+"""SQLite store for recipes, translation cache and feedback."""
+import json, re, sqlite3, threading
+from contextlib import contextmanager
+from . import config
+from .recipes_data import RECIPES
+
+_lock = threading.Lock()
+
+
+@contextmanager
+def db():
+    config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(config.DB_PATH, timeout=10)
+    con.execute("CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, name TEXT, search TEXT, builtin INT, body TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, value TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS feedback(at TEXT DEFAULT CURRENT_TIMESTAMP, lang TEXT, kind TEXT, text TEXT)")
+    try:
+        with con:  # commits, or rolls back on error
+            yield con
+    finally:
+        con.close()
+
+
+def save_recipe(recipe: dict, builtin: bool = False) -> dict:
+    search = " ".join([recipe["name"], recipe.get("region", ""), recipe.get("diet", ""),
+                       " ".join(recipe.get("ingredients", []))]).lower()
+    with _lock, db() as con:
+        con.execute("INSERT OR REPLACE INTO recipes VALUES(?,?,?,?,?)",
+                    (recipe["id"], recipe["name"], search, int(builtin), json.dumps(recipe, ensure_ascii=False)))
+    return recipe
+
+
+def seed():
+    for r in RECIPES:
+        save_recipe(r, builtin=True)
+
+
+def get(recipe_id: str):
+    with db() as con:
+        row = con.execute("SELECT body FROM recipes WHERE id=?", (recipe_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def search(query: str = "", limit: int = 20) -> list[dict]:
+    words = re.findall(r"\w+", (query or "").lower())
+    with db() as con:
+        # Custom recipes are private to whoever holds their id, so only built-ins are listed.
+        rows = con.execute("SELECT id, name, search FROM recipes WHERE builtin=1").fetchall()
+    scored = [(sum((w in n.lower()) * 3 + (w in s) for w in words), i, n) for i, n, s in rows]
+    if words:
+        scored = sorted([x for x in scored if x[0]], key=lambda x: -x[0])
+    return [{"id": i, "name": n} for _, i, n in scored[:limit]]
+
+
+def cached(key: str, make):
+    with db() as con:
+        row = con.execute("SELECT value FROM cache WHERE key=?", (key,)).fetchone()
+    if row:
+        return row[0]
+    value = make()
+    with _lock, db() as con:
+        con.execute("INSERT OR REPLACE INTO cache VALUES(?,?)", (key, value))
+    return value
+
+
+def add_feedback(lang: str, kind: str, text: str):
+    with _lock, db() as con:
+        con.execute("INSERT INTO feedback(lang, kind, text) VALUES(?,?,?)", (lang, kind, text))
