@@ -3,8 +3,10 @@ const S = { lang: 'en-IN', t: {}, screen: 'home', recipe: null, step: 0,
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', heard: '', run: 0,
   stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0 };
 
+const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 async function api(path, opts = {}) {
   if (opts.json) opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.json) };
+  opts.headers = { ...opts.headers, 'X-Session': SESSION };
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.detail || 'Request failed');
@@ -17,7 +19,7 @@ function setMic(state) {
   $('micstate').textContent = S.t[state] || state;
 }
 function meter(level, state) {
-  $('level').style.width = Math.min(100, Math.round(level * 600)) + '%';
+  $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
   setMic(thinking && state === 'listening' ? 'thinking' : state);
 }
 function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
@@ -62,7 +64,7 @@ async function loadList() {
   try {
     const items = await api('/api/recipes?lang=' + lang);
     if (lang !== S.lang) return;
-    $('list').replaceChildren(...items.slice(0, 6).map(r => {
+    $('list').replaceChildren(...items.map(r => {
       const b = document.createElement('button'); b.className = 'card'; b.textContent = r.name;
       b.onclick = () => openRecipe(r.id); return b;
     }));
@@ -156,6 +158,7 @@ async function watch() {                             // one check at a time, so 
     if (out.warning && Date.now() - S.warned > 15000) { S.warned = Date.now(); say(out.say, { interrupt: true }); }
     S.hits = out.status === 'ready' ? S.hits + 1 : 0;
     S.misses = out.status === 'unsure' && step.look_for ? S.misses + 1 : 0;
+    if (S.hits === 1) logLocal('Waiting for a second "ready" check before moving on');
     if (S.hits >= 2) nextStep(S.t.ready);            // two checks in a row must agree
     else if (S.misses === 3) { $('unsure').hidden = false; say(`${S.t.cant}. ${S.t.stir}`); }
     else if (out.status !== 'unsure') $('unsure').hidden = true;
@@ -207,6 +210,29 @@ async function heard(wav, whileSpeaking) {
   }
   if (reply) { $('chat').textContent = `“${out.heard}” — ${reply}`; $('chat').hidden = false; say(reply, { interrupt: true }); }
 }
+
+// ---- under the hood ----
+let lastTrace = 0;
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+function addEntry(e) {
+  const box = el('div', 'entry' + (e.ok ? '' : ' bad'), '');
+  const head = el('div', 'head', '');
+  head.append(el('b', '', e.product), el('span', '', e.ms == null ? '' : `${(e.ms / 1000).toFixed(1)} s`));
+  box.append(head, el('small', '', e.model));
+  if (e.sent) box.append(el('pre', '', '→ ' + e.sent));
+  box.append(el('pre', 'got', '← ' + e.got));
+  $('log').prepend(box);
+  while ($('log').children.length > 60) $('log').lastChild.remove();
+}
+const logLocal = text => addEntry({ product: 'App decision', model: 'in your browser', sent: '', got: text, ok: true });
+async function pollTrace() {
+  try {
+    for (const e of await api('/api/trace?after=' + lastTrace)) { lastTrace = e.id; addEntry(e); }
+  } catch (_) {}
+  setTimeout(pollTrace, 1000);
+}
+$('hood').onclick = () => document.body.classList.toggle('show-trace');
+$('closehood').onclick = () => document.body.classList.remove('show-trace');
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
@@ -271,4 +297,5 @@ $('begin').onclick = async () => {
   await setLanguage(S.lang);
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');
   setInterval(watch, 2500);
+  pollTrace();
 })();

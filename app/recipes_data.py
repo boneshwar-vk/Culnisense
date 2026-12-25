@@ -87,4 +87,58 @@ RECIPES = [
         ("Boil mashed tomatoes with tamarind water, rasam powder and salt.", "liquid boiling and tomato broken down", BOILOVER, 8),
         ("Add dal water and watch.", "froth forming on top, not yet at a full boil", BOILOVER, 4),
         ("Turn off and add a mustard tempering.", "tempering floating on top", SMOKE, 2)]),
+    R("khichdi", "Moong dal khichdi", "North", ["half cup rice", "half cup moong dal", "cumin", "turmeric", "ghee", "salt", "3 cups water"], [
+        ("Heat ghee and add cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Add washed rice and dal, turmeric, salt and water. Bring to a boil.", "water boiling steadily", BOILOVER, 6),
+        ("Cover and cook on low.", "", BOILOVER, 20),
+        ("Stir and mash lightly.", "soft porridge with no separate water", SMOKE, 2)]),
+    R("egg-bhurji", "Egg bhurji", "All India", ["3 eggs", "1 onion", "1 tomato", "1 green chilli", "oil", "salt"], [
+        ("Heat oil and fry the onion and chilli.", "onion soft and light golden", SMOKE, 4),
+        ("Add tomato and salt.", "tomato soft and mushy", SMOKE, 3),
+        ("Pour in the beaten eggs and keep scrambling.", "eggs set into soft curds with no liquid", SMOKE, 3)], diet="egg"),
+    R("aloo-gobi", "Aloo gobi", "North", ["2 potatoes", "1 cauliflower", "cumin", "turmeric", "chilli powder", "oil", "salt"], [
+        ("Heat oil and add cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Add potato pieces and fry.", "potato edges lightly golden", SMOKE, 6),
+        ("Add cauliflower, spices and salt.", "florets evenly coated in yellow spice", SMOKE, 3),
+        ("Cover and cook on low, stirring once or twice.", "", SMOKE, 12)]),
+    R("chana-masala", "Chana masala", "North", ["2 cups boiled chickpeas", "1 onion", "2 tomatoes", "ginger garlic paste", "chana masala powder", "oil", "salt"], [
+        ("Heat oil and fry the chopped onion.", "onion evenly golden brown", SMOKE, 7),
+        ("Add ginger garlic paste and tomatoes.", "tomatoes soft, broken down and mushy", SMOKE, 6),
+        ("Add masala powder, salt, chickpeas and a cup of water.", "liquid boiling steadily", BOILOVER, 4),
+        ("Simmer until the gravy thickens.", "thick gravy coating the chickpeas", SMOKE, 8)]),
+    R("paneer-bhurji", "Paneer bhurji", "North", ["200 g paneer, crumbled", "1 onion", "1 tomato", "turmeric", "chilli powder", "oil", "salt"], [
+        ("Heat oil and fry the onion.", "onion soft and light golden", SMOKE, 4),
+        ("Add tomato, turmeric, chilli powder and salt.", "tomato soft and mushy", SMOKE, 4),
+        ("Add the paneer and stir gently.", "paneer evenly coloured", SMOKE, 3)]),
+    R("curd-rice", "Curd rice", "South", ["1 cup cooked rice", "1 cup curd", "mustard seeds", "curry leaves", "green chilli", "salt"], [
+        ("Mash the rice and mix in curd and salt.", "creamy white mixture", "", 3),
+        ("Heat a little oil and add the mustard seeds.", "mustard seeds popping", SMOKE, 2),
+        ("Add curry leaves and chilli, then pour over the rice.", "tempering spread on top of the rice", SMOKE, 1)]),
+    R("rava-kesari", "Rava kesari", "South", ["half cup rava", "half cup sugar", "1 and a half cups water", "ghee", "cardamom", "cashews"], [
+        ("Fry the cashews in ghee and set aside.", "cashews golden", SMOKE, 2),
+        ("Roast the rava in ghee on low.", "rava slightly off-white, not brown", SMOKE, 5),
+        ("Carefully add hot water and stir.", "rava swollen with no water left", SMOKE, 3),
+        ("Add sugar, cardamom and cashews.", "glossy mass leaving the sides of the pan", SMOKE, 5)]),
+    R("cabbage-poriyal", "Cabbage poriyal", "South", ["half cabbage, shredded", "mustard seeds", "urad dal", "green chilli", "grated coconut", "oil", "salt"], [
+        ("Heat oil, add mustard seeds and urad dal.", "urad dal golden", SMOKE, 2),
+        ("Add cabbage, chilli, salt and a splash of water.", "cabbage evenly mixed and starting to wilt", SMOKE, 3),
+        ("Cover and cook on low.", "cabbage soft and translucent", SMOKE, 8),
+        ("Add coconut and mix.", "coconut spread through the cabbage", SMOKE, 1)]),
+    R("besan-chilla", "Besan chilla", "North", ["1 cup besan", "water", "1 onion", "1 green chilli", "coriander", "salt", "oil"], [
+        ("Whisk besan, water, salt and the chopped vegetables.", "smooth batter without lumps", "", 3),
+        ("Spread a ladle of batter on a hot oiled pan.", "top surface turned matte with tiny holes", SMOKE, 3),
+        ("Flip and cook the other side.", "golden brown spots", SMOKE, 2)]),
+    R("vegetable-maggi", "Vegetable maggi", "All India", ["2 packets instant noodles", "1 onion", "1 tomato", "peas", "2 cups water", "oil"], [
+        ("Heat oil and fry the onion, tomato and peas.", "vegetables soft", SMOKE, 4),
+        ("Add water and the masala sachets.", "water at a rolling boil", BOILOVER, 3),
+        ("Add the noodles and stir.", "noodles separated and soft with little water left", BOILOVER, 3)]),
+    R("filter-coffee", "Filter coffee", "South", ["coffee powder", "hot water", "1 cup milk", "sugar"], [
+        ("Put coffee powder in the filter, pour hot water and wait.", "", "", 10),
+        ("Boil the milk.", "milk rising up with froth", BOILOVER, 4),
+        ("Mix decoction, sugar and milk.", "even light brown colour", "", 1)]),
+    R("sweet-pongal", "Sweet pongal", "South", ["half cup rice", "2 tbsp moong dal", "three quarters cup jaggery", "ghee", "cashews", "cardamom"], [
+        ("Cook the rice and dal until very soft.", "", BOILOVER, 20),
+        ("Melt the jaggery with a little water.", "jaggery fully dissolved and bubbling", BOILOVER, 4),
+        ("Add the syrup to the rice and stir.", "uniform brown mixture thickening", SMOKE, 6),
+        ("Add ghee-fried cashews and cardamom.", "glossy and leaving the sides of the pan", SMOKE, 3)]),
 ]

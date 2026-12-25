@@ -69,8 +69,14 @@
     <button data-go="home" data-t="back"></button>
   </section>
 </main>
+<button id="hood">Under the hood</button>
+<aside id="trace" aria-label="Model calls">
+  <header><b>Under the hood</b><button id="closehood">Close</button></header>
+  <p>Every model call, newest first: what was sent, what came back and how long it took. Sarvam 105B runs with thinking off to stay fast, so "why" appears as App decision entries.</p>
+  <div id="log"></div>
+</aside>
 <div id="hearbar" data-state="micoff">
-  <div class="meter" aria-hidden="true"><i id="level"></i></div>
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <b id="micstate">Mic off</b>
   <span id="heardtext" aria-live="polite"></span>
 </div>
