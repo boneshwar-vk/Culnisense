@@ -1,0 +1,35 @@
+"""Settings, read from .env. No secrets live in the code."""
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+
+API_KEY = os.getenv("SARVAM_API_KEY", "").strip()
+HAS_KEY = bool(API_KEY) and not API_KEY.startswith("PASTE_")
+VISION_MODEL = os.getenv("VISION_MODEL", "gemma4")
+VISION_BASE_URL = os.getenv("VISION_BASE_URL", "").rstrip("/")
+VISION_LOCAL_MODEL = os.getenv("VISION_LOCAL_MODEL", "")
+TTS_MODEL = os.getenv("TTS_MODEL", "bulbul:v4-flash")
+USE_PRISM = os.getenv("USE_PRISM", "1") == "1"
+TOOL_TOKEN = os.getenv("TOOL_TOKEN", "")
+if TOOL_TOKEN.startswith("change-me"):
+    TOOL_TOKEN = ""
+RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
+DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "culnisense.db"))
+
+# code: (name in its own script, default Bulbul v4 voice)
+LANGUAGES = {
+    "kn-IN": ("ಕನ್ನಡ", "chaitra_kn_conversation"),
+    "ta-IN": ("தமிழ்", "gokul_ta_narration"),
+    "hi-IN": ("हिन्दी", "simran_hi_assistant"),
+    "en-IN": ("English", "aparna_en_companion"),
+    "te-IN": ("తెలుగు", "pooja_te_conversation"),
+    "ml-IN": ("മലയാളം", "simran_hi_assistant"),
+    "mr-IN": ("मराठी", "ishita_mr_conversational"),
+    "bn-IN": ("বাংলা", "roopa_bn_conversational"),
+    "gu-IN": ("ગુજરાતી", "pooja_gu_conversational"),
+    "pa-IN": ("ਪੰਜਾਬੀ", "anand_pa_conversation"),
+    "od-IN": ("ଓଡ଼ିଆ", "simran_hi_assistant"),
+}
