@@ -16,6 +16,11 @@ USE_PRISM = os.getenv("USE_PRISM", "1") == "1"
 TOOL_TOKEN = os.getenv("TOOL_TOKEN", "")
 if TOOL_TOKEN.startswith("change-me"):
     TOOL_TOKEN = ""
+# Voice Agents: copy these three ids from the Sarvam dashboard after creating the agent
+AGENT_ORG_ID = os.getenv("AGENT_ORG_ID", "").strip()
+AGENT_WORKSPACE_ID = os.getenv("AGENT_WORKSPACE_ID", "").strip()
+AGENT_APP_ID = os.getenv("AGENT_APP_ID", "").strip()
+AGENT_BASE_URL = os.getenv("AGENT_BASE_URL") or "https://apps.sarvam.ai/api/app-runtime/"
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "culnisense.db"))
 
