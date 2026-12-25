@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Culnisense</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<button id="begin" data-t="begin">Tap anywhere to start Culnisense</button>
+<main>
+  <div class="langs" id="chips"></div>
+  <select id="lang" aria-label="Language"></select>
+  <div id="notice" class="card" role="alert" hidden></div>
+
+  <section id="home">
+    <div><h1>Culnisense</h1><p data-t="what"></p></div>
+    <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="say"></div></div>
+    <div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button data-go="add" data-t="add"></button>
+  </section>
+
+  <section id="add" hidden>
+    <h1 data-t="add"></h1>
+    <label for="text" data-t="custom"></label>
+    <textarea id="text" rows="8"></textarea>
+    <button id="dictate" data-t="dictate"></button>
+    <label for="file" data-t="file"></label>
+    <input id="file" type="file" accept=".txt,.md,.srt,.vtt,.pdf,.png,.jpg,.jpeg">
+    <button class="primary" id="make" data-t="make"></button>
+    <details><summary data-t="dub"></summary>
+      <input id="dubfile" type="file" accept="video/*">
+      <label><input id="rights" type="checkbox"> <span data-t="rights"></span></label>
+      <button id="dubgo" data-t="dub"></button>
+      <p id="dubstate" role="status"></p>
+    </details>
+    <button data-go="home" data-t="back"></button>
+  </section>
+
+  <section id="confirm" hidden>
+    <h1 data-t="confirm"></h1>
+    <div class="card"><div id="cname"></div><p data-t="ingredients"></p><ul id="cing"></ul><p id="cmissing"></p></div>
+    <button class="primary" id="tocamera" data-t="start"></button>
+    <button data-go="home" data-t="back"></button>
+  </section>
+
+  <video id="video" playsinline muted hidden></video>
+
+  <section id="camera" hidden>
+    <h1 data-t="point"></h1><p data-t="view"></p>
+    <div class="card" id="tip" role="status"></div>
+    <label><span data-t="usevideo"></span><input id="sample" type="file" accept="video/*"></label>
+    <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="saystart"></div></div>
+    <button class="primary" id="start" data-t="start"></button>
+    <button data-go="home" data-t="back"></button>
+  </section>
+
+  <section id="cooking" hidden>
+    <div><h1 id="stepno"></h1><p data-t="watch"></p></div>
+    <div class="alert" id="now" aria-live="polite"></div>
+    <div class="card" id="unsure" hidden><div data-t="cant"></div><p data-t="stir"></p><p data-t="timer"></p>
+      <button class="primary" id="yes" data-t="yes"></button> <button id="no" data-t="no"></button></div>
+    <div class="card" id="chat" hidden></div>
+    <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="cmds"></div></div>
+    <button id="repeat" data-t="rep"></button>
+    <button id="next" data-t="next"></button>
+    <button id="wrong" data-t="wrong"></button>
+    <button data-go="home" data-t="back"></button>
+  </section>
+</main>
+<script src="/static/audio.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
