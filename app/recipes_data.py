@@ -26,6 +26,11 @@ RECIPES = [
         ("Add tomato, tamarind water, sambar powder and salt.", "liquid boiling steadily", BOILOVER, 3),
         ("Let it simmer until the raw smell goes.", "liquid slightly reduced with onions tender", BOILOVER, 8),
         ("Add the cooked dal and stir.", "uniform sambar just starting to froth", BOILOVER, 5)]),
+    R("tea", "Tea", "All India", ["1 cup water", "half cup milk", "2 tsp tea leaves", "2 tsp sugar"], [
+        ("Boil the water.", "water at a rolling boil", BOILOVER, 3),
+        ("Add tea leaves and sugar.", "water turned deep brown", BOILOVER, 2),
+        ("Add milk and watch closely.", "tea rising up with froth", BOILOVER, 3),
+        ("Lower the flame, simmer briefly, turn off and strain.", "even light brown colour", BOILOVER, 2)]),
     R("masala-chai", "Masala chai", "All India", ["1 cup water", "1 cup milk", "2 tsp tea leaves", "sugar", "ginger", "1 cardamom"], [
         ("Boil water with crushed ginger and cardamom.", "water at a rolling boil", BOILOVER, 4),
         ("Add tea leaves and sugar.", "water turned deep brown", BOILOVER, 2),
