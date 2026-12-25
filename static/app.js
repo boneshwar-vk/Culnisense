@@ -1,0 +1,255 @@
+const $ = id => document.getElementById(id);
+const S = { lang: localStorage.getItem('lang') || 'kn-IN', t: {}, screen: 'home', recipe: null, step: 0,
+  frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', heard: '', run: 0,
+  stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0 };
+
+async function api(path, opts = {}) {
+  if (opts.json) opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.json) };
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.detail || 'Request failed');
+  return data;
+}
+const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
+function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
+
+async function say(text, { translate = false, interrupt = false } = {}) {
+  if (!text) return;
+  const run = S.run;
+  try {
+    const out = await api('/api/speak', { json: { lang: S.lang, text, translate } });
+    if (run !== S.run) return;                       // the user has moved on
+    if (interrupt) Voice.stop();
+    S.last = out.text;
+    Voice.play(out.audio);
+  } catch (e) { notice(e.message); }
+}
+const sayKey = (key, opts) => say(S.t[key], opts);
+
+function show(name) {
+  S.screen = name;
+  ['home', 'add', 'confirm', 'camera', 'cooking'].forEach(id => $(id).hidden = id !== name);
+  $('video').hidden = !(name === 'camera' || name === 'cooking');
+  if (name === 'home' || name === 'add') { S.run++; S.recipe = null; stopCamera(); Voice.stop(); }
+}
+
+async function setLanguage(code) {
+  S.lang = code; localStorage.setItem('lang', code); document.documentElement.lang = code.slice(0, 2);
+  $('lang').value = code;
+  [...$('chips').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === code));
+  try {
+    S.t = await api('/api/strings?lang=' + code);
+    notice('');
+  } catch (e) { notice(e.message); return; }
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
+  await loadList();
+  if (S.recipe) { await openRecipe(S.recipe.id, false); if (S.screen === 'cooking') renderStep(); }
+}
+
+async function loadList() {
+  try {
+    const items = await api('/api/recipes?lang=' + S.lang);
+    $('list').replaceChildren(...items.slice(0, 6).map(r => {
+      const b = document.createElement('button'); b.className = 'card'; b.textContent = r.name;
+      b.onclick = () => openRecipe(r.id); return b;
+    }));
+  } catch (e) { notice(e.message); }
+}
+
+async function openRecipe(id, announce = true) {
+  try {
+    S.recipe = await api(`/api/recipes/${encodeURIComponent(id)}?lang=${S.lang}`);
+  } catch (e) { return notice(e.message); }
+  $('cname').textContent = S.recipe.name;
+  $('cing').replaceChildren(...S.recipe.ingredients.map(i => Object.assign(document.createElement('li'), { textContent: i })));
+  $('cmissing').textContent = S.recipe.missing.length ? `${S.t.missing}: ${S.recipe.missing.join(', ')}` : '';
+  if (!announce) return;
+  show('confirm');
+  say(`${S.recipe.name}. ${S.t.ingredients}: ${S.recipe.ingredients.join(', ')}. ${S.t.step}: ${S.recipe.steps.length}. ${S.t.saystart}`, { interrupt: true });
+}
+
+// ---- camera ----
+async function startCamera() {
+  if (S.stream || S.fileVideo) return;
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    $('video').srcObject = S.stream; await $('video').play();
+  } catch (e) { sayKey('noview'); }
+}
+function stopCamera() {
+  if (S.stream) S.stream.getTracks().forEach(t => t.stop());
+  S.stream = null; S.fileVideo = false; $('video').srcObject = null; $('video').removeAttribute('src');
+}
+function grab() {
+  const v = $('video');
+  if (!v.videoWidth || (S.stream && !S.stream.active)) return null;
+  const c = document.createElement('canvas'), w = 640;
+  c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+
+async function goCamera() {
+  show('camera'); await startCamera();
+  const run = S.run;
+  for (let tries = 0; tries < 4 && S.screen === 'camera' && run === S.run; tries++) {
+    await new Promise(r => setTimeout(r, 2500));
+    const frame = grab(); if (!frame || S.screen !== 'camera') continue;
+    try {
+      const out = await api('/api/camera-check', { json: { lang: S.lang, frames: [frame] } });
+      if (S.screen !== 'camera') return;
+      $('tip').textContent = out.say; say(out.say);
+      if (out.ok) return;
+    } catch (e) { notice(e.message); return; }
+  }
+}
+
+// ---- cooking ----
+function renderStep() {
+  $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
+  $('now').textContent = S.recipe.steps[S.step].say;
+}
+function startStep(i, prefix = '') {
+  S.run++; S.step = i; S.frames = []; S.first = null; S.hits = 0; S.misses = 0; S.paused = false;
+  S.stepStart = Date.now(); S.timedUp = false; S.warned = 0;
+  $('unsure').hidden = true; $('chat').hidden = true;
+  show('cooking'); renderStep(); Voice.stop();
+  say(`${prefix} ${S.recipe.steps[i].say}`.trim());
+}
+function nextStep(prefix = '') {
+  if (!S.recipe) return;
+  if (S.step + 1 < S.recipe.steps.length) return startStep(S.step + 1, prefix);
+  S.run++; S.paused = true; $('now').textContent = S.t.done; sayKey('done', { interrupt: true });
+}
+
+async function watch() {                             // one check at a time, so delays never pile up
+  if (S.screen !== 'cooking' || S.paused || S.busy || !S.recipe) return;
+  const step = S.recipe.steps[S.step], run = S.run;
+  if (step.minutes && !S.timedUp && Date.now() - S.stepStart > step.minutes * 60000 * (step.look_for ? 1.5 : 1)) {
+    S.timedUp = true; sayKey('timeup');
+  }
+  const frame = grab();
+  if (!frame) { if (!S.warned) { S.warned = Date.now(); sayKey('noview'); } return; }
+  S.first = S.first || frame; S.frames = [...S.frames.slice(-1), frame];
+  S.busy = true;
+  try {
+    const out = await api('/api/watch', { json: { lang: S.lang, recipe_id: S.recipe.id, step: S.step,
+      frames: S.frames.length > 1 ? [S.first, ...S.frames] : [frame] } });
+    if (run !== S.run || S.paused) return;
+    notice('');
+    if (out.warning && Date.now() - S.warned > 15000) { S.warned = Date.now(); say(out.say, { interrupt: true }); }
+    S.hits = out.status === 'ready' ? S.hits + 1 : 0;
+    S.misses = out.status === 'unsure' && step.look_for ? S.misses + 1 : 0;
+    if (S.hits >= 2) nextStep(S.t.ready);            // two checks in a row must agree
+    else if (S.misses === 3) { $('unsure').hidden = false; say(`${S.t.cant}. ${S.t.stir}`); }
+    else if (out.status !== 'unsure') $('unsure').hidden = true;
+  } catch (e) {
+    notice(e.message);
+    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); sayKey('offline'); }
+  } finally { S.busy = false; }
+}
+
+// ---- voice commands ----
+async function heard(wav, whileSpeaking) {
+  if (!['home', 'confirm', 'camera', 'cooking'].includes(S.screen)) return;
+  let out;
+  try {
+    out = await api('/api/listen', form({ audio: [wav, 'speech.wav'], lang: S.lang, step: S.step, recipe_id: S.recipe ? S.recipe.id : '' }));
+  } catch (e) { return notice(e.message); }
+  if (whileSpeaking && !['stop', 'wait'].includes(out.intent)) return;   // probably our own voice
+  S.heard = out.heard;
+  const i = out.intent;
+  if (i === 'ignore') return;
+  if (i === 'choose' && S.screen !== 'cooking') {   // never jump dishes mid-cook on a stray word
+    if (out.matches && out.matches.length) return openRecipe(out.matches[0].id);
+    return sayKey('notfound', { interrupt: true });
+  }
+  if (i === 'stop' || i === 'wait') { Voice.stop(); S.paused = true; return sayKey('paused'); }
+  if (i === 'resume') { S.paused = false; return say(S.recipe && S.recipe.steps[S.step].say, { interrupt: true }); }
+  if (i === 'start' || (i === 'yes' && S.screen !== 'cooking')) {
+    if (S.screen === 'confirm') return goCamera();
+    if (S.screen === 'camera') return startStep(0);
+    S.paused = false; return;
+  }
+  if (S.screen === 'cooking') {
+    // Skipping forward by voice on an unclear sound would lose a step, so short noise is filtered by intent.
+    if (i === 'next' || i === 'yes') return nextStep();
+    if (i === 'previous') return startStep(Math.max(S.step - 1, 0));
+    if (i === 'no') { S.misses = 0; $('unsure').hidden = true; return; }
+    if (i === 'repeat') return say(S.recipe.steps[S.step].say, { interrupt: true });
+  }
+  if (i === 'repeat') return say(S.last, { interrupt: true });
+  let reply = out.reply;
+  if (i === 'look') {
+    const frame = grab();
+    if (!frame) { await startCamera(); return sayKey('noview'); }
+    try { reply = (await api('/api/look', { json: { lang: S.lang, question: out.heard, frames: [frame] } })).reply; }
+    catch (e) { return notice(e.message); }
+  }
+  if (reply) { $('chat').textContent = `“${out.heard}” — ${reply}`; $('chat').hidden = false; say(reply, { interrupt: true }); }
+}
+
+// ---- buttons ----
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+$('tocamera').onclick = goCamera;
+$('start').onclick = () => startStep(0);
+$('next').onclick = () => nextStep();
+$('yes').onclick = () => nextStep();
+$('no').onclick = () => { S.misses = 0; $('unsure').hidden = true; };
+$('repeat').onclick = () => say(S.recipe.steps[S.step].say, { interrupt: true });
+$('wrong').onclick = async () => {
+  await api('/api/feedback', { json: { lang: S.lang, kind: 'voice', text: `said: ${S.last} | heard: ${S.heard}`.slice(0, 500) } }).catch(e => notice(e.message));
+  $('wrong').textContent = '✓';
+  setTimeout(() => $('wrong').textContent = S.t.wrong, 1500);
+};
+$('sample').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  stopCamera(); S.fileVideo = true;
+  $('video').src = URL.createObjectURL(file); $('video').loop = true; await $('video').play();
+};
+$('dictate').onclick = async () => {
+  if (!Voice.capturing) { Voice.stop(); Voice.startCapture(); $('dictate').textContent = S.t.stopdict; return; }
+  const wav = Voice.endCapture(); $('dictate').textContent = S.t.dictate;
+  try { const out = await api('/api/dictate', form({ audio: [wav, 'recipe.wav'], lang: S.lang })); $('text').value += ' ' + out.text; }
+  catch (e) { notice(e.message); }
+};
+$('make').onclick = async () => {
+  const fields = { text: $('text').value }; if ($('file').files[0]) fields.file = $('file').files[0];
+  $('make').disabled = true;
+  try { const out = await api('/api/import', form(fields)); await openRecipe(out.id); }
+  catch (e) { notice(e.message); say(e.message, { translate: true }); }
+  finally { $('make').disabled = false; }
+};
+$('dubgo').onclick = async () => {
+  const file = $('dubfile').files[0]; if (!file) return;
+  try {
+    const { job_id } = await api('/api/dub', form({ video: file, lang: S.lang, rights: $('rights').checked }));
+    for (let n = 0; n < 120; n++) {
+      const s = await api('/api/dub/' + encodeURIComponent(job_id));
+      $('dubstate').textContent = `${s.status} ${s.progress}%`;
+      if (s.url) { const a = Object.assign(document.createElement('a'), { href: s.url, textContent: '⬇ video', style: 'color:#FFC233' }); $('dubstate').append(' ', a); break; }
+      if (s.status === 'failed') break;
+      await new Promise(r => setTimeout(r, 5000));
+    }
+  } catch (e) { notice(e.message); }
+};
+
+$('begin').onclick = async () => {
+  $('begin').hidden = true;
+  try { await Voice.init(heard); } catch (e) { notice('Microphone unavailable. Use HTTPS and allow the mic. Buttons still work.'); }
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+  sayKey('safety').then(() => sayKey('say'));
+};
+
+(async () => {
+  const cfg = await api('/api/config');
+  Object.entries(cfg.languages).forEach(([code, name]) => $('lang').add(new Option(name, code)));
+  ['kn-IN', 'ta-IN', 'hi-IN', 'en-IN'].forEach(code => {
+    const b = document.createElement('button'); b.dataset.lang = code; b.lang = code; b.textContent = cfg.languages[code];
+    b.onclick = () => setLanguage(code); $('chips').append(b);
+  });
+  $('lang').onchange = e => setLanguage(e.target.value);
+  await setLanguage(S.lang);
+  if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');
+  setInterval(watch, 2500);
+})();
