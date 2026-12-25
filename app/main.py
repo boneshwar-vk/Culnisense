@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, mcp, sarvam_api as sv, store
+from . import brain, config, mcp, sarvam_api as sv, store, trace
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -17,7 +17,8 @@ MAX_UPLOAD, MAX_VIDEO = 10_000_000, 60_000_000
 
 @app.middleware("http")
 async def limits(request: Request, call_next):
-    if request.url.path.startswith(("/api/", "/mcp")):
+    trace.session.set(request.headers.get("x-session", "")[:64])
+    if request.url.path != "/api/trace" and request.url.path.startswith(("/api/", "/mcp")):
         now, q = time.time(), _hits[request.client.host if request.client else "?"]
         while q and now - q[0] > 60:
             q.popleft()
@@ -83,6 +84,11 @@ def home():
 @app.get("/api/config")
 def app_config():
     return {"ready": config.HAS_KEY, "languages": {k: v[0] for k, v in config.LANGUAGES.items()}}
+
+
+@app.get("/api/trace")
+def model_calls(after: int = 0):
+    return trace.after(trace.session.get(), after)
 
 
 @app.get("/api/strings")
