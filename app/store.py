@@ -52,6 +52,12 @@ def search(query: str = "", limit: int = 20) -> list[dict]:
     return [{"id": i, "name": n} for _, i, n in scored[:limit]]
 
 
+def peek(key: str):
+    with db() as con:
+        row = con.execute("SELECT value FROM cache WHERE key=?", (key,)).fetchone()
+    return row[0] if row else None
+
+
 def cached(key: str, make):
     with db() as con:
         row = con.execute("SELECT value FROM cache WHERE key=?", (key,)).fetchone()

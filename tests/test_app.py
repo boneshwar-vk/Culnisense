@@ -29,7 +29,7 @@ def fake(request: httpx.Request):
     if path.endswith("/text-to-speech"):
         return httpx.Response(200, json={"request_id": "1", "audios": [base64.b64encode(b"RIFF").decode()]})
     if path.endswith("/translate"):
-        return httpx.Response(200, json={"request_id": "1", "translated_text": "[kn] " + json.loads(request.content)["input"],
+        return httpx.Response(200, json={"request_id": "1", "translated_text": "\n".join("[kn] " + line for line in json.loads(request.content)["input"].split("\n")),
                                          "source_language_code": "en-IN"})
     if path == "/v2/chat/completions":
         return httpx.Response(200, json=chat(json.dumps(VISION)))

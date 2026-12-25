@@ -17,15 +17,44 @@ def tr(text: str, lang: str) -> str:
     return store.cached(f"tr|{lang}|{text}", lambda: sv.translate(text, lang))
 
 
+def _batches(texts: list[str], size: int = 20, chars: int = 1500):
+    batch, used = [], 0
+    for t in texts:
+        if batch and (len(batch) == size or used + len(t) > chars):
+            yield batch
+            batch, used = [], 0
+        batch.append(t)
+        used += len(t) + 1
+    if batch:
+        yield batch
+
+
+def _tr_batch(batch: list[str], lang: str):
+    """Several lines in one call, so a screen of text does not hit Sarvam's rate limit."""
+    out = [line.strip() for line in sv.translate("\n".join(batch), lang).splitlines() if line.strip()]
+    if len(out) == len(batch):  # otherwise the lines cannot be matched; they are done one by one
+        for text, translated in zip(batch, out):
+            store.cached(f"tr|{lang}|{text}", lambda value=translated: value)
+
+
 def tr_many(texts: list[str], lang: str) -> list[str]:
+    if lang != "en-IN" and config.HAS_KEY:
+        new = [t for t in dict.fromkeys(texts) if t and "\n" not in t and store.peek(f"tr|{lang}|{t}") is None]
+        for batch in _batches(new):
+            if len(batch) > 1:
+                try:
+                    _tr_batch(batch, lang)
+                except Exception as e:
+                    print("Batch translation failed:", type(e).__name__)
+
     def one(text):
         try:
             return tr(text, lang)
         except Exception as e:  # show English for this line; it is retried next time
-            print("Translation skipped:", e)
+            print("Translation skipped:", type(e).__name__)
             return text
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         jobs = [pool.submit(copy_context().run, one, t) for t in texts]
         return [j.result() for j in jobs]
 

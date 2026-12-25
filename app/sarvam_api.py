@@ -63,10 +63,16 @@ def speak(text: str, lang: str) -> bytes:
 def translate(text: str, target: str, source: str = "en-IN") -> str:
     if not text or target == source:
         return text
-    res = client().text.translate(
-        input=text[:2000], source_language_code=source, target_language_code=target,
-        model="sarvam-translate:v1")
-    return res.translated_text
+    for wait in (1, 3, None):
+        try:
+            res = client().text.translate(
+                input=text[:2000], source_language_code=source, target_language_code=target,
+                model="sarvam-translate:v1")
+            return res.translated_text
+        except Exception as e:  # 429: too many requests, so wait and try again
+            if wait is None or getattr(e, "status_code", None) != 429:
+                raise
+            time.sleep(wait)
 
 
 # Product: Token Factory (open-weight vision model on Sarvam infrastructure)

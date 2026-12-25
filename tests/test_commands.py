@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 from app import brain
 
 
@@ -13,3 +14,25 @@ class Commands(unittest.TestCase):
         out = brain.localise({"id": "x", "name": "n", "ingredients": ["a"],
                               "steps": [{"do": "d1", "look_for": "l1"}, {"do": "d2", "look_for": ""}]}, "en-IN")
         self.assertEqual([(s["say"], s["cue"]) for s in out["steps"]], [("d1", "l1"), ("d2", "")])
+
+
+class Batching(unittest.TestCase):
+    def test_many_lines_cost_one_call_and_keep_order(self):
+        calls = []
+
+        def fake(text, lang):
+            calls.append(text)
+            return "\n".join("x " + line for line in text.split("\n"))
+
+        seen = {}
+
+        def cached(key, make):
+            if key not in seen:
+                seen[key] = make()
+            return seen[key]
+
+        with mock.patch.object(brain.sv, "translate", fake), mock.patch.object(brain.config, "HAS_KEY", True), \
+                mock.patch.object(brain.store, "peek", seen.get), mock.patch.object(brain.store, "cached", cached):
+            out = brain.tr_many([f"batch line {n}" for n in range(30)], "hi-IN")
+        self.assertEqual(out, [f"x batch line {n}" for n in range(30)])
+        self.assertEqual(len(calls), 2)
