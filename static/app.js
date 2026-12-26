@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', recipe: null, step: 0,
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, turn: 0, applied: 0, alerted: 0, alarm: null, opening: null,
   shots: [], eyes: null, talk: [], lines: {}, ready: null, clip: null, settle: 0,
-  stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0 };
+  stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 async function api(path, opts = {}) {
@@ -15,12 +15,28 @@ async function api(path, opts = {}) {
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
 let thinking = 0;                                    // how many requests are being worked on
-function setMic(state) {
-  $('hearbar').dataset.state = state;
-  $('micstate').textContent = S.t[state] || state;
+let painted = '';
+// Shows the microphone state, and with it whether cooking is paused. Called many times a second, so it only acts on a change.
+function setMic(state = S.mic) {
+  S.mic = state;
+  const cooking = S.screen === 'cooking', held = cooking && S.paused && !S.finished;
+  const now = [state, held, S.finished, S.screen, S.lang, !!S.t.what].join();
+  if (now === painted) return;
+  painted = now;
+  const shown = held && ['listening', 'micoff'].includes(state) ? 'paused' : state;
+  $('hearbar').dataset.state = $('orb').dataset.state = shown;
+  $('micstate').textContent = (shown === 'paused' ? S.t.onhold : S.t[state]) || '';
+  document.body.dataset.screen = S.screen;
+  document.body.classList.toggle('held', held);
+  document.body.classList.toggle('done', cooking && S.finished);
+  $('acts').hidden = !cooking || S.finished;
+  $('stop').textContent = (held ? S.t.resume : S.t.stop) || '';
+  if (S.paused) $('warn').hidden = true;             // the cook has answered it
+  $('hint').textContent = (held ? S.t.sayresume : state === 'micoff' || S.finished ? '' : cooking ? S.t.cmds
+    : { confirm: S.t.saystart, camera: S.t.saystart, home: S.t.anylang }[S.screen]) || '';
 }
 function meter(level, state) {
-  $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
+  if (state === 'hearing') [$('hearbar'), $('orb')].forEach(b => b.style.setProperty('--v', Math.min(1, level * 8).toFixed(2)));
   setMic(thinking && state === 'listening' ? 'thinking' : state);
 }
 function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
@@ -46,8 +62,9 @@ const sayKey = (key, opts) => say(S.t[key], opts);
 function show(name) {
   S.screen = name;
   ['home', 'add', 'confirm', 'camera', 'cooking'].forEach(id => $(id).hidden = id !== name);
-  $('video').hidden = !(name === 'camera' || name === 'cooking');
+  $('cam').hidden = !(name === 'camera' || name === 'cooking');
   if (name === 'home' || name === 'add') { S.run++; S.recipe = null; stopCamera(); Voice.stop(); }
+  setMic(); document.querySelector('main').scrollTop = 0;
 }
 
 // The language is never picked by hand: it follows the tag that speech-to-text gives each thing the user says.
@@ -75,12 +92,17 @@ async function loadLanguage(code) {
   }
   if (S.want !== code) return;          // the user has changed language again
   S.lang = code; S.t = strings; document.documentElement.lang = code.slice(0, 2);
-  $('dublang').value = code; $('tip').textContent = ''; notice(''); showHeard(); setMic($('hearbar').dataset.state);
+  $('dublang').value = code; $('tip').textContent = ''; notice(''); showHeard(); setMic(); showSight();
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
   if (S.recipe) { S.recipe = recipe; renderRecipe(); if (S.screen === 'cooking') renderStep(); prepare(S.step); prepare(S.step + 1); }
   loadList();                           // not waited for, so an answer is never held up by the recipe list
 }
-function showHeard() { $('heardtext').textContent = S.said == null ? '' : S.said ? `${S.t.yousaid}: “${S.said}”` : S.t.missed; }
+let fade;
+function showHeard() {                               // after a while the hint of what can be said comes back
+  $('heardtext').textContent = S.said == null ? '' : S.said ? `${S.t.yousaid}: “${S.said}”` : S.t.missed;
+  clearTimeout(fade);
+  if (S.said != null) fade = setTimeout(() => { S.said = null; showHeard(); }, 9000);
+}
 
 async function loadList() {
   const lang = S.lang;
@@ -88,8 +110,11 @@ async function loadList() {
     const items = await api('/api/recipes?lang=' + lang);
     if (lang !== S.lang) return;
     S.items = items; showJourney();
-    $('list').replaceChildren(...items.map(r => {
-      const b = document.createElement('button'); b.className = 'card'; b.textContent = r.name;
+    const star = r => r.id === 'paneer-butter-masala';                 // the dish with a picture comes first
+    $('list').replaceChildren(...[...items].sort((a, b) => star(b) - star(a)).map(r => {
+      const b = el('button', 'dish soft' + (star(r) ? ' big' : ''), '');
+      b.append(el('span', '', r.name));
+      if (star(r)) b.append(Object.assign(new Image(), { src: '/static/pan.svg', alt: '' }));
       b.onclick = () => openRecipe(r.id); return b;
     }));
   } catch (e) { notice(e.message); }
@@ -203,11 +228,22 @@ function showJourney() {
   const all = learned(), names = (S.items || []).filter(r => all[r.id]).map(r => `${r.name} ×${all[r.id]}`);
   $('journey').hidden = !names.length; $('learnedlist').textContent = names.join(', ');
 }
+// What the camera makes of the pan, in the user's language. The model describes the pan in English only.
+function showSight(out = S.sight) {
+  S.sight = out;
+  const kind = !out ? 'watch' : out.off ? 'unsure' : out.warning ? 'warn' : out.status === 'not_yet' ? 'not_yet' : out.status === 'ready' ? 'ready'
+    : out.view === 'ok' ? 'watch' : 'unsure';
+  const text = out && out.off ? S.t.noview : { watch: S.t.watch, warn: S.t.watch, not_yet: S.t.no, ready: S.t.ready, unsure: S.t.cant }[kind];
+  const seen = out && out.seen && S.lang === 'en-IN' ? out.seen : '';
+  $('cam').dataset.sees = kind;
+  $('sees').replaceChildren(el('span', '', kind === 'warn' && seen ? seen : kind === 'not_yet' && seen ? `${text}. ${seen}` : text || ''));
+}
 function renderStep() {
+  $('bar').replaceChildren(...S.recipe.steps.map((_, i) => el('i', S.finished || i < S.step ? 'done' : i === S.step ? 'now' : '', '')));
+  $('now').classList.toggle('long', !S.finished && S.recipe.steps[S.step].say.length > 58);
   if (S.finished) { $('now').textContent = S.t.done; return; }
   $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('now').textContent = S.recipe.steps[S.step].say;
-  $('bar').max = S.recipe.steps.length; $('bar').value = S.step + 1;
   $('cuetext').textContent = S.recipe.steps[S.step].cue || ''; $('cue').hidden = !S.recipe.steps[S.step].cue;
 }
 // The words for a step come from the voice model. They are made in the background while the step before is cooking, so
@@ -225,8 +261,9 @@ async function prepare(i, eyes = '') {
 function startStep(i, words = '') {
   S.run++; S.step = i; S.frames = []; S.first = null; S.eyes = null; S.ready = null; S.hits = 0; S.misses = 0; S.paused = false;
   S.stepStart = Date.now(); S.timedUp = false; S.warned = 0; S.alerted = 0; S.finished = false;
-  $('unsure').hidden = true; $('chat').hidden = true;
-  show('cooking'); renderStep(); Voice.stop();
+  $('unsure').hidden = true; $('chat').hidden = true; $('warn').hidden = true;
+  show('cooking'); renderStep(); showSight(null); Voice.stop();
+  $('panel').classList.remove('enter'); void $('panel').offsetWidth; $('panel').classList.add('enter');
   // The food can look done before the cook has even heard the step, so "ready" counts only a little after it was spoken.
   const run = S.run; S.settle = Date.now() + 15000;
   say(words || line(i)).then(() => S.clip).then(() => { if (run === S.run) S.settle = Math.min(S.settle, Date.now() + 3000); });
@@ -236,7 +273,8 @@ function nextStep(words = '') {
   if (!S.recipe || S.finished) return;
   if (S.step + 1 < S.recipe.steps.length) return startStep(S.step + 1, words);
   learn(S.recipe.id);
-  S.run++; S.paused = true; S.finished = true; $('now').textContent = S.t.done; $('cue').hidden = true; sayKey('done', { interrupt: true });
+  S.run++; S.paused = true; S.finished = true; $('cue').hidden = true; $('unsure').hidden = true;
+  renderStep(); setMic(); sayKey('done', { interrupt: true });
 }
 
 async function watch() {                             // one check at a time, so delays never pile up
@@ -246,7 +284,7 @@ async function watch() {                             // one check at a time, so 
     S.timedUp = true; sayKey('timeup');
   }
   const frame = grab();
-  if (!frame) { if (!S.warned) { S.warned = Date.now(); sayKey('noview'); } return; }
+  if (!frame) { showSight({ off: true }); if (!S.warned) { S.warned = Date.now(); sayKey('noview'); } return; }
   const at = Date.now();
   S.first = S.first || frame; S.frames = [...S.frames.slice(-1), frame];
   S.busy = true;
@@ -256,6 +294,8 @@ async function watch() {                             // one check at a time, so 
     if (run !== S.run || S.paused) return;
     notice('');
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
+    showSight(out);
+    $('warn').hidden = !out.warning; if (out.warning) $('warntext').textContent = out.say;
     let warned = null;
     if (out.warning && Date.now() - S.alerted > 15000) {
       S.alerted = Date.now();
@@ -356,7 +396,7 @@ async function heard(wav, whileSpeaking) {
     catch (e) { return notice(e.message); }
     if (stops !== S.stops || turn < S.applied) return;
   }
-  if (reply) { $('chat').textContent = `“${out.heard}” — ${reply}`; $('chat').hidden = false; say(reply, { interrupt: true, lang, turn }); }
+  if (reply) { $('chat').replaceChildren(el('small', '', `“${out.heard}”`), el('span', '', reply)); $('chat').hidden = false; $('chat').scrollIntoView({ block: 'nearest' }); say(reply, { interrupt: true, lang, turn }); }
 }
 
 // ---- under the hood ----
@@ -384,6 +424,19 @@ $('closehood').onclick = () => document.body.classList.remove('show-trace');
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+let leaving;
+function stay() { clearTimeout(leaving); leaving = null; $('back').classList.remove('sure'); $('backtext').textContent = S.t.back; }
+$('back').onclick = () => {                          // a wet thumb must not drop a dish half way: ask once
+  if (S.screen === 'cooking' && !S.finished && !leaving) {
+    $('back').classList.add('sure'); $('backtext').textContent = S.t.leave; leaving = setTimeout(stay, 4000); return;
+  }
+  stay(); show('home');
+};
+$('stop').onclick = () => {                          // the same as saying "stop" and "resume"
+  if (S.paused) { S.paused = false; say(line(S.step), { interrupt: true }); }
+  else { Voice.stop(); S.paused = true; S.stops++; sayKey('paused'); }
+  setMic();
+};
 $('tocamera').onclick = goCamera;
 $('start').onclick = () => startStep(0);
 $('next').onclick = () => nextStep();
@@ -420,7 +473,7 @@ $('dubgo').onclick = async () => {
     for (let n = 0; n < 120; n++) {
       const s = await api('/api/dub/' + encodeURIComponent(job_id));
       $('dubstate').textContent = `${s.status} ${s.progress}%`;
-      if (s.url) { const a = Object.assign(document.createElement('a'), { href: s.url, textContent: '⬇ video', style: 'color:#FFC233' }); $('dubstate').append(' ', a); break; }
+      if (s.url) { const a = Object.assign(document.createElement('a'), { href: s.url, textContent: '⬇ video' }); $('dubstate').append(' ', a); break; }
       if (s.status === 'failed') break;
       await new Promise(r => setTimeout(r, 5000));
     }
@@ -429,8 +482,9 @@ $('dubgo').onclick = async () => {
 
 $('begin').onclick = async () => {
   $('begin').hidden = true;
-  try { await Voice.init(heard, meter); } catch (e) { setMic('micoff'); notice('Microphone unavailable. Use HTTPS and allow the mic. Buttons still work.'); }
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+  try { await Voice.init(heard, meter); } catch (e) { setMic('micoff'); notice(S.t.nomic); }
+  const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
+  awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
   sayKey('safety').then(() => sayKey('say'));
 };
 

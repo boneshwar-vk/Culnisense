@@ -57,7 +57,17 @@
   "how2": "Point the camera at your pan",
   "how3": "I tell you when to move on, and when I cannot tell",
   "learned": "Dishes you have learned:",
-  "lookfor": "Look for:"
+  "lookfor": "Look for:",
+  "hood": "Under the hood",
+  "close": "Close",
+  "hoodabout": "Every model call, newest first: what was sent, what came back and how long it took. Sarvam 105B runs with thinking off to stay fast, so “why” appears as App decision entries.",
+  "stop": "Stop",
+  "resume": "Resume",
+  "onhold": "Paused",
+  "sayresume": "Say “resume” to go on",
+  "leave": "Tap again to leave",
+  "again": "Cook something else",
+  "nomic": "The microphone is not available. Use HTTPS and allow the microphone. The buttons still work."
  },
  "kn": {
   "title": "Culnisense",

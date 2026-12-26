@@ -3,86 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#112B78">
 <title>Culnisense</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alkatra:wght@400..700&family=Anek+Kannada:wght@400..700&family=Anek+Tamil:wght@400..700&family=Anek+Telugu:wght@400..700&family=Anek+Malayalam:wght@400..700&family=Anek+Gujarati:wght@400..700&family=Anek+Gurmukhi:wght@400..700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-<button id="begin" data-t="begin">Tap anywhere to start Culnisense</button>
-<main>
-  <div id="notice" class="card" role="alert" hidden></div>
+<body data-screen="home">
+<button id="begin">
+  <span class="orb" aria-hidden="true"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></span>
+  <strong>Culnisense</strong>
+  <span class="lead" data-t="anylang"></span>
+  <span class="how"><span data-t="how1"></span><span data-t="how2"></span><span data-t="how3"></span></span>
+  <span class="go soft primary" data-t="begin">Tap anywhere to start Culnisense</span>
+</button>
 
-  <section id="home">
-    <div><h1>Culnisense</h1><p data-t="what"></p><p data-t="anylang"></p></div>
-    <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="say"></div></div>
-    <ol class="card how"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
-    <div class="card" id="journey" hidden><b data-t="learned"></b> <span id="learnedlist"></span></div>
-    <div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
-    <button data-go="add" data-t="add"></button>
-  </section>
+<div id="app">
+  <header class="top">
+    <strong class="brand">Culnisense</strong>
+    <button id="back" class="quiet"><span id="backtext" data-t="back"></span></button>
+    <button id="hood" class="quiet" data-t="hood">Under the hood</button>
+  </header>
 
-  <section id="add" hidden>
-    <h1 data-t="add"></h1>
-    <label for="text" data-t="custom"></label>
-    <textarea id="text" rows="8"></textarea>
-    <button id="dictate" data-t="dictate"></button>
-    <label for="file" data-t="file"></label>
-    <input id="file" type="file" accept=".txt,.md,.srt,.vtt,.pdf,.png,.jpg,.jpeg">
-    <button class="primary" id="make" data-t="make"></button>
-    <details><summary data-t="dub"></summary>
-      <input id="dubfile" type="file" accept="video/*">
-      <label><input id="rights" type="checkbox"> <span data-t="rights"></span></label>
-      <label><span data-t="mylang"></span> <select id="dublang"></select></label>
-      <button id="dubgo" data-t="dub"></button>
-      <p id="dubstate" role="status"></p>
-    </details>
-    <button data-go="home" data-t="back"></button>
-  </section>
+  <main>
+    <div id="notice" class="note" role="alert" hidden></div>
 
-  <section id="confirm" hidden>
-    <h1 data-t="confirm"></h1>
-    <div class="card"><div id="cname"></div><p data-t="ingredients"></p><ul id="cing"></ul><p id="cmissing"></p></div>
-    <button class="primary" id="tocamera" data-t="start"></button>
-    <button data-go="home" data-t="back"></button>
-  </section>
+    <section id="home">
+      <div class="ask">
+        <span class="orb" id="orb" aria-hidden="true"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></span>
+        <div><h1 data-t="what"></h1><p data-t="say"></p></div>
+      </div>
+      <div id="list" class="dishes"></div>
+      <p class="note plain" id="journey" hidden><b data-t="learned"></b> <span id="learnedlist"></span></p>
+      <button class="soft wide" data-go="add" data-t="add"></button>
+    </section>
 
-  <video id="video" playsinline muted hidden></video>
+    <section id="add" hidden>
+      <h1 data-t="add"></h1>
+      <label for="text" data-t="custom"></label>
+      <textarea id="text" class="well" rows="7"></textarea>
+      <button id="dictate" class="soft" data-t="dictate"></button>
+      <label for="file" data-t="file"></label>
+      <input id="file" type="file" accept=".txt,.md,.srt,.vtt,.pdf,.png,.jpg,.jpeg">
+      <button class="soft primary wide" id="make" data-t="make"></button>
+      <details class="raised"><summary data-t="dub"></summary>
+        <input id="dubfile" type="file" accept="video/*">
+        <label class="tick"><input id="rights" type="checkbox"> <span data-t="rights"></span></label>
+        <label for="dublang" data-t="mylang"></label><select id="dublang" class="well"></select>
+        <button id="dubgo" class="soft" data-t="dub"></button>
+        <p id="dubstate" role="status"></p>
+      </details>
+    </section>
 
-  <section id="camera" hidden>
-    <h1 data-t="point"></h1><p data-t="view"></p>
-    <div class="card" id="tip" role="status"></div>
-    <label><span data-t="usevideo"></span><input id="sample" type="file" accept="video/*"></label>
-    <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="saystart"></div></div>
-    <button class="primary" id="start" data-t="start"></button>
-    <button data-go="home" data-t="back"></button>
-  </section>
+    <section id="confirm" hidden>
+      <div class="raised panel"><p data-t="confirm"></p><h1 id="cname"></h1>
+        <h2 data-t="ingredients"></h2><ul id="cing"></ul><p id="cmissing"></p></div>
+      <div class="foot"><button class="soft primary wide" id="tocamera" data-t="start"></button></div>
+    </section>
 
-  <section id="cooking" hidden>
-    <div><h1 id="stepno"></h1><p data-t="watch"></p></div>
-    <div class="alert" id="now" aria-live="polite"></div>
-    <progress id="bar" max="1" value="0"></progress>
-    <div class="card" id="cue" hidden><b data-t="lookfor"></b> <span id="cuetext"></span></div>
-    <div class="card" id="unsure" hidden><div data-t="cant"></div><p data-t="stir"></p><p data-t="timer"></p>
-      <button class="primary" id="yes" data-t="yes"></button> <button id="no" data-t="no"></button></div>
-    <div class="card" id="chat" hidden></div>
-    <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="cmds"></div></div>
-    <button id="repeat" data-t="rep"></button>
-    <button id="next" data-t="next"></button>
-    <button id="wrong" data-t="wrong"></button>
-    <button data-go="home" data-t="back"></button>
-  </section>
-</main>
-<button id="hood">Under the hood</button>
+    <div id="cam" hidden><video id="video" playsinline muted></video><div id="sees"></div></div>
+
+    <section id="camera" hidden>
+      <div class="raised panel"><h1 data-t="point"></h1><p data-t="view"></p><p id="tip" role="status"></p></div>
+      <label class="quiet file"><span data-t="usevideo"></span><input id="sample" type="file" accept="video/*"></label>
+      <div class="foot"><button class="soft primary wide" id="start" data-t="start"></button></div>
+    </section>
+
+    <section id="cooking" hidden>
+      <div class="prog"><span id="stepno"></span><div id="bar" aria-hidden="true"></div></div>
+      <div id="stage">
+        <div class="raised panel" id="panel">
+          <h1 id="now" aria-live="polite"></h1>
+          <div id="unsure" hidden><h1 data-t="cant"></h1><p data-t="stir"></p></div>
+          <div class="cue" id="cue" hidden>
+            <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg></span>
+            <span><b data-t="lookfor"></b> <span id="cuetext"></span></span></div>
+          <div class="two"><button class="soft primary" id="yes" data-t="yes"></button><button class="soft" id="no" data-t="no"></button></div>
+          <button class="soft primary" id="again" data-go="home" data-t="again"></button>
+        </div>
+        <div class="panel warn" id="warn" role="alert" hidden>
+          <svg class="tri" viewBox="0 0 60 54" aria-hidden="true"><path d="M30 5 55 49H5Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><path class="bang" d="M30 20v13M30 42v.5" stroke-width="6" stroke-linecap="round"/></svg>
+          <span id="warntext"></span></div>
+      </div>
+      <div class="raised" id="chat" hidden></div>
+      <button class="quiet" id="wrong" data-t="wrong"></button>
+    </section>
+  </main>
+
+  <footer>
+    <div id="hearbar" data-state="micoff">
+      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <div><strong id="micstate"></strong><span id="heardtext" aria-live="polite"></span><span id="hint"></span></div>
+    </div>
+    <div id="acts" hidden>
+      <button class="soft" id="stop"></button>
+      <button class="soft" id="repeat" data-t="rep"></button>
+      <button class="soft primary" id="next" data-t="next"></button>
+    </div>
+  </footer>
+</div>
+
 <aside id="trace" aria-label="Model calls">
-  <header><b>Under the hood</b><button id="closehood">Close</button></header>
-  <p>Every model call, newest first: what was sent, what came back and how long it took. Sarvam 105B runs with thinking off to stay fast, so "why" appears as App decision entries.</p>
+  <header><b data-t="hood">Under the hood</b><button id="closehood" class="quiet" data-t="close">Close</button></header>
+  <p data-t="hoodabout"></p>
   <div id="log"></div>
 </aside>
-<div id="hearbar" data-state="micoff">
-  <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <b id="micstate">Mic off</b>
-  <span id="heardtext" aria-live="polite"></span>
-</div>
 <script src="/static/audio.js"></script>
 <script src="/static/app.js"></script>
 </body>

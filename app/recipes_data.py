@@ -111,6 +111,12 @@ RECIPES = [
         ("Add ginger garlic paste and tomatoes.", "tomatoes soft, broken down and mushy", SMOKE, 6),
         ("Add masala powder, salt, chickpeas and a cup of water.", "liquid boiling steadily", BOILOVER, 4),
         ("Simmer until the gravy thickens.", "thick gravy coating the chickpeas", SMOKE, 8)]),
+    R("paneer-butter-masala", "Paneer butter masala", "North", ["200 g paneer, cubed", "4 tomatoes", "1 onion", "10 cashews", "2 tbsp butter", "1 tsp ginger garlic paste", "1 tsp Kashmiri chilli powder", "half tsp garam masala", "3 tbsp cream", "salt"], [
+        ("Melt half the butter and fry the onion and cashews.", "onion soft and light golden", SMOKE, 5),
+        ("Add ginger garlic paste, tomatoes and salt. Cook until soft.", "tomatoes soft, broken down and mushy", SMOKE, 8),
+        ("Turn off the flame, let it cool, then blend it smooth.", "", "", 5),
+        ("Heat the rest of the butter, add the chilli powder and the blended gravy, and simmer.", "thick gravy with butter visible at the edges", SMOKE, 8),
+        ("Add paneer, garam masala and cream. Stir gently, then turn off the stove.", "paneer evenly coated in smooth orange gravy", SMOKE, 3)]),
     R("paneer-bhurji", "Paneer bhurji", "North", ["200 g paneer, crumbled", "1 onion", "1 tomato", "turmeric", "chilli powder", "oil", "salt"], [
         ("Heat oil and fry the onion.", "onion soft and light golden", SMOKE, 4),
         ("Add tomato, turmeric, chilli powder and salt.", "tomato soft and mushy", SMOKE, 4),
