@@ -201,6 +201,8 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     if intent not in INTENTS:  # the model strayed from the list: still give its answer, if it wrote one
         intent = "question" if reply else "ignore"
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))
+    if intent == "question" and reply and lang != "en-IN":
+        reply = tr(reply, lang)  # the voice prompt does not set the script: translate, so the answer is in the user's script
     return {"intent": intent, "dish": dish, "reply": reply if intent == "question" else ""}
 
 
