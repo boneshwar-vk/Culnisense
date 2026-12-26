@@ -8,12 +8,12 @@ STATE = sys.argv[-1]
 P = {
  "still":   dict(col=(200, 205, 210), tr=1.0, bub=0,   bs=0,    wave=.004, steam=0,  leaves=0,  froth=0,   flame=1.0, level=.20),
  "simmer":  dict(col=(200, 205, 210), tr=1.0, bub=45,  bs=.025, wave=.010, steam=0,  leaves=0,  froth=0,   flame=1.0, level=.20),
- "boil":    dict(col=(200, 205, 210), tr=1.0, bub=150, bs=.070, wave=.045, steam=0, leaves=0,  froth=0,   flame=1.0, level=.20),
+ "boil":    dict(col=(200, 205, 210), tr=1.0, bub=520, bs=.090, wave=.060, steam=0, leaves=0,  froth=0,   flame=1.0, level=.20),
  "leaves":  dict(col=(150, 82, 34),   tr=.15, bub=110, bs=.060, wave=.040, steam=0,  leaves=90, froth=0,   flame=1.0, level=.20),
  "brown":   dict(col=(38, 16, 5),     tr=0, bub=140, bs=.070, wave=.045, steam=0, leaves=45, froth=0,   flame=1.0, level=.20),
  "milk":    dict(col=(176, 118, 74),  tr=0,   bub=12,  bs=.030, wave=.008, steam=0,  leaves=10, froth=0,   flame=1.0, level=.27),
  "froth":   dict(col=(196, 146, 102), tr=0,   bub=60,  bs=.050, wave=.030, steam=0, leaves=4,  froth=1.0, flame=1.0, level=.36),
- "low":     dict(col=(170, 116, 76),  tr=0,   bub=20,  bs=.030, wave=.012, steam=0,  leaves=6,  froth=.25, flame=.45, level=.28),
+ "low":     dict(col=(150, 98, 54),   tr=0,   bub=20,  bs=.030, wave=.012, steam=0,  leaves=6,  froth=0, flame=.45, level=.28),
 }[STATE]
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
