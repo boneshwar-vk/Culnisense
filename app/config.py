@@ -24,6 +24,10 @@ AGENT_BASE_URL = os.getenv("AGENT_BASE_URL") or "https://apps.sarvam.ai/api/app-
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "culnisense.db"))
 
+# Below this confidence a detected language is not trusted and the conversation keeps its current one
+LANG_MIN_CONFIDENCE = float(os.getenv("LANG_MIN_CONFIDENCE", "0.5"))
+
+# Languages the app can answer in, which are the ones Bulbul can speak.
 # code: (name in its own script, default Bulbul v4 voice)
 LANGUAGES = {
     "kn-IN": ("ಕನ್ನಡ", "chaitra_kn_conversation"),

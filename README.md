@@ -2,7 +2,7 @@
 
 **Try it now: https://culnisense.onrender.com** (on a phone or laptop, allow the camera and microphone, then say "tea"). The free server may take a minute to wake.
 
-<img src="docs/home.png" alt="Culnisense home screen: language buttons, three steps to start, and the recipe list" width="300">
+<img src="docs/home.png" alt="Culnisense home screen: three steps to start, and the recipe list" width="300">
 
 **The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time. A recipe says "fry for 6 minutes", but every stove is different.
 
@@ -22,7 +22,7 @@ Point a camera at the pan. Culnisense guides you step by step in your own Indian
 1. Open the link and tap to start.
 2. Say **"tea"**, then point the camera at your pan.
 3. Ask **"how should it look?"**, then say **"next"**.
-4. Switch to Tamil or Kannada, and open **Under the hood** to see every model call.
+4. Ask something in Tamil, Kannada or Hindi. The app answers in the same language, with nothing to select. Open **Under the hood** to see the detected language and every model call.
 
 ## Set up (about 5 minutes)
 
@@ -47,11 +47,22 @@ Open http://localhost:8000, tap once to allow the microphone, then say a dish na
 
 "Tomato rice", "start cooking", "next", "previous", "repeat", "wait", "resume", "stop", "what is in the pan?", "read the expiry date", or any cooking question. While the app is speaking, only "stop" and "wait" are acted on, so it does not obey its own voice.
 
+## How the voice stack handles language
+
+There is no language setting. Each thing the cook says decides the language of the answer:
+
+1. **Saaras** gets the audio with `language_code="unknown"` and returns the words, a language tag (such as `ta-IN`) and a confidence.
+2. **The language router** (`brain.spoken_language`) accepts the tag, or keeps the language of the conversation when there is no tag, confidence is below `LANG_MIN_CONFIDENCE`, Bulbul has no voice for the language, or the words are used in every language ("next", "stop", "yes").
+3. **Sarvam 105B** gets the tag with the words, and its prompt (`INTENT` in `brain.py`) tells it to reply in that language.
+4. **Bulbul** speaks the reply in the same language. The screen and recipe steps follow through Sarvam Translate.
+
+The app opens in English, because nothing has been said yet.
+
 ## Sarvam products used
 
 | Product | Feature | Code |
 |---|---|---|
-| Saaras v4 | Hears the cook, including code-mixed speech | `sarvam_api.transcribe` |
+| Saaras v4 | Hears the cook, including code-mixed speech, and detects the language | `sarvam_api.transcribe` |
 | Sarvam 105B | Turns text into steps, understands commands, answers questions | `brain.py` |
 | Bulbul v4 Flash | Speaks every instruction | `sarvam_api.speak` |
 | Sarvam Translate | Recipes and screens in 11 languages | `sarvam_api.translate` |
@@ -102,6 +113,9 @@ Camera frames and speech go to Sarvam (or your GPU) to be processed. The app doe
 ## Known limits
 
 - Vision accuracy on real food is unmeasured. Test each demo dish.
+- Language detection on real kitchen speech is unmeasured, and 0.5 for `LANG_MIN_CONFIDENCE` is a starting guess. Very short phrases, such as a dish name with an English name, are the hardest.
+- Saaras can detect more languages than Bulbul can speak. For the others (Urdu, Assamese and so on) the app stays in the current language.
+- The language follows speech, so someone using only the buttons stays in English.
 - Malayalam and Odia use a fallback voice; set a better one in `app/config.py` after listening.
 - The hands-free mic uses simple volume detection, so a loud exhaust fan can confuse it.
 - Screen text beyond English, Kannada, Tamil and Hindi is machine translated. Have speakers check it.

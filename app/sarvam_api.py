@@ -32,11 +32,12 @@ def parse_json(text: str) -> dict:
 
 # Product: Saaras (speech to text)
 @traced('Saaras', "saaras:v4")
-def transcribe(wav: bytes, lang: str) -> str:
+def transcribe(wav: bytes) -> dict:
+    """Saaras works out the language itself. "tag" is its language code, or None if it heard no language."""
     res = client().speech_to_text.transcribe(
         file=("speech.wav", wav, "audio/wav"), model="saaras:v4",
-        mode="codemix", language_code=lang)
-    return (res.transcript or "").strip()
+        mode="codemix", language_code="unknown")
+    return {"text": (res.transcript or "").strip(), "tag": res.language_code, "confidence": res.language_probability}
 
 
 # Product: Sarvam 105B
@@ -112,11 +113,12 @@ COOKING_WORDS = ["jeera", "hing", "haldi", "tadka", "rai", "urad dal", "curry le
 
 
 @traced('Dictate', "dictate")
-def dictate(wav: bytes, lang: str) -> str:
+def dictate(wav: bytes) -> dict:
+    """No language is sent, so Dictate detects it."""
     res = client().dictate.transcribe(
-        file=("recipe.wav", wav, "audio/wav"), language_code=lang,
+        file=("recipe.wav", wav, "audio/wav"),
         vocabulary=[{"word": w} for w in COOKING_WORDS])
-    return res.text
+    return {"text": res.text, "tag": res.language_code}
 
 
 # Product: Document AI

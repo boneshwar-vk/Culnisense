@@ -1,6 +1,7 @@
 """Offline tests. The real Sarvam SDK runs against a fake network, so no key or credit is needed.
     python -m unittest -v"""
 import base64, json, os, tempfile, unittest
+from unittest import mock
 
 os.environ.update(SARVAM_API_KEY="test-key", TOOL_TOKEN="test-token", DB_PATH=tempfile.mktemp(suffix=".db"),
                   VISION_BASE_URL="", RATE_LIMIT_PER_MIN="1000", USE_PRISM="1", VISION_MODEL="gemma4")
@@ -8,12 +9,13 @@ os.environ.update(SARVAM_API_KEY="test-key", TOOL_TOKEN="test-token", DB_PATH=te
 import httpx
 from fastapi.testclient import TestClient
 from sarvamai import SarvamAI
-from app import sarvam_api as sv
+from app import config, sarvam_api as sv
 from app.main import app
 
 SEEN = []
 VISION = {"view": "ok", "status": "ready", "warning": False, "seen": "onion is golden"}
 PRISM = {"p": 0.9}
+SPEECH = {"transcript": "tomato rice", "language_code": "en-IN", "language_probability": 0.98}
 
 
 def chat(content):
@@ -25,7 +27,10 @@ def fake(request: httpx.Request):
     path = request.url.path
     SEEN.append((path, request.content))
     if path.endswith("/speech-to-text"):
-        return httpx.Response(200, json={"request_id": "1", "transcript": "tomato rice", "language_code": "en-IN"})
+        return httpx.Response(200, json={"request_id": "1", **SPEECH})
+    if path.endswith("/dictate"):
+        return httpx.Response(200, json={"request_id": "1", "model": "dictate-v1", "transcript": "t", "text": "தண்ணீர் கொதிக்க வை",
+                                         "language_code": "ta-IN", "corrections": [], "usage": {"audio_duration_s": 1, "words": 3}})
     if path.endswith("/text-to-speech"):
         return httpx.Response(200, json={"request_id": "1", "audios": [base64.b64encode(b"RIFF").decode()]})
     if path.endswith("/translate"):
@@ -62,6 +67,41 @@ class Tests(unittest.TestCase):
         out = c.post("/api/listen", data={"lang": "en-IN"}, files={"audio": ("a.wav", b"RIFF", "audio/wav")}).json()
         self.assertEqual(out["matches"][0]["id"], "tomato-rice", out)
         self.assertTrue(c.post("/api/speak", json={"lang": "en-IN", "text": "hello " * 150}).json()["audio"])
+
+    def listen(self, lang="en-IN", **speech):
+        SEEN.clear()
+        with mock.patch.dict(SPEECH, speech):
+            return c.post("/api/listen", data={"lang": lang}, files={"audio": ("a.wav", b"RIFF", "audio/wav")}).json()
+
+    def test_detected_language_reaches_the_model_and_the_reply(self):
+        out = self.listen(transcript="வெங்காயம் எப்படி வதக்குவது", language_code="ta-IN")
+        self.assertEqual((out["lang"], out["detected"]), ("ta-IN", True))
+        sent = dict(SEEN)
+        stt = next(b for p, b in SEEN if p.endswith("/speech-to-text"))
+        self.assertIn(b"unknown", stt)               # Saaras is asked to detect, not told
+        self.assertNotIn(b"en-IN", stt)
+        system, user = json.loads(sent["/v1/chat/completions"])["messages"]
+        self.assertIn("Language tag: ta-IN (Tamil)", user["content"])
+        self.assertIn("language of the tag", system["content"])
+
+    def test_every_voice_language_is_followed(self):
+        for lang in config.LANGUAGES:
+            self.assertEqual(self.listen(language_code=lang)["lang"], lang)
+
+    def test_conversation_language_is_kept_when_the_tag_cannot_be_used(self):
+        for speech in ({"language_code": None}, {"language_code": "ur-IN"},
+                       {"language_code": "hi-IN", "language_probability": 0.2}, {"transcript": ""},
+                       {"transcript": "Next."}, {"transcript": "Yes"}):
+            out = self.listen("ta-IN", **speech)
+            self.assertEqual((out["lang"], out["detected"]), ("ta-IN", False), speech)
+        self.assertEqual(self.listen("ta-IN", language_code="hi-IN", language_probability=None)["lang"], "hi-IN")
+        self.assertEqual(self.listen("ta-IN", transcript="How should it look?")["lang"], "en-IN")
+
+    def test_dictation_detects_language(self):
+        SEEN.clear()
+        out = c.post("/api/dictate", data={"lang": "en-IN"}, files={"audio": ("a.wav", b"RIFF", "audio/wav")}).json()
+        self.assertEqual(out["lang"], "ta-IN", out)
+        self.assertNotIn(b"language_code", SEEN[0][1])
 
     def test_watch_sends_images_and_prism_can_veto(self):
         body = {"lang": "en-IN", "recipe_id": "tomato-rice", "step": 1, "frames": [IMG]}
