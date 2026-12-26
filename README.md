@@ -79,13 +79,13 @@ Confirmed working against the live API with `python -m scripts.check_apis`:
 | Dictate | Speak your own recipe, with cooking words | [`sarvam_api.dictate`](app/sarvam_api.py) |
 | Document AI | Reads scanned PDF and photo recipes | [`sarvam_api.read_document`](app/sarvam_api.py) |
 
-Built, but not yet confirmed live:
+Also in the code, not yet tried against the live service:
 
-| Product | What is built | What is left |
+| Product | Used for | Code |
 |---|---|---|
-| Content Studio | Dubs your own recipe video into another language ([`sarvam_api.dub_start`](app/sarvam_api.py)) | Dub one short video in the app |
-| Cowork | A connector with three recipe tools, no sign-in and no model calls ([`app/mcp.py`](app/mcp.py), [setup](cowork/README.md)) | Add it in Cowork and pass Sarvam's review |
-| Voice Agents | A recipe helpline tool for a phone agent ([`/api/tools/recipe-helpline`](app/main.py), [`voice_agent.py`](app/voice_agent.py)) | Create the agent on the Sarvam dashboard ([steps](#voice-agents-setup)) |
+| Content Studio | Dubs your own recipe video into another language | [`sarvam_api.dub_start`](app/sarvam_api.py) |
+| Cowork | A connector with three recipe tools, no sign-in and no model calls | [`app/mcp.py`](app/mcp.py), [setup](cowork/README.md) |
+| Voice Agents | A recipe helpline tool for a phone agent | [`/api/tools/recipe-helpline`](app/main.py), [`voice_agent.py`](app/voice_agent.py), [setup](#voice-agents-setup) |
 
 ## Results
 
@@ -113,7 +113,7 @@ Open http://localhost:8000 and tap once. **On a phone** the camera and mic need 
 | `python -m unittest` | Offline tests with a fake Sarvam network. No key needed |
 | `python -m scripts.check_apis` | One live call to each Sarvam product |
 | `python -m scripts.eval_live` | Measures the deployed app: the camera on the sample video, 10 languages, speed |
-| `bash scripts/mac_benchmark.sh` | Compares four open vision models with today's, on a Mac ([plan](benchmark_vision.md)) |
+| `bash scripts/mac_benchmark.sh` | Compares four open vision models with today's, on a Mac ([details](benchmark_vision.md)) |
 | `python -m scripts.translate_all` | Translates the screens and recipes once, so no language waits for it |
 
 ## Using it by voice
@@ -172,7 +172,7 @@ port private. While this is on, Token Factory is not used.
 
 ## Limits
 
-- Vision has not been measured in real kitchens yet: steam, poor light and odd angles may confuse it. Test each dish you demo.
+- Vision has not been measured in real kitchens yet: steam, poor light and odd angles may confuse it.
 - Language detection has not been measured with real speakers. Very short phrases are the hardest.
 - Saaras can detect more languages than Bulbul can speak; for those the app stays in the current language.
 - The hands-free mic uses volume detection, so a loud exhaust fan can confuse it.
