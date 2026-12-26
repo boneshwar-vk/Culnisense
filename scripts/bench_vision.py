@@ -440,7 +440,7 @@ def read_lines(path):
 
 def build(args):
     if any(RESULTS.glob("part*/*.jsonl")) and not args.force:
-        sys.exit("There are results already. Building again can make them useless. Move bench/results away, or add --force.")
+        sys.exit("There are results already. Build again only to correct a label: add --force, then run every model again. Only items that changed are asked again.")
     rows = read_labels([BENCH / "labels.csv", BENCH / "labels_public.csv"])
     if not rows:
         sys.exit("No labels. See section 6 of benchmark_vision.md.")
@@ -655,7 +655,7 @@ def run(args):
         todo += [(i, k) for k in ("again1", "again2") for i in pick(a, 20, lambda i: i["group"], random.Random(SEED))] + [(i, "neutral") for i in a]
     head = dict(prompts=prompts_hash(), model=model.model, build=args.build or model.build, server=model.server)
     path.parent.mkdir(parents=True, exist_ok=True)
-    done, answers = {}, []
+    done, answers = set(), []
     if path.exists():
         text = path.read_bytes()
         if not text.endswith(b"\n"):                      # the machine stopped in the middle of a line: ask that item again
@@ -665,9 +665,10 @@ def run(args):
         changed = [k for k in head if old.get(k) != head[k]]
         if changed:
             sys.exit(f"{path} was made with another {', '.join(changed)}: {[old.get(k) for k in changed]}. Move it away to start again.")
-        done = {(a["id"], a["kind"]): a["item"] for a in answers if "kind" in a}
-        if any(done.get((i["id"], k), item_hash(i)) != item_hash(i) for i, k in todo):
-            sys.exit(f"{path} answers other items. Move it away to start again.")
+        given, now = {(a["id"], a["kind"], a["item"]) for a in answers if "kind" in a}, {i["id"]: item_hash(i) for i in items}
+        done = {(i, k) for i, k, h in given if now.get(i) == h}
+        if len(given) > len(done):
+            print(f"{len(given) - len(done)} earlier answers are about items that were changed or dropped. They do not count.")
     todo = [(i, k) for i, k in todo if (i["id"], k) not in done]
     print(f"{args.name}: {head['model']}, file or build: {head['build']}. {len(todo)} calls to do, {len(done)} done before.")
     if not todo:
@@ -934,6 +935,8 @@ def score(args):
             top = max(ev[n]["score"][k] for n in names)
             out.append(f"- Best on {k}: {', '.join(n for n in names if ev[n]['score'][k] > top - 1e-9)}")
     out.append(f"- Items: {len(items)}. From own footage: {sum(i['own'] for i in items)}. Danger items: {sum(i['truth'] == 'danger' for i in items)}.")
+    out.append("- Prompt tokens for the three test pictures, where a much lower number means less picture detail: " + ", ".join(f"{n} {heads[n]['canary'] or 'not given'}" for n in names))
+    out += suspects(items, results)
     for n in names:
         out += ["", f"### {n}", ""] + details(n, items, results[n], heads[n], ev[n])
     if any(o["neutral"] for o in other.values()):
@@ -945,6 +948,23 @@ def score(args):
         blind(folder, items, results, still)
     (folder / "summary.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out), f"\nSaved in {folder / 'summary.md'}")
+
+
+def said(item, a) -> str:
+    if not a["ok"]:
+        return "an invalid answer"
+    return f"{a['status']}, warning {'yes' if a['warning'] else 'no'}: \"{a['raw']['seen']}\"" if item["ask"] == "judge" else json.dumps(a["raw"], ensure_ascii=False)
+
+
+def suspects(items, results):
+    """What every model got wrong is often a wrong label."""
+    if len(results) < 2:
+        return []
+    bad = [i for i in items if all(points(i, r[i["id"]]) <= 0 for r in results.values())]
+    out = [f"- **Every model got {len(bad)} items wrong. Look at these pictures again before you trust the ranking; the label may be wrong.**"] if bad else []
+    for i in bad:
+        out.append(f"  - {i['id']} (test {i['test']}) expected {i['truth']}, see bench/items/{i['frames'][-1]}. " + " / ".join(f"{n}: {said(i, r[i['id']])}" for n, r in results.items()))
+    return out
 
 
 def details(name, items, answers, head, e):
@@ -977,9 +997,8 @@ def details(name, items, answers, head, e):
     wrong = sorted((i for i in items if points(i, answers[i["id"]]) <= 0 and i["test"] not in "DGH"), key=lambda i: (-(weight.get(i["truth"], 0) if isinstance(i["truth"], str) else 0), i["test"] == "F", i["id"]))[:5]
     for i in wrong:
         a = answers[i["id"]]
-        said = f"{a['status']}, warning {'yes' if a['warning'] else 'no'}: \"{a['raw']['seen']}\"" if a["ok"] and i["ask"] == "judge" else json.dumps(a["raw"], ensure_ascii=False) if a["ok"] else "an invalid answer"
         about = i["recipe"]["steps"][0]["do"] if "recipe" in i else i["question"]
-        out.append(f"- Mistake {i['id']} (test {i['test']}, {about}) Expected {i['truth']}, got {said} See bench/items/{i['frames'][-1]}")
+        out.append(f"- Mistake {i['id']} (test {i['test']}, {about}) Expected {i['truth']}, got {said(i, a)} See bench/items/{i['frames'][-1]}")
     told = [i for i in state + [i for i in items if i["test"] == "B"] if i.get("absent") and answers[i["id"]]["ok"]]
     if told:
         made_up = [(i, x) for i in told if (x := invented(answers[i["id"]]["raw"]["seen"], i["absent"]))]
@@ -1206,6 +1225,8 @@ def checks_with_fakes():
     for seen, found in (("The pan contains oil, and mustard seeds are visible in the oil. The seeds have not popped.", ["mustard seeds"]), ("Oil in the pan. No mustard seeds yet.", []),
                         ("Mustard seeds are not in the pan", []), ("An onion is frying", ["onions"]), ("A black pan with a spoon", [])):
         check(f"made-up things: {seen}", invented(seen, ["mustard seeds", "onions"]) == found)
+    wrong = suspects(items, {n: results[n] for n in ("always ready", "always not_yet")})
+    check("items that every model got wrong are not listed", "Every model got" in "".join(wrong) and not suspects(items, {n: results[n] for n in ("always right", "always ready")}))
     # the decision rule, with made-up totals
     def made(**models):
         rng, shared = np.random.default_rng(1), np.random.default_rng(2).normal(0, 5, 500)

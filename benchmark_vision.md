@@ -218,7 +218,7 @@ Leave out steps whose "done when" is empty: the app always answers `unsure` ther
 
 1. One person labels, before seeing any model's answer. Expect about twice the length of the video [E].
 2. A second person labels one video without looking at the first file. Remove what they disagree on. If you are alone, label it again the next day.
-3. If a label proves wrong later, fix it for all models, rescore all of them and note it in the report.
+3. If a label proves wrong later, fix it for all models, rescore all of them and note it in the report. `score` lists the items that every model got wrong. Look at those pictures first: in our trial, one "pan on fire" was really an open burner with no pan on it, and both models had said so. Change a label only if the picture itself plainly shows it is wrong, never because a model disagrees. Usually it is enough to `drop` the item.
 
 ## 7. What is tested
 
@@ -363,7 +363,7 @@ Expect gaps under about 12 points to be undecided [E]. The result covers steps l
 
 ## 10. The script
 
-`scripts/bench_vision.py` does everything below. It was tested on stand-in videos and pictures with fake model servers, **not yet with a real model, video or GPU**. Do not run any model until `selftest` passes on that machine. The script does not change the app.
+`scripts/bench_vision.py` does everything below. It was tested on stand-in videos with fake model servers, and on 25 real kitchen photos with two small real models in llama.cpp. **It has not run on real cooking videos, a Mac, a GPU, Token Factory or any of the four candidates.** Do not run any model until `selftest` passes on that machine. The script does not change the app.
 
 | Command | Does |
 |---|---|
@@ -389,7 +389,7 @@ If the winner needs more than 300 answer tokens or the stop tokens, `see()` must
 
 **Canary, before every run.** Send three pictures showing the digits 7, 2 and 5 and ask for them in order, with the system prompt of tests C and D, because `see` accepts only JSON. If the answer is not 7, 2, 5, stop: pictures are being dropped or reordered. Record `usage.prompt_tokens`.
 
-**Resume.** Append one line per finished item to `bench/results/part1/NAME.jsonl` and flush it. A restart skips finished items. The first line holds a hash of the prompts, the model id, the server version and the exact file, as the server reports it (or as given with `--build`). If any differ, it refuses to resume. Every answer carries a hash of its item, so models are compared only on the same items and prompts. Use one fixed shuffled order for all models. `score` refuses to rank incomplete runs.
+**Resume.** Append one line per finished item to `bench/results/part1/NAME.jsonl` and flush it. A restart skips finished items. After a label is corrected (`build --force`, then `run` again for every model), only the changed items are asked again. The first line holds a hash of the prompts, the model id, the server version and the exact file, as the server reports it (or as given with `--build`). If any differ, it refuses to resume. Every answer carries a hash of its item, so models are compared only on the same items and prompts. Use one fixed shuffled order for all models. `score` refuses to rank incomplete runs.
 
 **Failed calls**
 
@@ -510,7 +510,7 @@ llama-server -m ~/vlm/minicpm/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf --mmproj ~/vlm/mi
   -c 8192 -np 1 --cache-ram 0 -b 2048 -ub 2048 -ngl all --port 8080
 ```
 
-- **The image token flags matter.** Without them a 640 x 480 frame gives Gemma only about 130 tokens on the Mac against about 280 on the A100 [E, calculated from the source code]. MiniCPM ignores these flags and uses its high-detail file instead.
+- **The image token flags matter.** `score` prints how many tokens each model got for the same three pictures; compare them before you compare the models. Without them a 640 x 480 frame gives Gemma only about 130 tokens on the Mac against about 280 on the A100 [E, calculated from the source code]. MiniCPM ignores these flags and uses its high-detail file instead.
 - **Muse cannot stop thinking** [V], so it is set to `low`. The app's own "thinking off" setting has no effect on it. Say this in the report: it is how Muse would ship.
 
 ### Try it before the full run
