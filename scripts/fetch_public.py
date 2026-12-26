@@ -70,16 +70,37 @@ CATS = [(BOILS, "Boiling milk"), (FRY, "Charred food"), (FRY, "Burned food")]
 def commons():
     import io, requests
     s = requests.Session(); s.headers["User-Agent"] = "VisionBenchImageFetch/1.0 (small one-off research download)"
-    def api(**k): return s.get("https://commons.wikimedia.org/w/api.php", timeout=60, params=dict(action="query", format="json", formatversion=2, **k)).json()["query"]
+    def get(url, **k):                   # the site limits how often it may be asked, and says how long to wait
+        for n in range(8):
+            r = s.get(url, timeout=60, **k)
+            if r.status_code not in (429, 503): return r
+            wait = int(r.headers["retry-after"]) if r.headers.get("retry-after", "").isdigit() else 10 * 2 ** n
+            if wait > 1800: break
+            print(f"The site asks us to wait {wait} s", flush=True); time.sleep(wait + 1)
+        sys.exit("The site still refuses. Try again in an hour; pictures you have marked are kept.")
+    def api(**k):
+        r = get("https://commons.wikimedia.org/w/api.php", params=dict(action="query", format="json", formatversion=2, **k))
+        if r.status_code != 200: sys.exit(f"Wikimedia Commons answered {r.status_code}: {r.text[:200]}")
+        return r.json().get("query", {})
     want = {t: (st, lab) for st, lab, ts in NAMED for t in ts}; out = []
     for st, c in CATS:
         for m in api(list="categorymembers", cmtitle="Category:"+c, cmtype="file", cmlimit=40)["categorymembers"]:
             if re.search(r"\.jpe?g$", m["title"], re.I): want.setdefault(m["title"][5:], (st, "?"))
+    names, pages = list(want), {}
+    for n in range(0, len(names), 40):
+        q = api(titles="|".join("File:"+t for t in names[n:n+40]), redirects=1, prop="imageinfo", iiprop="url|extmetadata", iiurlwidth=1280)
+        found = {p["title"]: p for p in q.get("pages", [])}; moved = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in q.get(k, [])}
+        for t in names[n:n+40]:
+            title = "File:"+t
+            for _ in range(3): title = moved.get(title, title)
+            pages[t] = found.get(title, {})
     for t, (st, lab) in want.items():
-        p = api(titles="File:"+t, redirects=1, prop="imageinfo", iiprop="url|extmetadata", iiurlwidth=1280)["pages"][0]
+        p = pages[t]
         if "imageinfo" not in p: print("not found:", t); continue
         i = p["imageinfo"][0]; m = {k: re.sub("<[^>]+>", "", str(v["value"])).strip() for k, v in i["extmetadata"].items()}
-        r = s.get(i.get("thumburl") or i["url"], timeout=60); time.sleep(1)
+        try: r = get(i.get("thumburl") or i["url"])
+        except requests.ConnectionError: r = get(i["url"])       # some networks block the server with the small versions
+        time.sleep(1)
         if r.status_code != 200: print(r.status_code, t); continue
         name = "commons_"+slug(t)+".jpg"; save(Image.open(io.BytesIO(r.content)), name)
         out.append(dict(keep="", one_of=name, file=name, step=st, label=lab, group="chip_pan_series" if t.startswith("Chip-pan-fire") else name[:-4], source="commons",
