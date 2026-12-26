@@ -12,6 +12,7 @@ Pick one intent:
 An order plus a question or problem is question.
 
 "reply" is for question only, otherwise "". One or two short sentences, up to 30 words.
+Write "reply" in the language of "Language tag", in its own script.
 - Problem: how to fix it now.
 - Amount not given: say so, and offer a small one to start with.
 - Step looks done, or they ask what comes next: tell them, and that they can say next.

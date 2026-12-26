@@ -63,6 +63,15 @@ IMG = "data:image/jpeg;base64,AAAA"
 
 
 class Tests(unittest.TestCase):
+    def test_english_reply_is_translated_into_the_users_script(self):
+        hindi = "घी की जरूरत नहीं है"
+        with mock.patch.object(brain, "tr", return_value="still english") as tr, mock.patch.object(sv, "translate", return_value=hindi) as tl:
+            self.assertEqual(brain.in_script_or_translated("No ghee needed.", "hi-IN"), hindi)  # first try failed, second worked
+            tr.assert_called_once(); tl.assert_called_once()
+        with mock.patch.object(brain, "tr") as tr:
+            self.assertEqual(brain.in_script_or_translated(hindi, "hi-IN"), hindi)  # already in script: left alone
+            tr.assert_not_called()
+
     def test_screens_and_recipes(self):
         self.assertIn("Culnisense", c.get("/").text)
         self.assertGreaterEqual(len(c.get("/api/recipes").json()), 15)

@@ -190,6 +190,31 @@ def converse(text: str, tag: str | None, confidence: float | None, current: str,
     return {"lang": lang, "detected": detected, **out}
 
 
+SCRIPT_RANGE = {"kn-IN": "\u0C80-\u0CFF", "ta-IN": "\u0B80-\u0BFF", "hi-IN": "\u0900-\u097F", "mr-IN": "\u0900-\u097F",
+                "te-IN": "\u0C00-\u0C7F", "ml-IN": "\u0D00-\u0D7F", "bn-IN": "\u0980-\u09FF", "gu-IN": "\u0A80-\u0AFF",
+                "pa-IN": "\u0A00-\u0A7F", "od-IN": "\u0B00-\u0B7F"}
+
+
+def in_script(text: str, lang: str) -> bool:
+    """Most letters are in the language's own script. Languages with no entry here are not checked."""
+    if lang not in SCRIPT_RANGE:
+        return True
+    letters = [c for c in text if c.isalpha()]
+    return bool(letters) and sum(bool(re.match(f"[{SCRIPT_RANGE[lang]}]", c)) for c in letters) / len(letters) > .6
+
+
+def in_script_or_translated(reply: str, lang: str) -> str:
+    """The voice model sometimes answers in English whatever the language tag says. Translate those replies, and if the
+    translation still comes back in the wrong script, translate again without the cache."""
+    if in_script(reply, lang):
+        return reply
+    out = tr(reply, lang)
+    if not in_script(out, lang) and config.HAS_KEY:
+        out = sv.translate(reply, lang)
+    trace.add("App decision", "reply language", f"reply was not in {lang}'s script", "in script" if in_script(out, lang) else "still not in script")
+    return out
+
+
 def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "") -> dict:
     quick = quick_command(text) if recipe else ""
     if quick:
@@ -202,7 +227,7 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
         intent = "question" if reply else "ignore"
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))
     if intent == "question" and reply and lang != "en-IN":
-        reply = tr(reply, lang)  # the voice prompt does not set the script: translate, so the answer is in the user's script
+        reply = in_script_or_translated(reply, lang)
     return {"intent": intent, "dish": dish, "reply": reply if intent == "question" else ""}
 
 
