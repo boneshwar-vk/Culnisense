@@ -9,18 +9,29 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&family=Tiro+Devanagari+Hindi&family=Tiro+Bangla&family=Tiro+Kannada&family=Tiro+Tamil&family=Tiro+Telugu&family=Tiro+Gurmukhi&family=Anek+Bangla:wght@400..700&family=Anek+Odia:wght@400..700&family=Anek+Kannada:wght@400..700&family=Anek+Tamil:wght@400..700&family=Anek+Telugu:wght@400..700&family=Anek+Malayalam:wght@400..700&family=Anek+Gujarati:wght@400..700&family=Anek+Gurmukhi:wght@400..700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/home.css">
+<link rel="stylesheet" href="/static/left.css">
+<link rel="stylesheet" href="/static/side.css">
+<link rel="stylesheet" href="/static/credits.css">
 </head>
-<body data-screen="home">
+<body data-screen="home" data-view="browse" data-size="wide" data-left="open" data-right="strip">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
-  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-6 8.5H9A9 9 0 0 1 3 11ZM9 7.5c-1-1.500 1-2 0-3.500M14 7.500c-1-1.500 1-2 0-3.500"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.500L6 20Z"/></symbol>
+  <symbol id="i-own" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5ZM12 10v6M9 13h6"/></symbol>
+  <symbol id="i-chats" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4M12 8v4.500l3 2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.500 12 3.500l4 4M5 13v7h14v-7"/></symbol>
+  <symbol id="i-docs" viewBox="0 0 24 24"><path d="M6 3.500h12v17H6ZM9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-pics" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></symbol>
-  <symbol id="i-look" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
-  <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500ZM17 9.500l4 5M21 9.500l-4 5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <filter id="tone" color-interpolation-filters="sRGB"><feColorMatrix values=".6 .35 .05 0 0 .6 .35 .05 0 0 .6 .35 .05 0 0 0 0 0 1 0"/>
+    <feComponentTransfer><feFuncR type="table" tableValues=".027 .435 .984"/><feFuncG type="table" tableValues=".051 .529 .961"/><feFuncB type="table" tableValues=".071 .573 .894"/></feComponentTransfer></filter>
+  <filter id="tone-olive" color-interpolation-filters="sRGB"><feColorMatrix values=".6 .35 .05 0 0 .6 .35 .05 0 0 .6 .35 .05 0 0 0 0 0 1 0"/>
+    <feComponentTransfer><feFuncR type="table" tableValues=".09 .627 .961"/><feFuncG type="table" tableValues=".102 .651 .89"/><feFuncB type="table" tableValues=".02 .494 .651"/></feComponentTransfer></filter>
 </defs></svg>
 
 <button id="begin">
@@ -32,115 +43,86 @@
 </button>
 
 <div id="app">
-  <header class="top">
-    <strong class="brand">Culnisense</strong>
-    <button id="back" class="quiet"><span id="backtext" data-t="back"></span></button>
-    <button id="menubtn" class="quiet" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span data-t="menu">Menu</span></button>
-  </header>
+  <aside id="left" aria-label="Menu"></aside>
 
-  <main>
-    <div id="notice" class="note" role="alert" hidden></div>
+  <div id="mid">
+    <header class="top">
+      <button id="openleft" class="quiet sq"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr" data-t="menu">Menu</span></button>
+      <button id="back" class="quiet"><span id="backtext" data-t="back"></span></button>
+      <strong class="brand">Culnisense</strong>
+      <button id="openright" class="quiet sq"><svg class="i" aria-hidden="true"><use href="#i-docs"/></svg><span class="sr" data-t="docs"></span></button>
+    </header>
+    <div id="notice" role="alert" hidden></div>
 
-    <section id="home">
-      <div class="ask">
-        <span class="orb" id="orb" aria-hidden="true"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></span>
-        <div><h1 data-t="what"></h1><p data-t="say"></p></div>
-      </div>
-      <button id="demo" class="strip" hidden><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span data-t="trydemo"></span></button>
-      <div id="tabs" role="group"></div>
-      <div id="list" class="dishes"></div>
-      <p class="note plain" id="journey" hidden><b data-t="learned"></b> <span id="learnedlist"></span></p>
-    </section>
+    <main>
+      <section id="home">
+        <div id="v-browse"></div>
+        <div id="v-group" hidden></div>
+        <div id="v-plan" hidden></div>
+        <div id="v-search" hidden></div>
+        <div id="v-saved" hidden></div>
+        <div id="v-profile" hidden></div>
+        <div id="v-chat" hidden></div>
+      </section>
 
-    <section id="add" hidden>
-      <h1 data-t="add"></h1>
-      <label for="text" data-t="custom"></label>
-      <textarea id="text" class="well" rows="6"></textarea>
-      <button id="dictate" class="soft" data-t="dictate"></button>
-      <label for="file" data-t="file"></label>
-      <input id="file" type="file" accept=".txt,.md,.srt,.vtt,.pdf,.png,.jpg,.jpeg">
-      <button class="soft primary wide" id="make" data-t="make"></button>
-      <details class="raised"><summary data-t="dub"></summary>
-        <input id="dubfile" type="file" accept="video/*">
-        <label class="tick"><input id="rights" type="checkbox"> <span data-t="rights"></span></label>
-        <label for="dublang" data-t="mylang"></label><select id="dublang" class="well"></select>
-        <button id="dubgo" class="soft" data-t="dub"></button>
-        <p id="dubstate" role="status"></p>
-      </details>
-    </section>
+      <section id="add" hidden></section>
 
-    <section id="confirm" hidden>
-      <div class="raised panel"><p data-t="confirm"></p><h1 id="cname"></h1>
-        <h2 data-t="ingredients"></h2><ul id="cing"></ul><p id="cmissing"></p></div>
-      <div class="foot"><button class="soft primary wide" id="tocamera" data-t="start"></button></div>
-    </section>
-
-    <div id="cam" hidden><video id="video" playsinline muted></video><div id="demotag" data-t="demotag" hidden></div><div id="sees"></div></div>
-
-    <section id="camera" hidden>
-      <div class="raised panel"><h1 data-t="point"></h1><p data-t="view"></p><p id="tip" role="status"></p></div>
-      <label class="quiet file"><span data-t="usevideo"></span><input id="sample" type="file" accept="video/*"></label>
-      <div class="foot"><button class="soft primary wide" id="start" data-t="start"></button></div>
-    </section>
-
-    <section id="cooking" hidden>
-      <div class="prog"><span id="stepno"></span><div id="bar" aria-hidden="true"></div></div>
-      <div id="stage">
-        <div class="raised panel" id="panel">
-          <h1 id="now" aria-live="polite"></h1>
-          <div id="unsure" hidden><h1 data-t="cant"></h1><p data-t="stir"></p></div>
-          <div class="cue" id="cue" hidden>
-            <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg></span>
-            <span><b data-t="lookfor"></b> <span id="cuetext"></span></span></div>
-          <div class="two"><button class="soft primary" id="yes" data-t="yes"></button><button class="soft" id="no" data-t="no"></button></div>
-          <button class="soft primary" id="again" data-go="home" data-t="again"></button>
+      <div id="plate" data-cam="inset" hidden>
+        <div id="pic">
+          <div class="stage"><div class="floor"></div><div class="dish"><img id="dishimg" alt=""></div></div>
+          <div id="cam" hidden><video id="video" playsinline muted></video><div id="demotag" data-t="demotag" hidden></div><button id="swap"><span class="sr" data-t="swap"></span></button><div id="sees"></div></div>
         </div>
-        <div class="panel warn" id="warn" role="alert" hidden>
-          <svg class="tri" viewBox="0 0 60 54" aria-hidden="true"><path d="M30 5 55 49H5Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><path class="bang" d="M30 20v13M30 42v.5" stroke-width="6" stroke-linecap="round"/></svg>
-          <span id="warntext"></span></div>
+        <div id="words">
+          <section id="confirm" hidden>
+            <h1 id="cname"></h1><p id="cfacts"></p>
+            <h2 data-t="ingredients"></h2><ul id="cing"></ul><p id="cmissing"></p>
+          </section>
+          <section id="camera" hidden>
+            <h1 data-t="point"></h1><p data-t="view"></p><p id="tip" role="status"></p>
+            <label class="link file"><span data-t="usevideo"></span><input id="sample" type="file" accept="video/*"></label>
+          </section>
+          <section id="cooking" hidden>
+            <p id="just" hidden></p>
+            <div class="prog"><span id="stepno"></span><div id="bar" aria-hidden="true"></div></div>
+            <h1 id="blind" role="status" hidden></h1>
+            <div id="unsure" hidden><h1><span data-t="cant"></span>. <span data-t="isdone"></span></h1><p data-t="stir"></p></div>
+            <h1 id="now" aria-live="polite"></h1>
+            <p id="cue" hidden><b data-t="lookfor"></b> <span id="cuetext"></span></p>
+          </section>
+          <div id="warn" role="alert" hidden>
+            <svg class="tri" viewBox="0 0 60 54" aria-hidden="true"><path d="M30 5 55 49H5Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><path class="bang" d="M30 20v13M30 42v.5" stroke-width="6" stroke-linecap="round"/></svg>
+            <h1 id="warntext"></h1><p id="warnstep"></p></div>
+        </div>
       </div>
-      <div class="raised" id="chat" hidden></div>
+      <div id="talk" hidden></div>
+    </main>
+
+    <footer>
+      <div id="hearbar" data-state="micoff">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <div><h1 id="askt" data-t="what"></h1><strong id="micstate"></strong><span id="heardtext" aria-live="polite"></span><span id="hint"></span></div>
+      </div>
+      <div id="acts">
+        <button class="soft" id="stop"></button>
+        <button class="soft" id="repeat" data-t="rep"></button>
+        <button class="soft" id="no" data-t="no"></button>
+        <button class="soft primary" id="next" data-t="nextshort"></button>
+        <button class="soft primary" id="yes" data-t="yes"></button>
+        <button class="soft primary" id="tocamera" data-t="setcam"></button>
+        <button class="soft primary" id="start" data-t="start"></button>
+        <button class="soft primary" id="again" data-go="home" data-t="again"></button>
+      </div>
+    </footer>
+
+    <section id="last" hidden>
+      <p id="last1"><b></b><span></span></p>
+      <p id="last2"><b></b><span></span></p>
+      <button id="whole" class="link" data-t="whole"></button>
     </section>
-  </main>
+  </div>
 
-  <footer>
-    <div id="hearbar" data-state="micoff">
-      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <div><strong id="micstate"></strong><span id="heardtext" aria-live="polite"></span><span id="hint"></span></div>
-    </div>
-    <div id="acts" hidden>
-      <button class="soft" id="stop"></button>
-      <button class="soft" id="repeat" data-t="rep"></button>
-      <button class="soft primary" id="next" data-t="next"></button>
-    </div>
-  </footer>
+  <aside id="right" aria-label="Dish details"></aside>
 </div>
-
-<dialog id="menu" class="sheet" aria-labelledby="menut">
-  <header><h1 id="menut" data-t="menu">Menu</h1><button class="quiet x" data-shut><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span class="sr" data-t="close">Close</span></button></header>
-  <nav>
-    <button class="row idle" id="m-home"><svg class="i" aria-hidden="true"><use href="#i-bowl"/></svg><span data-t="pick"></span></button>
-    <button class="row idle" id="m-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="add"></span></button>
-    <button class="row idle" id="m-demo" hidden><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span data-t="trydemo"></span></button>
-    <button class="row busy" id="wrong"><svg class="i" aria-hidden="true"><use href="#i-voice"/></svg><span id="wrongtext" data-t="wrong"></span></button>
-    <button class="row" id="m-look"><svg class="i" aria-hidden="true"><use href="#i-look"/></svg><span data-t="settings"></span></button>
-    <button class="row" id="hood"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span data-t="hood"></span></button>
-  </nav>
-  <details><summary class="row"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span data-t="howit"></span></summary>
-    <div class="how"><span data-t="how1"></span><span data-t="how2"></span><span data-t="how3"></span></div></details>
-</dialog>
-
-<dialog id="settings" class="sheet" aria-labelledby="sett">
-  <header><h1 id="sett" data-t="settings">Settings</h1><button class="quiet x" data-shut><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span class="sr" data-t="close">Close</span></button></header>
-  <fieldset><legend data-t="colours"></legend>
-    <label class="opt"><input type="radio" name="palette" value="ice"><i class="sw" style="--a:#101B23;--b:#FBF5E4"></i><span data-t="ice"></span></label>
-    <label class="opt"><input type="radio" name="palette" value="olive"><i class="sw" style="--a:#2F3319;--b:#F5E3A6"></i><span data-t="olive"></span></label>
-  </fieldset>
-  <fieldset><legend data-t="letters"></legend>
-    <label class="opt"><input type="radio" name="font" value="laila"><b class="f-laila" aria-hidden="true">Aa अ</b><span class="f-laila">Laila</span></label>
-    <label class="opt"><input type="radio" name="font" value="tiro"><b class="f-tiro" aria-hidden="true">Aa अ</b><span class="f-tiro">Tiro Devanagari</span></label>
-  </fieldset>
-</dialog>
 
 <aside id="trace" aria-label="Model calls">
   <header><b data-t="hood">Under the hood</b><button id="closehood" class="quiet" data-t="close">Close</button></header>
@@ -148,6 +130,11 @@
   <div id="log"></div>
 </aside>
 <script src="/static/audio.js"></script>
+<script src="/static/records.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/home.js"></script>
+<script src="/static/left.js"></script>
+<script src="/static/side.js"></script>
+<script src="/static/credits.js"></script>
 </body>
 </html>

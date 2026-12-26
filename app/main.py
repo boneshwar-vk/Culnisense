@@ -1,13 +1,14 @@
 """Culnisense web server. Run: uvicorn app.main:app --reload"""
 import base64, hmac, io, json, re, time
+from typing import Annotated
 from collections import defaultdict, deque
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, mcp, sarvam_api as sv, store, trace, voice_agent
+from . import brain, config, mcp, meter, sarvam_api as sv, store, trace, voice_agent
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -18,7 +19,7 @@ MAX_UPLOAD, MAX_VIDEO = 10_000_000, 60_000_000
 @app.middleware("http")
 async def limits(request: Request, call_next):
     trace.session.set(request.headers.get("x-session", "")[:64])
-    if request.url.path != "/api/trace" and request.url.path.startswith(("/api/", "/mcp")):
+    if request.url.path not in ("/api/trace", "/api/usage") and request.url.path.startswith(("/api/", "/mcp")):
         now, q = time.time(), _hits[request.client.host if request.client else "?"]
         while q and now - q[0] > 60:
             q.popleft()
@@ -28,12 +29,20 @@ async def limits(request: Request, call_next):
         size = int(request.headers.get("content-length") or 0)
         if size > (MAX_VIDEO if request.url.path == "/api/dub" else MAX_UPLOAD):
             return JSONResponse({"error": "That file is too large."}, 413)
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static"):
+        response.headers["Cache-Control"] = "no-cache"  # the browser asks if its copy is still good, so a new version is seen at once
+    return response
 
 
 @app.exception_handler(sv.SetupError)
 async def no_key(_, exc):
     return JSONResponse({"error": str(exc)}, 503)
+
+
+@app.exception_handler(sv.NoCredits)
+async def no_credits(_, exc):
+    return JSONResponse({"error": str(exc)}, 402)
 
 
 @app.exception_handler(Exception)
@@ -83,12 +92,41 @@ def home():
 
 @app.get("/api/config")
 def app_config():
-    return {"ready": config.HAS_KEY, "languages": {k: v[0] for k, v in config.LANGUAGES.items()}}
+    return {"ready": config.HAS_KEY, "languages": {k: v[0] for k, v in config.LANGUAGES.items()},
+            "models": {"ears": "saaras:v4", "eyes": (config.VISION_BASE_URL and config.VISION_LOCAL_MODEL) or config.VISION_MODEL,
+                       "speech": config.CHAT_MODEL, "voice": config.TTS_MODEL, "translation": "sarvam-translate:v1"}}
 
 
 @app.get("/api/trace")
 def model_calls(after: int = 0):
     return trace.after(trace.session.get(), after)
+
+
+_guesses: deque = deque()  # times of wrong owner codes, from anyone
+
+
+def owner(code: str) -> bool:
+    """/api/usage is outside the rate limit, so wrong codes have their own: ten a minute, then even the right one must wait."""
+    if not code or not config.OWNER_CODE:
+        return False
+    while _guesses and time.time() - _guesses[0] > 60:
+        _guesses.popleft()
+    if len(_guesses) >= 10:
+        raise HTTPException(429, "Too many wrong codes. Wait a minute.")
+    right = hmac.compare_digest(code.encode(), config.OWNER_CODE.encode())
+    if not right:
+        _guesses.append(time.time())
+    return right
+
+
+@app.get("/api/usage")
+def usage(response: Response, x_owner_code: str = Header("")):
+    """What this visit used and, for the owner or if SHOW_BALANCE is on, what can be left at most (app/meter.py)."""
+    response.headers["Cache-Control"] = "no-store"
+    balance = meter.balance()
+    shown = bool(balance) and (config.SHOW_BALANCE or owner(x_owner_code))
+    return {"dish": meter.session_bill(trace.session.get()), "balance": balance if shown else None,
+            "locked": bool(balance and not shown and config.OWNER_CODE), "exhausted": meter.exhausted()}
 
 
 @app.get("/api/strings")
@@ -105,7 +143,11 @@ def strings(lang: str):
 def recipes(lang: str = "en-IN", q: str = ""):
     found = store.search(q, 60)
     names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
-    return [{"id": r["id"], "name": name} for r, name in zip(found, names)]
+    with store.db() as con:
+        full = {rid: json.loads(body) for rid, body in con.execute("SELECT id, body FROM recipes WHERE builtin=1")}
+    facts = lambda r: {"region": r.get("region", ""), "diet": r.get("diet", ""),  # in English, as fixed words the page can sort by
+                       "minutes": round(sum(s["minutes"] for s in r["steps"])), "steps": len(r["steps"])}
+    return [{"id": r["id"], "name": name, **facts(full[r["id"]])} for r, name in zip(found, names)]
 
 
 @app.get("/api/recipes/{rid}")
@@ -212,9 +254,55 @@ async def import_recipe(text: str = Form(""), file: UploadFile | None = File(Non
         source = document_text(file.filename or "recipe.txt", data, file.content_type) if file else text
         if len(source.strip()) < 20:
             raise ValueError("That is too short to be a recipe.")
-        return {"id": brain.make_recipe(source)["id"]}
+        made = brain.make_recipe(source)
+        return {"id": made["id"], "recipe": made}  # the browser keeps a copy, because a free server loses its files
 
     return await run_in_threadpool(work)
+
+
+Line = Annotated[str, Field(max_length=2000)]
+
+
+class OwnStep(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    do: str = Field(min_length=1, max_length=2000)
+    look_for: Line
+    warn_if: Line
+    minutes: float = Field(ge=0, le=100_000, allow_inf_nan=False)
+
+
+class OwnRecipe(BaseModel):
+    """Exactly what brain.make_recipe saves for a visitor. The id cannot be one of a built-in dish or a recipe file."""
+    model_config = ConfigDict(strict=True, extra="forbid")
+    id: str = Field(pattern=r"^custom-[0-9a-f]{32}$")
+    name: str = Field(min_length=1, max_length=500)
+    source: str = Field(max_length=brain.MAX_SOURCE)
+    ingredients: list[Line] = Field(max_length=200)
+    missing: list[Line] = Field(max_length=200)
+    steps: list[OwnStep] = Field(min_length=1, max_length=60)
+
+
+MAX_OWN, KEEP_OWN = 100_000, 500  # bytes of one own recipe, and how many are kept
+
+
+class Restore(BaseModel):
+    recipe: OwnRecipe
+
+
+@app.post("/api/recipes/restore")
+def restore(body: Restore):
+    """Puts back an own recipe that a restart lost. One that is still here is never changed."""
+    r = body.recipe.model_dump()
+    saved = json.dumps(r, ensure_ascii=False)
+    if len(saved.encode()) > MAX_OWN:
+        raise HTTPException(413, "That recipe is too long.")
+    with store._lock, store.db() as con:
+        con.execute("INSERT OR IGNORE INTO recipes VALUES(?,?,?,0,?)",
+                    (r["id"], r["name"], r["name"].lower(), saved))
+        # The oldest make room, so nobody can fill the disk; their owners' browsers put them back when needed.
+        con.execute("DELETE FROM recipes WHERE id LIKE 'custom-%' AND rowid NOT IN"
+                    " (SELECT rowid FROM recipes WHERE id LIKE 'custom-%' ORDER BY rowid DESC LIMIT ?)", (KEEP_OWN,))
+    return {"id": r["id"]}
 
 
 @app.post("/api/dictate")
@@ -272,7 +360,9 @@ def recipe_helpline(body: Ask, authorization: str = Header("")):
 
 @app.post("/api/agent/ask")
 async def ask_agent(body: Ask):
-    return {"answer": await voice_agent.ask(body.question, lang_ok(body.language))}
+    answer = await voice_agent.ask(body.question, lang_ok(body.language))
+    meter.add("voice-agent", seconds=None)
+    return {"answer": answer}
 
 
 @app.post("/mcp")

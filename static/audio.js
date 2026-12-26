@@ -21,6 +21,16 @@ const Voice = (() => {
     o.start(); o.stop(ctx.currentTime + 0.12);
   }
 
+  function alarm() {                                  // three loud beeps, made here: a warning needs no network
+    if (!ctx) return;
+    stop();
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.type = 'square'; o.frequency.value = 1050; g.gain.value = 0;
+    for (const n of [0, 1, 2]) { g.gain.setValueAtTime(0.5, t + n * 0.45); g.gain.setValueAtTime(0, t + n * 0.45 + 0.3); }
+    o.connect(g); g.connect(ctx.destination); o.onended = () => { if (playing === o) playing = null; };
+    playing = o; o.start(); o.stop(t + 1.3);
+  }
+
   async function init(callback, meter) {
     onSpeech = callback; onMeter = meter || onMeter;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -67,7 +77,7 @@ const Voice = (() => {
   }
 
   return {
-    init, play, stop,
+    init, play, stop, alarm,
     startCapture: () => { capture = []; },
     endCapture: () => { const c = capture || []; capture = null; return toWav(c, ctx.sampleRate); },
     get capturing() { return capture !== null; }

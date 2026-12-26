@@ -11,7 +11,7 @@ const Look = (() => {
     document.querySelector('meta[name=theme-color]').content = GROUND[choice.palette];
   }
   apply();
-  document.addEventListener('DOMContentLoaded', () => {
+  function bind() {                                  // called when the profile page has drawn its choices
     for (const input of document.querySelectorAll('#settings input[type=radio]')) {
       input.checked = choice[input.name] === input.value;
       input.onchange = () => {
@@ -19,5 +19,6 @@ const Look = (() => {
         try { localStorage.setItem('culnisense-look', JSON.stringify(choice)); } catch (_) {}
       };
     }
-  });
+  }
+  return { bind };
 })();

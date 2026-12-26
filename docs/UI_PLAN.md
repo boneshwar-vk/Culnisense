@@ -287,3 +287,18 @@ design-audit (wonjyou). Also found but not used: mobile-app-ui-design (ceorkm), 
 [The Woks of Life recipe filter](https://thewoksoflife.com/filter/),
 [YouTube player rules](https://developers.google.com/youtube/player_parameters),
 [Render free plan](https://render.com/docs/free).
+
+## As built (26 December 2026)
+
+What differs from the plan above, and why.
+
+- **Under 760 px** both side panels are drawers that end above the voice bar, so Stop is always in reach. From 760 px they fold to a strip of icons. Below 1000 px only one of them can be open.
+- **The dish and the real pan** share the picture box: one above the other on a large screen, side by side on a phone, a small inset in between. A dish without a picture shows the camera alone.
+- **Nobody watching is a headline.** Stopped, camera lost and connection lost replace the step as the largest text; the step becomes the small print.
+- **A warning** closes whatever covers it, stays until a later check, Stop or the next step clears it, and beeps by itself if speech fails.
+- **Videos** are always muted, because their sound would be taken for the cook's voice.
+- **Under the hood** opens from Profile and stands beside the page from 1100 px.
+- **BYOM** takes your own recipes. The Model tab lists the models in use; bringing your own model or key is not built.
+- **Credits** are counted by the app, because Sarvam has no documented call for the balance.
+
+Not checked yet: live Sarvam calls with the new screens, the translations of the new texts, real phones, Safari and Firefox, and YouTube playback.

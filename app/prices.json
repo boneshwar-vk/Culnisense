@@ -1,0 +1,19 @@
+{
+ "about": "Rupees per unit. null means we do not know the price: those calls are counted and shown as unpriced, never as free. Units: per_1000_characters, per_minute (of audio), per_million_tokens_in, per_million_tokens_cached, per_million_tokens_out, per_image, per_page, per_call. Check every price on the Sarvam dashboard. The first three numbers are still to be confirmed.",
+ "models": {
+  "bulbul:v4-flash": {"product": "Bulbul (speaks)", "per_1000_characters": 2},
+  "bulbul:v4-pro": {"product": "Bulbul (speaks)", "per_1000_characters": null},
+  "sarvam-translate:v1": {"product": "Sarvam Translate", "per_1000_characters": 2},
+  "saaras:v4": {"product": "Saaras (hears)", "per_minute": 0.49},
+  "sarvam-105b": {"product": "Sarvam 105B", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},
+  "sarvam-105b-conversations": {"product": "Sarvam 105B", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},
+  "gemma4": {"product": "Token Factory vision", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},
+  "glm5.3-flash": {"product": "Token Factory vision", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},
+  "qwen38-27b": {"product": "Token Factory vision", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},
+  "sarvam-prism": {"product": "Sarvam Prism", "per_million_tokens_in": null},
+  "dictate": {"product": "Dictate", "per_minute": null},
+  "doc_ai.parse": {"product": "Document AI", "per_page": null},
+  "dubbing": {"product": "Content Studio", "per_minute": null},
+  "voice-agent": {"product": "Voice Agents", "per_minute": null}
+ }
+}

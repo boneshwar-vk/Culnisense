@@ -22,6 +22,15 @@ AGENT_ORG_ID = os.getenv("AGENT_ORG_ID", "").strip()
 AGENT_WORKSPACE_ID = os.getenv("AGENT_WORKSPACE_ID", "").strip()
 AGENT_APP_ID = os.getenv("AGENT_APP_ID", "").strip()
 AGENT_BASE_URL = os.getenv("AGENT_BASE_URL") or "https://apps.sarvam.ai/api/app-runtime/"
+# Credits: Sarvam has no call that returns the balance, so it is copied here from the dashboard (app/meter.py)
+try:
+    CREDITS_START = max(float(os.getenv("CREDITS_START", "").replace(",", "").strip(" ₹") or 0), 0)  # rupees; 0 means not set
+except ValueError:
+    CREDITS_START = 0.0
+    print("CREDITS_START is not a number, so no balance is shown.")
+CREDITS_DATE = os.getenv("CREDITS_DATE", "").strip()[:40]
+SHOW_BALANCE = os.getenv("SHOW_BALANCE", "") == "1"
+OWNER_CODE = os.getenv("OWNER_CODE", "").strip()
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
 RECIPE_FILES = Path(os.getenv("RECIPE_FILES") or ROOT / "recipes")
 TRANSLATIONS = ROOT / "app" / "translations.json"

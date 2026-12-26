@@ -1,0 +1,4 @@
+{
+ "paneer-butter-masala": {"image": "/static/pan.svg", "cutout": true, "round": true, "credit": "", "videos": []},
+ "tea": {"image": "", "cutout": false, "credit": "", "videos": [{"src": "/static/demo/tea.mp4", "label": "sampletea"}]}
+}

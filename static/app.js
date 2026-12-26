@@ -1,72 +1,193 @@
 const $ = id => document.getElementById(id);
 const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', recipe: null, step: 0,
-  frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, turn: 0, applied: 0, alerted: 0, alarm: null, opening: null,
+  frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, turn: 0, applied: 0, alerted: 0, unseen: 0, refound: 0, alarm: null, opening: null,
   shots: [], eyes: null, talk: [], lines: {}, ready: null, clip: null, settle: 0,
+  view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, swap: false, kept: {},
   stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 async function api(path, opts = {}) {
-  if (opts.json) opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.json) };
+  const limit = opts.wait; if (limit) opts = { ...opts, signal: AbortSignal.timeout(limit) };       // a server that hangs must not hold up the watching
+  if (opts.json) opts = { signal: opts.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.json) };
   opts.headers = { ...opts.headers, 'X-Session': SESSION };
-  const res = await fetch(path, opts);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.detail || 'Request failed');
+  const res = await fetch(path, opts).catch(() => { throw new Error(S.t.offline || 'No connection'); });
+  const data = await res.json().catch(() => { if (opts.signal && opts.signal.aborted) throw new Error(S.t.offline); return {}; });
+  if (!res.ok) throw Object.assign(new Error(res.status === 402 && S.t.nocredit ? S.t.nocredit : typeof data.error === 'string' ? data.error : 'Request failed'), { status: res.status });
   return data;
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+const tell = name => dispatchEvent(new CustomEvent('c-' + name));     // the panels around the cooking screen listen to these
+let Media = {};                                      // static/media.json: a picture and videos per dish
 let thinking = 0;                                    // how many requests are being worked on
 let painted = '';
 // Shows the microphone state, and with it whether cooking is paused. Called many times a second, so it only acts on a change.
 function setMic(state = S.mic) {
   S.mic = state;
   const cooking = S.screen === 'cooking', held = cooking && S.paused && !S.finished;
-  const now = [state, held, S.finished, S.screen, S.lang, !!S.t.what].join();
+  const now = [state, held, $('unsure').hidden, S.finished, S.screen, S.lang, !!S.t.what].join();
   if (now === painted) return;
   painted = now;
   const shown = held && ['listening', 'micoff'].includes(state) ? 'paused' : state;
-  $('hearbar').dataset.state = $('orb').dataset.state = shown;
+  $('hearbar').dataset.state = shown;
   $('micstate').textContent = (shown === 'paused' ? S.t.onhold : S.t[state]) || '';
   document.body.dataset.screen = S.screen;
   document.body.classList.toggle('held', held);
   document.body.classList.toggle('done', cooking && S.finished);
-  $('acts').hidden = !cooking || S.finished;
   $('stop').textContent = (held ? S.t.resume : S.t.stop) || '';
-  if (S.paused) $('warn').hidden = true;             // the cook has answered it
-  $('hint').textContent = (held ? S.t.sayresume : state === 'micoff' || S.finished ? '' : cooking ? S.t.cmds
+  if (S.paused) $('warn').hidden = $('unsure').hidden = true;             // the cook has answered it
+  if (cooking) showSight();
+  $('hint').textContent = (held ? S.t.sayresume : cooking && !$('unsure').hidden ? S.t.yesno : state === 'micoff' || S.finished ? '' : cooking ? S.t.cmds
     : { confirm: S.t.saystart, camera: S.t.saystart, home: S.t.anylang }[S.screen]) || '';
 }
 function meter(level, state) {
-  if (state === 'hearing') [$('hearbar'), $('orb')].forEach(b => b.style.setProperty('--v', Math.min(1, level * 8).toFixed(2)));
+  if (state === 'hearing') $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
   setMic(thinking && state === 'listening' ? 'thinking' : state);
 }
 function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
 
-async function say(text, { translate = false, interrupt = false, lang = S.lang, urgent = false, turn = 0 } = {}) {
+async function say(text, { translate = false, interrupt = false, lang = S.lang, urgent = false, turn = 0, logged = false, spare = '', still = () => true } = {}) {
   if (!text) return;
-  const run = S.run, stops = S.stops;
+  const run = S.run, stops = S.stops, about = S.recipe && S.recipe.id;
   try {
-    const out = await api('/api/speak', { json: { lang, text, translate } });
-    if (run !== S.run || (turn && turn < S.applied)) return;   // the user has moved on, or said something newer
+    const out = await api('/api/speak', { wait: urgent ? 6000 : 40000, json: { lang, text, translate } });
+    if (run !== S.run || (about && about !== (S.recipe && S.recipe.id)) || (turn && turn < S.applied)) return;   // the user has moved on, or said something newer
+    if (!still()) return;
     if (stops !== S.stops && !urgent) return;                  // they said stop
     if (interrupt && (urgent || !S.alarm)) Voice.stop();       // nothing cuts off a warning; it plays after it
-    S.last = out.text; S.lastLang = lang; remember('You', out.text);
+    S.last = out.text; S.lastLang = lang; remember('You', out.text); if (!logged) Records.line('app', out.text);
     const clip = S.clip = Voice.play(out.audio);
     if (urgent) { S.alarm = clip; clip.then(() => { if (S.alarm === clip) S.alarm = null; }); }
     return true;
-  } catch (e) { notice(e.message); }
+  } catch (e) {
+    if (!(S.screen === 'cooking' && S.sight && S.sight.lost)) notice(e.message);       // the headline says it already
+    if (run !== S.run) return;
+    if (urgent) return void (S.paused || Voice.alarm());                     // a warning is heard even when speech fails
+    const clip = S.kept[text] || S.kept[spare];                // rather in another language than not at all
+    if (clip && stops === S.stops) { Records.line('app', text); S.clip = Voice.play(clip); }
+  }
+}
+// What has to be said when the server cannot be reached is fetched before the cooking starts.
+function keepClips() {
+  for (const key of ['offline', 'nocredit']) {
+    const text = S.t[key]; if (!text || S.kept[text]) continue;
+    api('/api/speak', { json: { lang: S.lang, text } }).then(out => { S.kept[text] = S.kept['#' + key] = out.audio; }).catch(() => {});
+  }
 }
 // The last few lines of the conversation, so "how much of that?" makes sense to the voice model.
 function remember(who, text) { S.talk = [...S.talk, `${who}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`].slice(-6); }
-const sayKey = (key, opts) => say(S.t[key], opts);
+const sayKey = (key, opts) => say(S.t[key], { spare: '#' + key, ...opts });
+const sayPaused = () => { if (S.screen === 'cooking' && !S.finished) sayKey('paused', { still: () => S.paused }); };
 
 function show(name) {
-  shut();
+  shut(); document.body.classList.remove('scrolled'); notice('');
+  const cooking = name === 'camera' || name === 'cooking', dish = cooking || name === 'confirm';
   S.screen = name;
+  if (cooking && innerWidth < 1100) hood(false);
+  if (name === 'home' || name === 'add') { S.run++; S.recipe = null; S.opening = null; stopCamera(); Voice.stop(); Records.close(); }
   ['home', 'add', 'confirm', 'camera', 'cooking'].forEach(id => $(id).hidden = id !== name);
-  $('cam').hidden = !(name === 'camera' || name === 'cooking');
-  if (name === 'home' || name === 'add') { S.run++; S.recipe = null; stopCamera(); Voice.stop(); }
-  setMic(); document.querySelector('main').scrollTop = 0;
-  $('demotag').hidden = !(S.demo && (name === 'camera' || name === 'cooking'));
+  $('plate').hidden = !dish; $('cam').hidden = !cooking;
+  if (name === 'home') setView('browse');
+  setMic(); showLast(); document.querySelector('main').scrollTop = 0;
+  $('demotag').hidden = !(S.demo && cooking);
+  layout(); tell('screen');
+}
+
+// ---- the pages of home ----
+const VIEWS = ['browse', 'group', 'plan', 'search', 'saved', 'profile', 'chat'];
+function setView(name, arg = null) {
+  S.view = name; S.arg = arg; document.body.dataset.view = name; document.body.classList.remove('scrolled');
+  VIEWS.forEach(v => $('v-' + v).hidden = v !== name);
+}
+function view(name, arg) {
+  if (S.screen !== 'home') show('home');
+  shut(); setView(name, arg); document.querySelector('main').scrollTop = 0;
+  layout(); tell('view');
+}
+
+// ---- side panels: open, folded to a strip, or off (a phone, where they slide over the page but never over the voice bar) ----
+const pick = { key: '', left: '', right: '' };
+const room = () => innerWidth - (innerWidth >= 1100 && document.body.classList.contains('show-trace') ? 420 : 0);      // "under the hood" stands beside the page
+function layout() {
+  const busy = S.screen === 'camera' || S.screen === 'cooking';
+  if (busy && innerWidth < 1100) document.body.classList.remove('show-trace');      // it would cover the step
+  const w = room(), phone = innerWidth < 760, wide = w >= 1360;
+  const dish = (!!S.recipe && S.screen !== 'confirm') || (S.screen === 'home' && S.view === 'chat'), size = phone ? 'phone' : wide ? 'wide' : 'rail';
+  const key = [size, busy, dish].join();
+  if (key !== pick.key) Object.assign(pick, { key, left: '', right: '' });     // a choice lasts until the kind of page changes
+  const was = [document.body.dataset.left, document.body.dataset.right, document.body.dataset.size].join();
+  const left = pick.left || (phone ? 'off' : wide || (!busy && w >= 1000) ? 'open' : 'strip');
+  let right = pick.right || (phone ? 'off' : wide && dish ? 'open' : 'strip');
+  if (!phone && w < 1000 && left === 'open' && right === 'open') right = 'strip';      // both would squeeze the middle
+  Object.assign(document.body.dataset, { size, left, right });
+  if (was !== [left, right, size].join()) tell('panel');
+}
+function panel(side, state) {
+  const phone = innerWidth < 760, open = document.body.dataset[side] === 'open';
+  state = state || (open ? 'strip' : 'open');
+  if (phone && state !== 'open') state = 'off';
+  if (phone && state === 'open') closeTalk();
+  if (room() < 1000 && state === 'open') pick[side === 'left' ? 'right' : 'left'] = phone ? 'off' : 'strip';      // both would squeeze the middle
+  pick[side] = state; layout();
+}
+function shut() {                                    // closes what lies over the page
+  if (document.body.dataset.size === 'phone') { pick.left = pick.right = 'off'; layout(); }
+  closeTalk();
+}
+
+function hood(open) { document.body.classList.toggle('show-trace', open); layout(); }
+function clearWay() {                                // nothing may cover or squeeze a pan warning
+  shut();
+  if (innerWidth < 1100) hood(false);
+  if (document.body.dataset.size === 'rail') { pick.left = pick.right = 'strip'; layout(); }
+}
+
+// A wet thumb must not drop a dish half way: while a pan is on, whatever leaves it asks once.
+let armed = null;
+function disarm() {
+  if (!armed) return;
+  clearTimeout(armed.timer); armed.button.classList.remove('sure');
+  if (armed.inside) armed.button.replaceChildren(...armed.inside); else notice('');
+  armed = null;
+}
+function go(button, act) {
+  if (armed && armed.button === button && Date.now() - armed.at < 400) return;      // one shaky tap, not two
+  if (S.screen !== 'cooking' || S.finished || (armed && armed.button === button)) { disarm(); return act(); }
+  disarm();
+  const strip = button.closest('aside') && button.closest('aside').offsetWidth < 120;     // no room for words on a strip
+  armed = { button, at: Date.now(), inside: strip ? null : [...button.childNodes], timer: setTimeout(disarm, 4000) };
+  button.classList.add('sure');
+  if (strip) notice(S.t.leave); else button.replaceChildren(S.t.leave);
+}
+
+// ---- the last two things said, and the whole conversation ----
+function showLast() {
+  const chat = S.recipe && Records.current, two = chat ? chat.lines.slice(-2) : [];
+  $('last').hidden = !two.length;
+  ['last1', 'last2'].forEach((id, n) => {
+    const line = two[n - 2 + two.length]; $(id).hidden = !line; if (!line) return;
+    $(id).dataset.who = line.who; $(id).firstChild.textContent = line.who === 'you' ? S.t.you : 'Culnisense'; $(id).lastChild.textContent = line.text;
+  });
+}
+function openTalk() {
+  if (!Records.current) return;
+  const head = el('header'), shutter = el('button', 'soft', S.t.close), body = el('div', 'lines'), wrong = el('button', 'link', S.t.wrong);
+  head.append(el('strong', '', S.screen === 'cooking' && !S.finished ? S.recipe.steps[S.step].say : S.recipe.name), shutter);
+  body.append(...[chatLines(Records.current)].flat()); body.tabIndex = 0;
+  shutter.onclick = closeTalk;
+  wrong.onclick = async () => {
+    await api('/api/feedback', { json: { lang: S.lang, kind: 'voice', text: `said: ${S.last} | heard: ${S.heard}`.slice(0, 500) } }).catch(e => notice(e.message));
+    wrong.textContent = '✓';
+  };
+  $('talk').replaceChildren(head, body, wrong); $('talk').hidden = false; body.scrollTop = body.scrollHeight;
+  shutter.focus({ preventScroll: true });
+}
+function closeTalk() { if (!$('talk').hidden) { $('talk').hidden = true; $('talk').replaceChildren(); } }
+addEventListener('c-record', () => { showLast(); showHeard(); if (!$('talk').hidden && S.recipe) moreTalk(); });
+function moreTalk() {                                // only the lines change: the focus and the reader's place stay
+  const body = $('talk').querySelector('.lines'); if (!body || !Records.current) return;
+  const end = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+  body.replaceChildren(...[chatLines(Records.current)].flat()); if (end) body.scrollTop = body.scrollHeight;
 }
 
 // The language is never picked by hand: it follows the tag that speech-to-text gives each thing the user says.
@@ -94,14 +215,16 @@ async function loadLanguage(code) {
   }
   if (S.want !== code) return;          // the user has changed language again
   S.lang = code; S.t = strings; document.documentElement.lang = code.slice(0, 2);
-  $('dublang').value = code; $('tip').textContent = ''; notice(''); showHeard(); setMic(); showSight();
+  $('tip').textContent = ''; notice(''); painted = ''; showHeard(); setMic(); showSight();
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
-  if (S.recipe) { S.recipe = recipe; renderRecipe(); if (S.screen === 'cooking') renderStep(); prepare(S.step); prepare(S.step + 1); }
+  if (S.recipe) { S.recipe = recipe; renderRecipe(); if (S.screen === 'cooking') renderStep(); prepare(S.step); prepare(S.step + 1); keepClips(); }
+  showLast(); tell('language');
   loadList();                           // not waited for, so an answer is never held up by the recipe list
 }
 let fade;
 function showHeard() {                               // after a while the hint of what can be said comes back
-  $('heardtext').textContent = S.said == null ? '' : S.said ? `${S.t.yousaid}: “${S.said}”` : S.t.missed;
+  const chat = S.recipe && Records.current, listed = chat && chat.lines.slice(-2).some(l => l.who === 'you' && l.text === S.said);   // it stands below already
+  $('heardtext').textContent = S.said == null || listed ? '' : S.said ? `${S.t.yousaid}: “${S.said}”` : S.t.missed;
   clearTimeout(fade);
   if (S.said != null) fade = setTimeout(() => { S.said = null; showHeard(); }, 9000);
 }
@@ -111,72 +234,64 @@ async function loadList() {
   try {
     const items = await api('/api/recipes?lang=' + lang);
     if (lang !== S.lang) return;
-    S.items = items; showJourney();
-    renderList();
+    S.items = items; tell('items'); tell('language');
   } catch (e) { notice(e.message); }
 }
 
-// Thirty dishes in one list are hard to scan, so they are sorted into tabs. A dish named in no tab shows up under "more".
-const TABS = {
-  popular: ['paneer-butter-masala', 'masala-chai', 'tomato-rice', 'plain-dosa', 'dal-tadka', 'upma', 'chana-masala'],
-  breakfast: ['upma', 'poha', 'txt-lemon-poha', 'plain-dosa', 'besan-chilla', 'omelette', 'egg-bhurji', 'sweet-pongal', 'vegetable-maggi'],
-  rice: ['tomato-rice', 'lemon-rice', 'jeera-rice', 'curd-rice', 'vegetable-pulao', 'khichdi'],
-  curries: ['paneer-butter-masala', 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam'],
-  sweets: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'sweet-pongal']
-};
-let tab = 'popular';
-function renderList() {
-  const known = new Set(Object.values(TABS).flat()), of = Object.fromEntries((S.items || []).map(r => [r.id, r]));
-  const groups = Object.entries(TABS).map(([k, ids]) => [k, ids.map(id => of[id]).filter(Boolean)]);
-  groups.push(['more', (S.items || []).filter(r => !known.has(r.id))]);
-  const full = groups.filter(([, dishes]) => dishes.length);
-  if (!full.some(([k]) => k === tab)) tab = 'popular';
-  $('tabs').replaceChildren(...full.map(([k]) => {
-    const b = el('button', 'tab', S.t[k]); b.setAttribute('aria-pressed', k === tab);
-    b.onclick = () => { tab = k; renderList(); const on = $('tabs').querySelector('[aria-pressed=true]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'center' }); };
-    return b;
-  }));
-  $('list').replaceChildren(...(full.find(([k]) => k === tab) || [0, []])[1].map((r, n) => {
-    const big = tab === 'popular' && n === 0 && r.id === 'paneer-butter-masala';      // the dish with a picture
-    const b = el('button', 'dish soft' + (big ? ' big' : ''), '');
-    b.append(el('span', '', r.name));
-    if (big) b.append(Object.assign(new Image(), { src: '/static/pan.svg', alt: '' }));
-    b.onclick = () => openRecipe(r.id); return b;
-  }));
+async function fetchRecipe(id, lang, wait) {
+  const get = () => api(`/api/recipes/${encodeURIComponent(id)}?lang=${lang}`, { wait });
+  try { return await get(); } catch (e) {            // the free server forgets own recipes when it restarts; the browser has a copy
+    const mine = e.status === 404 && Records.recipes().find(r => r.id === id);
+    if (!mine) throw e;
+    await api('/api/recipes/restore', { wait, json: { recipe: mine } });
+    return get();
+  }
 }
-
-const fetchRecipe = (id, lang) => api(`/api/recipes/${encodeURIComponent(id)}?lang=${lang}`);
+const minutes = steps => Math.round(steps.reduce((n, s) => n + (s.minutes || 0), 0));
 function renderRecipe() {
   $('cname').textContent = S.recipe.name;
   $('cing').replaceChildren(...S.recipe.ingredients.map(i => Object.assign(document.createElement('li'), { textContent: i })));
   $('cmissing').textContent = S.recipe.missing.length ? `${S.t.missing}: ${S.recipe.missing.join(', ')}` : '';
+  const mins = minutes(S.recipe.steps), media = Media[S.recipe.id] || {};
+  $('cfacts').textContent = `${mins ? `${mins} ${S.t.minstove}, ` : ''}${S.recipe.steps.length} ${S.t.steps}`;
+  $('plate').dataset.pic = media.image ? 'yes' : 'no'; $('plate').dataset.cam = !media.image || S.swap ? 'full' : 'inset';
+  if (media.image) { $('dishimg').src = media.image; $('dishimg').className = (media.round ? 'cut round' : media.cutout ? 'cut' : '') + (S.recipe.id === 'paneer-butter-masala' ? '' : ' toned'); }
 }
-async function openRecipe(id, loading) {
+async function openRecipe(id, loading, { chat = null, interrupt = true, demo = false } = {}) {
   const lang = S.lang, mine = S.opening = {};
   try {
     const recipe = await (loading || fetchRecipe(id, lang));
     if (mine !== S.opening) return;                 // another dish was picked meanwhile
-    if (lang !== S.lang) return openRecipe(id);     // the language changed while this was loading
-    S.recipe = recipe; S.step = 0; S.finished = false;
-  } catch (e) { return notice(e.message); }
-  renderRecipe(); prepare(0);
+    if (lang !== S.lang) return openRecipe(id, null, { chat, interrupt, demo });     // the language changed while this was loading
+    if (S.demo && !demo) stopCamera();               // a real dish is never judged by the sample video
+    S.recipe = recipe; S.step = S.from = chat ? Math.min(chat.step, recipe.steps.length - 1) : 0; S.finished = false; S.snaps = []; S.swap = false;
+    Object.assign(S, { said: null }); showHeard();
+    if (chat) Records.open(chat.id); else Records.begin({ dish: id, name: recipe.name, lang, steps: recipe.steps.length });
+  } catch (e) { return mine === S.opening && notice(e.status === 404 ? S.t.notfound : e.message); }
+  renderRecipe(); prepare(S.from);
+  if (chat) return goCamera();                       // carry on where it was left
   show('confirm');
-  say(`${S.recipe.name}. ${S.t.ingredients}: ${S.recipe.ingredients.join(', ')}. ${S.t.step}: ${S.recipe.steps.length}. ${S.t.saystart}`, { interrupt: true });
+  say(`${S.recipe.name}. ${S.t.ingredients}: ${S.recipe.ingredients.join(', ')}. ${S.recipe.steps.length} ${S.t.steps}. ${S.t.saystart}`, { interrupt });
 }
+function resumeChat(id) { const chat = Records.get(id); if (chat) openRecipe(chat.dish, null, { chat }); }
 
 // ---- camera ----
-async function startCamera() {
-  if (S.stream || S.fileVideo) return;
+async function startCamera(quiet) {
+  if (S.stream && !S.stream.active) S.stream = $('video').srcObject = null;     // unplugged, or taken by another app
+  if (S.stream || S.fileVideo || S.starting) return;
+  const run = S.run; S.starting = true;
   try {
-    S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
-    $('video').srcObject = S.stream; await $('video').play();
-  } catch (e) { sayKey('noview'); }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+    if (S.stream || S.fileVideo || (run !== S.run && !['camera', 'cooking'].includes(S.screen))) return stream.getTracks().forEach(t => t.stop());     // no longer needed
+    S.stream = stream; $('video').srcObject = stream; await $('video').play();
+  } catch (e) { if (!quiet) sayKey('noview'); }
+  finally { S.starting = false; }
 }
 function stopCamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
   S.stream = null; S.fileVideo = false; S.demo = null; S.demoPart = null; $('video').srcObject = null; $('video').removeAttribute('src');
 }
-const canSee = () => $('video').videoWidth && !(S.stream && !S.stream.active);
+const canSee = () => $('video').videoWidth && (S.fileVideo || (S.stream && S.stream.active));       // never a frozen last picture
 function draw(w) {
   const v = $('video'), c = document.createElement('canvas');
   c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
@@ -224,7 +339,7 @@ async function closeUp() {
 }
 
 async function goCamera() {
-  show('camera');
+  show('camera'); keepClips();
   const run = S.run, stops = S.stops;                // taken first: "stop" may come while the camera is still starting
   await startCamera();
   for (let tries = 0; tries < 4 && S.screen === 'camera' && run === S.run && stops === S.stops; tries++) {
@@ -240,35 +355,29 @@ async function goCamera() {
 }
 
 // ---- cooking ----
-// ---- what you have learned (kept only on this device) ----
-function learned() {
-  try { return JSON.parse(localStorage.getItem('culnisense-learned')) || {}; } catch (_) { return {}; }
-}
-function learn(id) {
-  const all = learned(); all[id] = (all[id] || 0) + 1;
-  try { localStorage.setItem('culnisense-learned', JSON.stringify(all)); } catch (_) {}
-  showJourney();
-}
-function showJourney() {
-  const all = learned(), names = (S.items || []).filter(r => all[r.id]).map(r => `${r.name} ×${all[r.id]}`);
-  $('journey').hidden = !names.length; $('learnedlist').textContent = names.join(', ');
-}
 // What the camera makes of the pan, in the user's language. The model describes the pan in English only.
 function showSight(out = S.sight) {
   S.sight = out;
-  const kind = !out ? 'watch' : out.off ? 'unsure' : out.warning ? 'warn' : out.status === 'not_yet' ? 'not_yet' : out.status === 'ready' ? 'ready'
+  if (S.paused && S.screen === 'cooking' && !S.finished) out = { held: true };
+  const kind = !out ? 'watch' : out.held || out.lost ? 'unsure' : out.off ? 'unsure' : out.warning ? 'warn' : out.status === 'not_yet' ? 'not_yet' : out.status === 'ready' ? 'ready'
     : out.view === 'ok' ? 'watch' : 'unsure';
-  const text = out && out.off ? S.t.noview : { watch: S.t.watch, warn: S.t.watch, not_yet: S.t.no, ready: S.t.ready, unsure: S.t.cant }[kind];
+  const text = out && out.held ? S.t.notwatching : out && out.lost ? out.lost : out && out.off ? S.t.noview : { watch: S.t.watch, warn: S.t.watch, not_yet: S.t.no, ready: S.t.ready, unsure: S.t.cant }[kind];
   const seen = out && out.seen && S.lang === 'en-IN' ? out.seen : '';
+  // When nobody watches the pan, that is the headline, and the step becomes the small print.
+  const blind = out && !S.finished && (out.held || out.lost || out.off);
+  $('blind').textContent = blind ? text : ''; $('blind').hidden = !blind;
   $('cam').dataset.sees = kind;
-  $('sees').replaceChildren(el('span', '', kind === 'warn' && seen ? seen : kind === 'not_yet' && seen ? `${text}. ${seen}` : text || ''));
+  const words = kind === 'warn' && seen ? seen : text || '';
+  $('sees').replaceChildren(...['not_yet', 'ready'].includes(kind) ? [el('b', '', text), ...(kind === 'not_yet' && seen ? [el('span', '', seen)] : [])] : words ? [el('span', '', words)] : []);
 }
 function renderStep() {
+  tell('step');
   $('bar').replaceChildren(...S.recipe.steps.map((_, i) => el('i', S.finished || i < S.step ? 'done' : i === S.step ? 'now' : '', '')));
   $('now').classList.toggle('long', !S.finished && S.recipe.steps[S.step].say.length > 58);
   if (S.finished) { $('now').textContent = S.t.done; return; }
   $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('now').textContent = S.recipe.steps[S.step].say;
+  $('warnstep').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('cuetext').textContent = S.recipe.steps[S.step].cue || ''; $('cue').hidden = !S.recipe.steps[S.step].cue;
 }
 // The words for a step come from the voice model. They are made in the background while the step before is cooking, so
@@ -287,13 +396,16 @@ async function prepare(i, eyes = '') {
 // The clip has one part per step (static/demo/tea.json): "not yet" first, then "done". While the app is on a step,
 // only that part plays, and its last seconds repeat until the app moves on, so the clip never runs ahead of the cook.
 async function startDemo() {
+  const mine = S.opening = {};
   try {
     const demo = await (await fetch('/static/demo/tea.json')).json();
+    if (mine !== S.opening) return;                  // something else was opened meanwhile
     stopCamera(); S.fileVideo = true; S.demo = demo;
     const v = $('video'); v.loop = false; v.src = demo.video;
     demoPart(demo.check);
-    await openRecipe(demo.recipe);
-    if (S.recipe && S.recipe.id === demo.recipe) goCamera();   // straight to the pan: one tap fewer
+    await openRecipe(demo.recipe, null, { demo: true });
+    if (S.demo === demo && !(S.recipe && S.recipe.id === demo.recipe)) stopCamera();      // it could not be opened
+    if (S.screen === 'confirm' && S.demo === demo && S.recipe.id === demo.recipe) goCamera();   // straight to the pan: one tap fewer
   } catch (e) { notice(e.message); }
 }
 function demoPart([a, b]) {
@@ -307,47 +419,66 @@ $('video').addEventListener('timeupdate', () => {
 });
 
 function startStep(i, words = '') {
-  shut();
+  shut(); S.opening = null;                          // a dish that is still loading must not replace this one
   if (S.demo) demoPart(S.demo.steps[Math.min(i, S.demo.steps.length - 1)]);
   S.run++; S.step = i; S.frames = []; S.first = null; S.eyes = null; S.ready = null; S.hits = 0; S.misses = 0; S.paused = false;
   S.stepStart = Date.now(); S.timedUp = false; S.warned = 0; S.alerted = 0; S.finished = false;
-  $('unsure').hidden = true; $('chat').hidden = true; $('warn').hidden = true;
-  show('cooking'); renderStep(); showSight(null); Voice.stop();
-  $('panel').classList.remove('enter'); void $('panel').offsetWidth; $('panel').classList.add('enter');
+  $('unsure').hidden = true; $('warn').hidden = true; $('just').hidden = true;
+  show('cooking'); if (document.activeElement !== document.body && !document.activeElement.offsetParent) $('stop').focus({ preventScroll: true });
+  renderStep(); showSight(null); Voice.stop(); Records.step(i);
   // The food can look done before the cook has even heard the step, so "ready" counts only a little after it was spoken.
   const run = S.run; S.settle = Date.now() + 15000;
   say(words || line(i)).then(() => S.clip).then(() => { if (run === S.run) S.settle = Math.min(S.settle, Date.now() + 3000); });
   prepare(i + 1);
 }
-function nextStep(words = '') {
+// During a warning, "repeat" means the warning.
+function again() { return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(line(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
+let shown;
+function nextStep(words = '', seen = false) {
   if (!S.recipe || S.finished) return;
-  if (S.step + 1 < S.recipe.steps.length) return startStep(S.step + 1, words);
-  learn(S.recipe.id);
-  S.run++; S.paused = true; S.finished = true; $('cue').hidden = true; $('unsure').hidden = true;
-  renderStep(); setMic(); sayKey('done', { interrupt: true });
+  const from = S.step, last = S.frames[S.frames.length - 1];
+  if (last) S.snaps = [...S.snaps.filter(p => p.step !== from), { step: from, url: last }];     // kept on this page only
+  if (S.step + 1 < S.recipe.steps.length) {
+    startStep(S.step + 1, words);
+    if (seen) {                                      // the camera moved on by itself, so say on screen why the step changed
+      $('just').textContent = `${S.t.step} ${from + 1}: ${S.t.ready}`; $('just').hidden = false;
+      clearTimeout(shown); shown = setTimeout(() => $('just').hidden = true, 6000);
+    }
+    return;
+  }
+  learn(S.recipe.id); Records.finish(); closeTalk();
+  S.run++; S.paused = true; S.finished = true; $('cue').hidden = true; $('unsure').hidden = true; $('warn').hidden = true; $('just').hidden = true;
+  notice(''); renderStep(); setMic(); sayKey('done', { interrupt: true });
+  if (document.activeElement !== document.body && !document.activeElement.offsetParent) $('again').focus({ preventScroll: true });
 }
 
 async function watch() {                             // one check at a time, so delays never pile up
-  if (S.screen !== 'cooking' || S.paused || S.busy || !S.recipe) return;
+  if (S.screen !== 'cooking' || S.paused || S.finished || S.busy || !S.recipe) return;
   const step = S.recipe.steps[S.step], run = S.run, lang = S.lang;
   if (step.minutes && !S.timedUp && Date.now() - S.stepStart > step.minutes * 60000 * (step.look_for ? 1.5 : 1)) {
     S.timedUp = true; sayKey('timeup');
   }
   const frame = grab();
-  if (!frame) { showSight({ off: true }); if (!S.warned) { S.warned = Date.now(); sayKey('noview'); } return; }
+  if (!frame) {
+    showSight({ off: true }); S.misses = 0; $('unsure').hidden = true;
+    if (!armed) notice($('warn').hidden ? '' : S.t.noview);
+    if (Date.now() - S.unseen > 30000) { S.unseen = Date.now(); sayKey('noview'); }
+    startCamera(true);                               // it may be back
+    return;
+  }
+  S.unseen = 0;
   const at = Date.now();
   S.first = S.first || frame; S.frames = [...S.frames.slice(-1), frame];
   S.busy = true;
   try {
-    const out = await api('/api/watch', { json: { lang, recipe_id: S.recipe.id, step: S.step,
+    const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step,
       frames: S.frames.length > 1 ? [S.first, ...S.frames] : [frame] } });
     if (run !== S.run || S.paused) return;
-    notice('');
+    if (!armed) notice('');
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
-    $('warn').hidden = !out.warning; if (out.warning) $('warntext').textContent = out.say;
-    if (out.warning) shut();                         // nothing may cover a warning
-    if (out.warning) $('warn').scrollIntoView({ block: 'nearest' });       // an answer further down may have scrolled it away
+    $('warn').hidden = !out.warning; if (out.warning) { $('warntext').textContent = out.say; S.warnLang = out.say_lang; }
+    if (out.warning) { clearWay(); tell('warning'); document.querySelector('main').scrollTop = 0; }       // nothing may cover a warning
     let warned = null;
     if (out.warning && Date.now() - S.alerted > 15000) {
       S.alerted = Date.now();
@@ -362,14 +493,21 @@ async function watch() {                             // one check at a time, so 
       prepare(S.step + 1, out.seen);
     }
     if (S.hits >= 2) {
-      const go = () => { if (run === S.run && !S.paused) nextStep(S.ready && S.ready.key === lineKey(S.step + 1) ? S.ready.text : `${S.t.ready}\n${line(S.step + 1)}`); };
+      const go = () => { if (run === S.run && !S.paused) nextStep(S.ready && S.ready.key === lineKey(S.step + 1) ? S.ready.text : `${S.t.ready}\n${line(S.step + 1)}`, true); };
       if (warned || S.alarm) Promise.resolve(warned).then(() => S.alarm).then(go); else go();   // the warning is heard out first
     }
-    else if (S.misses === 3) { $('unsure').hidden = false; $('yes').scrollIntoView({ block: 'nearest' }); say(`${S.t.cant}. ${S.t.stir}`); }
+    else if (S.misses === 3) { $('unsure').hidden = false; closeTalk(); say(`${S.t.cant}. ${S.t.stir}`); }
     else if (out.status !== 'unsure') $('unsure').hidden = true;
   } catch (e) {
-    notice(e.message);
-    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); sayKey('offline'); }
+    if (e.status === 404 && Date.now() - S.refound > 20000) {      // the server restarted and lost an own recipe: give it back
+      S.refound = Date.now();
+      if (await fetchRecipe(S.recipe.id, S.lang, 8000).then(() => true, () => false)) return;
+    }
+    if (run !== S.run || S.paused) return;
+    S.misses = 0; $('unsure').hidden = true;
+    const why = e.status === 402 ? S.t.nocredit : S.t.watchself;
+    showSight({ lost: why }); if (!armed) notice($('warn').hidden ? '' : why);      // a warning stays until a check says otherwise
+    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); sayKey(e.status === 402 ? 'nocredit' : 'offline'); }
   } finally { S.busy = false; }
 }
 
@@ -384,13 +522,13 @@ function ownVoice(text) {
 async function heard(wav, whileSpeaking) {
   if (!['home', 'confirm', 'camera', 'cooking'].includes(S.screen)) return;
   let out, stops = S.stops;
-  const turn = ++S.turn, from = S.run;               // answers can come back in another order than they were said
+  const turn = ++S.turn, from = S.run, about = S.recipe && S.recipe.id, left = () => about !== (S.recipe && S.recipe.id);               // answers can come back in another order than they were said
   const age = S.eyes ? Math.round((Date.now() - S.eyes.at) / 1000) : 99;
   const eyes = age <= 10 ? { eyes: S.eyes.seen, eyes_sure: S.eyes.sure, eyes_age: age } : {};   // older than that says little
   thinking++;
   try {
-    out = await api('/api/listen', form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
-      talk: S.talk.join('\n'), ...eyes }));
+    out = await api('/api/listen', { wait: 25000, ...form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
+      talk: S.talk.join('\n'), ...eyes }) });
   } catch (e) { return notice(e.message); }
   finally { thinking--; }
   S.said = out.heard; showHeard();
@@ -398,7 +536,12 @@ async function heard(wav, whileSpeaking) {
   if (whileSpeaking && !['stop', 'wait'].includes(out.intent) && (out.intent !== 'question' || ownVoice(out.heard))) return;
   S.heard = out.heard;
   const i = out.intent;
+  if (left()) {                                      // said about a dish that is closed now: only "stop" still counts
+    if (i === 'stop' || i === 'wait') { Voice.stop(); S.stops++; if (S.screen === 'cooking') { S.paused = true; sayPaused(); setMic(); } }
+    return;
+  }
   if (i === 'ignore') return;                        // background chatter must not change the language either
+  Records.line('you', out.heard);
   const halt = i === 'stop' || i === 'wait';
   if (halt) { Voice.stop(); S.paused = true; stops = ++S.stops; }   // before anything that can take time
   const lang = out.lang, run = S.run, screen = S.screen, content = ['choose', 'look', 'cue', 'question'].includes(i);
@@ -410,7 +553,8 @@ async function heard(wav, whileSpeaking) {
   const ready = setLanguage(out.detected ? lang : S.want);      // only content is ever "detected"; the rest keeps the language
   if (stops !== S.stops) return;                     // the user said stop after saying this
   if ((i === 'next' || i === 'previous') && from !== S.run) return;   // the step already moved while this was being heard
-  if (i === 'resume') S.paused = false;              // watch the pan again at once
+  if (i === 'resume' && S.finished) return;
+  if (i === 'resume') { S.paused = false; S.alerted = 0; }              // watch the pan again at once
   const dish = i === 'choose' && out.matches && out.matches[0];
   const loading = dish && fetchRecipe(dish.id, lang);   // loads alongside the language, not after it
   if (loading) loading.catch(() => {});                 // openRecipe reports it
@@ -424,11 +568,11 @@ async function heard(wav, whileSpeaking) {
     if (dish) return openRecipe(dish.id, lang === S.lang ? loading : null);
     return sayKey('notfound', { interrupt: true });
   }
-  if (halt) { if (S.paused) sayKey('paused'); return; }
-  if (i === 'resume') { return say(S.recipe && line(S.step), { interrupt: true }); }
-  if (i === 'start' || (i === 'yes' && S.screen !== 'cooking')) {
+  if (halt) { if (S.paused) sayPaused(); return; }
+  if (i === 'resume' && S.screen === 'cooking') { return say(S.recipe && line(S.step), { interrupt: true }); }
+  if (i === 'start' || i === 'resume' || (i === 'yes' && S.screen !== 'cooking')) {
     if (S.screen === 'confirm') return goCamera();
-    if (S.screen === 'camera') return startStep(0);
+    if (S.screen === 'camera') return startStep(S.from);
     S.paused = false; return;
   }
   if (S.screen === 'cooking') {
@@ -436,7 +580,7 @@ async function heard(wav, whileSpeaking) {
     if (i === 'yes') return;                         // a bare "okay" only means they heard; it must not skip a step
     if (i === 'previous') return startStep(Math.max(S.step - 1, 0));
     if (i === 'no') { S.misses = 0; $('unsure').hidden = true; return; }
-    if (i === 'repeat') return say(line(S.step), { interrupt: true });
+    if (i === 'repeat') return again();
     if (i === 'cue') { const c = S.recipe.steps[S.step].cue; return say(c ? `${S.t.lookfor} ${c}` : S.t.timer, { interrupt: true }); }
   }
   if (i === 'repeat') return say(S.last, { interrupt: true, lang: S.lastLang });
@@ -446,14 +590,13 @@ async function heard(wav, whileSpeaking) {
     if (!frame) { await startCamera(); return sayKey('noview'); }
     try { reply = (await api('/api/look', { json: { lang, question: out.heard, frames: [frame], recipe_id: S.recipe ? S.recipe.id : '', step: S.step } })).reply; }
     catch (e) { return notice(e.message); }
-    if (stops !== S.stops || turn < S.applied) return;
+    if (stops !== S.stops || turn < S.applied || left()) return;
   }
-  if (reply) { $('chat').replaceChildren(el('small', '', `“${out.heard}”`), el('span', '', reply)); $('chat').hidden = false; $('chat').scrollIntoView({ block: 'nearest' }); say(reply, { interrupt: true, lang, turn }); }
+  if (reply) { Records.line('app', reply); say(reply, { interrupt: true, lang, turn, logged: true }); }
 }
 
 // ---- under the hood ----
 let lastTrace = 0;
-const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 function addEntry(e) {
   const box = el('div', 'entry' + (e.ok ? '' : ' bad'), '');
   const head = el('div', 'head', '');
@@ -471,92 +614,66 @@ async function pollTrace() {
   } catch (_) {}
   setTimeout(pollTrace, 1000);
 }
-$('hood').onclick = () => { shut(); document.body.classList.add('show-trace'); };
-$('closehood').onclick = () => document.body.classList.remove('show-trace');
-
-// ---- menu and settings: sheets over the screen. The app keeps watching the pan behind them. ----
-const SHEETS = ['menu', 'settings'];
-function shut() { SHEETS.forEach(id => $(id).open && $(id).close()); }
-function openSheet(id) { shut(); $(id).showModal(); $(id).scrollTop = 0; }
-$('menubtn').onclick = () => openSheet('menu');
-$('m-look').onclick = () => openSheet('settings');
-$('m-home').onclick = () => { shut(); show('home'); };
-$('m-add').onclick = () => { shut(); show('add'); };
-$('m-demo').onclick = () => { shut(); startDemo(); };
-SHEETS.forEach(id => $(id).onclick = e => { if (e.target === $(id) || e.target.closest('[data-shut]')) shut(); });   // a tap outside closes it
+function hoodOpen() { shut(); hood(true); $('closehood').focus(); }
+$('closehood').onclick = () => hood(false);
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
-let leaving;
-function stay() { clearTimeout(leaving); leaving = null; $('back').classList.remove('sure'); $('backtext').textContent = S.t.back; }
-$('back').onclick = () => {                          // a wet thumb must not drop a dish half way: ask once
-  if (S.screen === 'cooking' && !S.finished && !leaving) {
-    $('back').classList.add('sure'); $('backtext').textContent = S.t.leave; leaving = setTimeout(stay, 4000); return;
-  }
-  stay(); show('home');
-};
+$('back').onclick = () => go($('back'), () => S.screen === 'home' ? view('browse') : show('home'));
+$('openleft').onclick = () => panel('left');
+$('openright').onclick = () => panel('right');
+$('whole').onclick = () => $('talk').hidden ? openTalk() : closeTalk();
+$('swap').onclick = () => { S.swap = !S.swap; $('plate').dataset.cam = S.swap ? 'full' : 'inset'; };
+addEventListener('resize', layout);
+document.querySelector('main').addEventListener('scroll', e => {      // on a phone the voice bar on top shrinks once you read on
+  const y = e.target.scrollTop, small = document.body.classList.contains('scrolled');
+  if (S.screen === 'home' && (small ? y < 4 : y > (innerWidth < 760 ? 90 : 40) && e.target.scrollHeight - e.target.clientHeight > 260)) document.body.classList.toggle('scrolled');
+}, { passive: true });
+$('mid').addEventListener('click', e => {             // a tap beside an open drawer only closes it
+  const d = document.body.dataset;
+  if (d.size === 'phone' && (d.left === 'open' || d.right === 'open') && e.target.closest('main, .top')) { e.stopPropagation(); e.preventDefault(); shut(); }
+}, true);
+new ResizeObserver(() => {                           // how far up the drawers must stop, so that Stop stays in reach
+  const page = S.screen === 'home' ? innerHeight : document.querySelector('main').getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty('--foot', Math.max(0, innerHeight - page) + 'px');
+}).observe(document.querySelector('main'));
+addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); hood(false); } });
 $('stop').onclick = () => {                          // the same as saying "stop" and "resume"
-  if (S.paused) { S.paused = false; say(line(S.step), { interrupt: true }); }
-  else { Voice.stop(); S.paused = true; S.stops++; sayKey('paused'); }
+  if (S.paused) { S.paused = false; S.alerted = 0; say(line(S.step), { interrupt: true }); }
+  else { Voice.stop(); S.paused = true; S.stops++; sayPaused(); }
   setMic();
 };
 $('tocamera').onclick = goCamera;
-$('demo').onclick = startDemo;
-$('start').onclick = () => startStep(0);
-$('next').onclick = () => nextStep();
-$('yes').onclick = () => nextStep();
+$('start').onclick = () => startStep(S.from);
+// Two quick taps are one: a step must not be skipped by a wet thumb.
+$('next').onclick = $('yes').onclick = () => { if (Date.now() - S.stepStart > 700) nextStep(); };
 $('no').onclick = () => { S.misses = 0; $('unsure').hidden = true; };
-$('repeat').onclick = () => say(line(S.step), { interrupt: true });
-$('wrong').onclick = async () => {
-  await api('/api/feedback', { json: { lang: S.lang, kind: 'voice', text: `said: ${S.last} | heard: ${S.heard}`.slice(0, 500) } }).catch(e => notice(e.message));
-  $('wrongtext').textContent = '✓';
-  setTimeout(() => $('wrongtext').textContent = S.t.wrong, 1500);
-};
+$('repeat').onclick = again;
 $('sample').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   stopCamera(); S.fileVideo = true;
   $('video').src = URL.createObjectURL(file); $('video').loop = true; await $('video').play();
 };
-$('dictate').onclick = async () => {
-  if (!Voice.capturing) { Voice.stop(); Voice.startCapture(); $('dictate').textContent = S.t.stopdict; return; }
-  const wav = Voice.endCapture(); $('dictate').textContent = S.t.dictate;
-  try { const out = await api('/api/dictate', form({ audio: [wav, 'recipe.wav'], lang: S.want })); $('text').value += ' ' + out.text; if (out.detected) await setLanguage(out.lang); }
-  catch (e) { notice(e.message); }
-};
-$('make').onclick = async () => {
-  const fields = { text: $('text').value }; if ($('file').files[0]) fields.file = $('file').files[0];
-  $('make').disabled = true;
-  try { const out = await api('/api/import', form(fields)); await openRecipe(out.id); }
-  catch (e) { notice(e.message); say(e.message, { translate: true }); }
-  finally { $('make').disabled = false; }
-};
-$('dubgo').onclick = async () => {
-  const file = $('dubfile').files[0]; if (!file) return;
-  try {
-    const { job_id } = await api('/api/dub', form({ video: file, lang: $('dublang').value, rights: $('rights').checked }));
-    for (let n = 0; n < 120; n++) {
-      const s = await api('/api/dub/' + encodeURIComponent(job_id));
-      $('dubstate').textContent = `${s.status} ${s.progress}%`;
-      if (s.url) { const a = Object.assign(document.createElement('a'), { href: s.url, textContent: '⬇ video' }); $('dubstate').append(' ', a); break; }
-      if (s.status === 'failed') break;
-      await new Promise(r => setTimeout(r, 5000));
-    }
-  } catch (e) { notice(e.message); }
-};
-
 $('begin').onclick = async () => {
-  $('begin').hidden = true;
+  if (S.begun) return; S.begun = true;
+  const open = () => { $('begin').hidden = true; };
+  if (S.t.what) open(); else booted.then(open);
   try { await Voice.init(heard, meter); } catch (e) { setMic('micoff'); notice(S.t.nomic); }
   const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
   awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
-  sayKey('safety').then(() => sayKey('say'));
+  await booted;
+  const asked = new URLSearchParams(location.search).get('dish');      // a shared link opens its dish
+  if (asked) Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]).then(() => { if (S.screen === 'home' && !S.opening) openRecipe(asked, null, { interrupt: false }); });
+  else sayKey('safety', { logged: true }).then(() => sayKey('say', { logged: true }));
 };
 
-(async () => {
-  const cfg = await api('/api/config');
-  fetch('/static/demo/tea.json', { method: 'HEAD' }).then(r => { $('demo').hidden = $('m-demo').hidden = !r.ok; }).catch(() => {});
-  Object.entries(cfg.languages).forEach(([code, name]) => $('dublang').add(new Option(name, code)));
-  await setLanguage(S.lang);
+const booted = (async () => {
+  const pause = () => { $('begin').querySelector('.lead').textContent = 'Waiting for the server…'; return new Promise(r => setTimeout(r, 3000)); };
+  while (!S.cfg) await api('/api/config', { wait: 60000 }).then(c => { S.cfg = c; }, pause);      // a free server needs a moment to wake up
+  const cfg = S.cfg;
+  Media = await fetch('/static/media.json').then(r => r.json()).catch(() => ({}));
+  layout(); setView('browse');
+  while (!S.t.what) { await setLanguage(S.lang); if (!S.t.what) await pause(); }
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');
   setInterval(watch, 2500);
   setInterval(takeShot, 400);
