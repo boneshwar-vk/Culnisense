@@ -23,12 +23,12 @@ def main():
 
     checks = [
         ("Bulbul", bulbul),
-        ("Saaras", lambda: sv.transcribe(clip["wav"], "en-IN")),
+        ("Saaras", lambda: sv.transcribe(clip["wav"])),
         ("Sarvam 105B", lambda: sv.chat_json('Reply with JSON only: {"ok": true}', "ping")),
         ("Sarvam Translate", lambda: sv.translate("Add the tomatoes now.", "kn-IN")),
-        ("Token Factory vision", lambda: sv.see('What colour is this? JSON only: {"colour": str}', [uri])),
+        ("Token Factory vision", lambda: sv.see('Reply with JSON only: {"colour": str}', 'What colour is this?', [uri])),
         ("Sarvam Prism", lambda: sv.step_done_probability("onions are golden brown", "onions golden")),
-        ("Dictate", lambda: sv.dictate(clip["wav"], "en-IN")),
+        ("Dictate", lambda: sv.dictate(clip["wav"])),
         ("Document AI", lambda: sv.read_document("test.png", png(256), "image/png") or "(job ran)"),
     ]
     for name, run in checks:

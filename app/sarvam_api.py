@@ -1,5 +1,5 @@
 """Every call to Sarvam is in this file, so reviewers can see each product in one place."""
-import base64, io, json, re, time, zipfile
+import base64, functools, io, json, re, time, zipfile
 import httpx
 from sarvamai import SarvamAI
 from . import config
@@ -17,7 +17,9 @@ def client() -> SarvamAI:
     if _client is None:
         if not config.HAS_KEY:
             raise SetupError("Add SARVAM_API_KEY to the .env file and restart the server.")
-        _client = SarvamAI(api_subscription_key=config.API_KEY, timeout=90)
+        # The connection is kept open between utterances, so each one does not start with a new handshake.
+        _client = SarvamAI(api_subscription_key=config.API_KEY, timeout=90, httpx_client=httpx.Client(
+            timeout=90, follow_redirects=True, limits=httpx.Limits(keepalive_expiry=300)))
     return _client
 
 
@@ -32,23 +34,25 @@ def parse_json(text: str) -> dict:
 
 # Product: Saaras (speech to text)
 @traced('Saaras', "saaras:v4")
-def transcribe(wav: bytes, lang: str) -> str:
+def transcribe(wav: bytes) -> dict:
+    """Saaras works out the language itself. "tag" is its language code, or None if it heard no language."""
     res = client().speech_to_text.transcribe(
         file=("speech.wav", wav, "audio/wav"), model="saaras:v4",
-        mode="codemix", language_code=lang)
-    return (res.transcript or "").strip()
+        mode="codemix", language_code="unknown")
+    return {"text": (res.transcript or "").strip(), "tag": res.language_code, "confidence": res.language_probability}
 
 
 # Product: Sarvam 105B
-@traced('Sarvam 105B', "sarvam-105b, thinking off")
-def chat_json(system: str, user: str, max_tokens: int = 700) -> dict:
+@traced('Sarvam 105B', lambda: config.CHAT_MODEL + ", thinking off")
+def chat_json(system: str, user: str, max_tokens: int = 700, temperature: float = 0.2) -> dict:
     res = client().chat.completions(
-        model="sarvam-105b", temperature=0.2, max_tokens=max_tokens, reasoning_effort=None,
+        model=config.CHAT_MODEL, temperature=temperature, max_tokens=max_tokens, reasoning_effort=None,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
     return parse_json(res.choices[0].message.content)
 
 
 # Product: Bulbul (text to speech)
+@functools.lru_cache(maxsize=64)  # so a step prepared ahead, or repeated, is spoken at once
 @traced('Bulbul', lambda: config.TTS_MODEL)
 def speak(text: str, lang: str) -> bytes:
     """Returns one WAV clip per 500-character chunk, joined as a list by the caller."""
@@ -67,7 +71,7 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
         try:
             res = client().text.translate(
                 input=text[:2000], source_language_code=source, target_language_code=target,
-                model="sarvam-translate:v1")
+                model="sarvam-translate:v1", request_options={"max_retries": 0})  # the loop above retries
             return res.translated_text
         except Exception as e:  # 429: too many requests, so wait and try again
             if wait is None or getattr(e, "status_code", None) != 429:
@@ -77,11 +81,11 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
 
 # Product: Token Factory (open-weight vision model on Sarvam infrastructure)
 @traced('Vision', lambda: config.VISION_LOCAL_MODEL + " (own GPU)" if config.VISION_BASE_URL else config.VISION_MODEL + " on Token Factory")
-def see(prompt: str, images: list[str]) -> dict:
+def see(system: str, text: str, images: list[str]) -> dict:
     """images are data:image/jpeg;base64 URIs."""
-    content = [{"type": "text", "text": prompt}]
+    content = [{"type": "text", "text": text}]
     content += [{"type": "image_url", "image_url": {"url": u}} for u in images]
-    messages = [{"role": "user", "content": content}]
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
     if config.VISION_BASE_URL:  # self-hosted fallback (vLLM on an A100)
         r = httpx.post(f"{config.VISION_BASE_URL}/chat/completions", timeout=30, json={
             "model": config.VISION_LOCAL_MODEL, "messages": messages, "max_tokens": 300,
@@ -112,11 +116,12 @@ COOKING_WORDS = ["jeera", "hing", "haldi", "tadka", "rai", "urad dal", "curry le
 
 
 @traced('Dictate', "dictate")
-def dictate(wav: bytes, lang: str) -> str:
+def dictate(wav: bytes) -> dict:
+    """No language is sent, so Dictate detects it."""
     res = client().dictate.transcribe(
-        file=("recipe.wav", wav, "audio/wav"), language_code=lang,
+        file=("recipe.wav", wav, "audio/wav"),
         vocabulary=[{"word": w} for w in COOKING_WORDS])
-    return res.text
+    return {"text": res.text, "tag": res.language_code}
 
 
 # Product: Document AI

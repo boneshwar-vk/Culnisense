@@ -2,6 +2,7 @@
  "en": {
   "title": "Culnisense",
   "what": "What shall we cook today?",
+  "anylang": "Speak in your own language. I will answer in the same one.",
   "say": "Say the name of a dish",
   "listen": "Listening",
   "add": "Add my recipe",
@@ -43,6 +44,7 @@
   "timeup": "Time is up for this step. Please check the pan.",
   "done": "The recipe is finished. Please turn off the stove.",
   "notfound": "I do not have that dish. Say another, or add your own recipe.",
+  "midcook": "We are in the middle of a dish. Finish it first, or tap Back to pick another.",
   "paused": "Paused. Say resume when you are ready.",
   "micoff": "Mic off",
   "listening": "Listening… speak now",

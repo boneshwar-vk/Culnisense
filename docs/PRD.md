@@ -11,6 +11,9 @@
 | ID | Requirement | Priority | Built in | Still to verify |
 |---|---|---|---|---|
 | F1 | Voice recipe request and step plan | Must | `/api/listen`, `brain.make_recipe` | With a live key |
+| F1a | Answer in the language the user speaks, with no setting | Must | `brain.spoken_language`, `app.js: setLanguage` | Detection on real speech |
+| F1b | Friendly spoken steps that react to what the camera saw | Must | `brain.guide`, `app/prompts/` | Tone in each language |
+| F1c | Recipes and tips from text files | Must | `app/notes.py`, `recipes/` | With your own files |
 | F2 | Frame checks: ready, not yet, unsure | Must | `brain.judge` | Accuracy on real food |
 | F3 | Proactive spoken alerts | Must | `app.js: watch` (two agreeing checks; warnings at once) | Delay under 8 s |
 | F4 | Interrupt, repeat, next by voice | Must | `app.js: heard` | In a noisy kitchen |

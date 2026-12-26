@@ -8,6 +8,7 @@ load_dotenv(ROOT / ".env")
 
 API_KEY = os.getenv("SARVAM_API_KEY", "").strip()
 HAS_KEY = bool(API_KEY) and not API_KEY.startswith("PASTE_")
+CHAT_MODEL = os.getenv("CHAT_MODEL") or "sarvam-105b"
 VISION_MODEL = os.getenv("VISION_MODEL", "gemma4")
 VISION_BASE_URL = os.getenv("VISION_BASE_URL", "").rstrip("/")
 VISION_LOCAL_MODEL = os.getenv("VISION_LOCAL_MODEL", "")
@@ -22,8 +23,14 @@ AGENT_WORKSPACE_ID = os.getenv("AGENT_WORKSPACE_ID", "").strip()
 AGENT_APP_ID = os.getenv("AGENT_APP_ID", "").strip()
 AGENT_BASE_URL = os.getenv("AGENT_BASE_URL") or "https://apps.sarvam.ai/api/app-runtime/"
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
+RECIPE_FILES = Path(os.getenv("RECIPE_FILES") or ROOT / "recipes")
+TRANSLATIONS = ROOT / "app" / "translations.json"
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "culnisense.db"))
 
+# Below this confidence a detected language is not trusted and the conversation keeps its current one
+LANG_MIN_CONFIDENCE = float(os.getenv("LANG_MIN_CONFIDENCE", "0.5"))
+
+# Languages the app can answer in, which are the ones Bulbul can speak.
 # code: (name in its own script, default Bulbul v4 voice)
 LANGUAGES = {
     "kn-IN": ("ಕನ್ನಡ", "chaitra_kn_conversation"),

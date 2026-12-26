@@ -1,6 +1,8 @@
 """Offline tests. The real Sarvam SDK runs against a fake network, so no key or credit is needed.
     python -m unittest -v"""
 import base64, json, os, tempfile, unittest
+from pathlib import Path
+from unittest import mock
 
 os.environ.update(SARVAM_API_KEY="test-key", TOOL_TOKEN="test-token", DB_PATH=tempfile.mktemp(suffix=".db"),
                   VISION_BASE_URL="", RATE_LIMIT_PER_MIN="1000", USE_PRISM="1", VISION_MODEL="gemma4")
@@ -8,12 +10,17 @@ os.environ.update(SARVAM_API_KEY="test-key", TOOL_TOKEN="test-token", DB_PATH=te
 import httpx
 from fastapi.testclient import TestClient
 from sarvamai import SarvamAI
-from app import sarvam_api as sv
+from app import brain, config, notes, sarvam_api as sv, store
 from app.main import app
+from app.prompts import load
 
 SEEN = []
-VISION = {"view": "ok", "status": "ready", "warning": False, "seen": "onion is golden"}
+VISION = {"seen": "onion is golden", "view": "ok", "sure": "high", "status": "ready", "warning": "no"}
 PRISM = {"p": 0.9}
+CHOOSE = {"intent": "choose", "dish": "tomato rice", "reply": ""}
+INTENT = dict(CHOOSE)
+SAY = {"say": "Let's get the tomatoes in now."}
+SPEECH = {"transcript": "tomato rice", "language_code": "en-IN", "language_probability": 0.98}
 
 
 def chat(content):
@@ -25,7 +32,10 @@ def fake(request: httpx.Request):
     path = request.url.path
     SEEN.append((path, request.content))
     if path.endswith("/speech-to-text"):
-        return httpx.Response(200, json={"request_id": "1", "transcript": "tomato rice", "language_code": "en-IN"})
+        return httpx.Response(200, json={"request_id": "1", **SPEECH})
+    if path.endswith("/dictate"):
+        return httpx.Response(200, json={"request_id": "1", "model": "dictate-v1", "transcript": "t", "text": "தண்ணீர் கொதிக்க வை",
+                                         "language_code": "ta-IN", "corrections": [], "usage": {"audio_duration_s": 1, "words": 3}})
     if path.endswith("/text-to-speech"):
         return httpx.Response(200, json={"request_id": "1", "audios": [base64.b64encode(b"RIFF").decode()]})
     if path.endswith("/translate"):
@@ -38,7 +48,9 @@ def fake(request: httpx.Request):
         if "turn a recipe" in body["messages"][0]["content"]:
             return httpx.Response(200, json=chat(json.dumps({"name": "Test dish", "ingredients": ["salt"],
                 "steps": [{"do": "Boil water", "look_for": "boiling", "warn_if": "", "minutes": 2}]})))
-        return httpx.Response(200, json=chat('{"intent":"choose","dish":"tomato rice","reply":""}'))
+        if '{"say": str}' in body["messages"][0]["content"]:
+            return httpx.Response(200, json=chat(json.dumps(SAY)))
+        return httpx.Response(200, json=chat(json.dumps(INTENT)))
     if path == "/v2/systemone":
         return httpx.Response(200, json={"model": "sarvam-prism", "usage": {"input_tokens": 1, "output_tokens": 0},
                                          "answers": {"done": {"type": "noul", "noul": PRISM["p"]}}})
@@ -62,6 +74,182 @@ class Tests(unittest.TestCase):
         out = c.post("/api/listen", data={"lang": "en-IN"}, files={"audio": ("a.wav", b"RIFF", "audio/wav")}).json()
         self.assertEqual(out["matches"][0]["id"], "tomato-rice", out)
         self.assertTrue(c.post("/api/speak", json={"lang": "en-IN", "text": "hello " * 150}).json()["audio"])
+
+    def setUp(self):
+        INTENT.update(CHOOSE)
+
+    def listen(self, lang="en-IN", recipe="", **speech):
+        SEEN.clear()
+        with mock.patch.dict(SPEECH, speech):
+            return c.post("/api/listen", data={"lang": lang, "recipe_id": recipe},
+                          files={"audio": ("a.wav", b"RIFF", "audio/wav")}).json()
+
+    def test_detected_language_reaches_the_model_and_the_reply(self):
+        out = self.listen(transcript="வெங்காயம் எப்படி வதக்குவது", language_code="ta-IN")
+        self.assertEqual((out["lang"], out["detected"]), ("ta-IN", True))
+        sent = dict(SEEN)
+        stt = next(b for p, b in SEEN if p.endswith("/speech-to-text"))
+        self.assertIn(b"unknown", stt)               # Saaras is asked to detect, not told
+        self.assertNotIn(b"en-IN", stt)
+        system, user = json.loads(sent["/v1/chat/completions"])["messages"]
+        self.assertIn("Language tag: ta-IN (Tamil)", user["content"])
+        self.assertTrue(system["content"].startswith(load("voice")))
+
+    def test_every_voice_language_is_followed(self):
+        for lang in config.LANGUAGES:
+            self.assertEqual(self.listen(language_code=lang)["lang"], lang)
+
+    def test_conversation_language_is_kept_when_the_tag_cannot_be_used(self):
+        for speech in ({"language_code": None}, {"language_code": "ur-IN"},
+                       {"language_code": "hi-IN", "language_probability": 0.2}, {"transcript": ""}):
+            out = self.listen("ta-IN", **speech)
+            self.assertEqual((out["lang"], out["detected"]), ("ta-IN", False), speech)
+        self.assertEqual(self.listen("ta-IN", language_code="hi-IN", language_probability=None)["lang"], "hi-IN")
+
+    def test_commands_never_change_the_language(self):
+        """Any conversation language, any wrong tag, any wording: only the meaning counts."""
+        for current in config.LANGUAGES:
+            for tag in config.LANGUAGES:
+                for intent in ("start", "next", "previous", "repeat", "wait", "resume", "stop", "yes", "no", "ignore"):
+                    with mock.patch.object(brain.sv, "chat_json", return_value={"intent": intent, "reply": "wrong language"}):
+                        out = brain.converse("नेक्स्ट", tag, 0.99, current, None, 0)
+                    self.assertEqual(out["lang"], current, (current, tag, intent))
+                    if tag != current:
+                        self.assertEqual((out["detected"], out["reply"]), (False, ""))
+
+    def test_instant_commands_never_change_the_language(self):
+        for words in ("Next.", "stop", "अगला", "ಮುಂದೆ", "அடுத்து"):
+            out = self.listen("pa-IN", recipe="tea", transcript=words, language_code="hi-IN")
+            self.assertEqual((out["lang"], out["detected"]), ("pa-IN", False), words)
+
+    def test_content_changes_the_language(self):
+        for intent in ("choose", "look", "cue", "question"):
+            INTENT["intent"] = intent
+            self.assertEqual(self.listen("mr-IN", language_code="en-IN")["lang"], "en-IN", intent)
+
+    def test_next_step_audio_is_ready(self):
+        c.post("/api/speak", json={"lang": "en-IN", "text": "Add the prepared onions."})
+        SEEN.clear()
+        out = c.post("/api/speak", json={"lang": "en-IN", "text": "This one looks finished.\nAdd the prepared onions."}).json()
+        self.assertEqual(len(out["audio"]), 2)
+        self.assertEqual(len(SEEN), 1)
+
+    def test_odd_model_answers_are_survived(self):
+        for odd, want in (({"intent": "Question", "reply": "r"}, "question"), ({"intent": "answer", "reply": "r"}, "question"),
+                          ({"intent": None, "reply": ""}, "ignore"), ({"intent": ["stop"], "dish": ["tea"]}, "ignore"),
+                          ({"intent": " Stop "}, "stop"), ({}, "ignore")):
+            with mock.patch.object(brain.sv, "chat_json", return_value=odd):
+                out = brain.converse("x", "ta-IN", 0.9, "mr-IN", None, 0)
+            self.assertEqual(out["intent"], want, odd)
+            self.assertEqual(out["lang"], "ta-IN" if want == "question" else "mr-IN")
+
+    def test_warning_is_given_in_english_when_translation_fails(self):
+        VISION["warning"] = "listed"
+        with mock.patch.object(brain.sv, "translate", side_effect=RuntimeError):
+            out = c.post("/api/watch", json={"lang": "bn-IN", "recipe_id": "tea", "step": 0, "frames": [IMG]}).json()
+            partial = c.get("/api/recipes/lemon-rice?lang=bn-IN").json()["partial"]
+        VISION["warning"] = "no"
+        self.assertEqual(out["say_lang"], "en-IN")
+        self.assertTrue(out["say"].startswith("Careful"))
+        self.assertTrue(partial)
+        self.assertFalse(c.get("/api/recipes/lemon-rice?lang=bn-IN").json()["partial"])
+
+    def test_shipped_translations_need_no_model_call(self):
+        lines = {t: f"<{t}>" for t in brain.fixed_texts()}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "translations.json"
+            path.write_text(json.dumps({"gu-IN": lines}), encoding="utf-8")
+            with mock.patch.object(config, "TRANSLATIONS", path):
+                store.seed()
+        SEEN.clear()
+        c.get("/api/strings?lang=gu-IN")
+        c.get("/api/recipes?lang=gu-IN")
+        self.assertEqual(c.get("/api/recipes/tea?lang=gu-IN").json()["name"], "<Tea>")
+        VISION["warning"] = "listed"
+        c.post("/api/watch", json={"lang": "gu-IN", "recipe_id": "tea", "step": 0, "frames": [IMG]})
+        VISION["warning"] = "no"
+        self.assertEqual([p for p, _ in SEEN if p.endswith("/translate")], [])
+
+    def asked(self):
+        """What the voice model was sent last."""
+        return json.loads([b for p, b in SEEN if p == "/v1/chat/completions"][-1])["messages"][1]["content"]
+
+    def test_voice_is_told_what_the_eyes_saw_and_what_was_said(self):
+        SEEN.clear()
+        form = {"lang": "en-IN", "recipe_id": "tomato-rice", "step": 1, "eyes": "Onions are light golden.", "eyes_sure": "high",
+                "eyes_age": 3, "talk": "Cook: how much salt?\nYou: Half a teaspoon."}
+        post = lambda **more: c.post("/api/listen", data={**form, **more}, files={"audio": ("a.wav", b"RIFF", "audio/wav")})
+        post()
+        for line in ("Step now: Add curry leaves and chopped onion.", "Done when: onion evenly light golden brown.",
+                     "Step after it: Add the chopped tomatoes", "Eyes, 3 seconds ago: Onions are light golden.",
+                     "Talk so far: Cook: how much salt? / You: Half a teaspoon."):
+            self.assertIn(line, self.asked())
+        post(eyes_sure="medium")
+        self.assertIn("Eyes, 3 seconds ago, not sure: Onions", self.asked())
+        post(eyes_sure="none")
+        self.assertIn("Eyes: cannot see the pan clearly right now.", self.asked())
+        self.assertNotIn("light golden.", self.asked().split("Eyes:")[1])
+        post(eyes="", eyes_sure="")
+        self.assertNotIn("Eyes", self.asked())
+
+    def test_spoken_step(self):
+        ask = lambda **more: c.post("/api/guide", json={"lang": "ta-IN", "recipe_id": "tomato-rice", "step": 2, **more})
+        SEEN.clear()
+        self.assertEqual(ask().json(), SAY)
+        self.assertNotIn("Just finished", self.asked())
+        ask()
+        self.assertEqual(len(SEEN), 1)               # the same step is not made twice
+        ask(eyes="The onions are golden.")
+        self.assertIn("Just finished: Add curry leaves", self.asked())
+        self.assertIn("Eyes, 0 seconds ago: The onions are golden.", self.asked())
+        with mock.patch.dict(SAY, {"say": ""}):      # the app then reads the recipe's own words
+            quiet = TestClient(app, raise_server_exceptions=False)
+            out = quiet.post("/api/guide", json={"lang": "ta-IN", "recipe_id": "tomato-rice", "step": 3})
+            self.assertEqual(out.status_code, 502)
+        self.assertEqual(ask(step=99).status_code, 400)
+
+    def test_recipe_file_becomes_a_dish_and_answers_questions(self):
+        self.assertIn("txt-lemon-poha", [r["id"] for r in c.get("/api/recipes?q=lemon poha").json()][:1])
+        SEEN.clear()
+        made = c.get("/api/recipes/txt-lemon-poha").json()
+        self.assertEqual(made["steps"][0]["do"], "Boil water")
+        c.get("/api/recipes/txt-lemon-poha")
+        self.assertEqual(len(SEEN), 1)               # its steps are made once
+        found = notes.find("I have no peanuts, what can I use?", store.get("txt-lemon-poha"), "Heat the oil")
+        self.assertIn("roasted chana dal or cashews", found)
+        long = {"id": "x", "name": "Big", "source": store.get("txt-lemon-poha")["source"] + "\n\nPeanuts keep for a week. " * 80}
+        found = notes.find("the peanuts or the cashews?", long, "Rinse the poha in a sieve")
+        self.assertIn("roasted chana dal or cashews", found)                      # a long file: only what helps
+        self.assertIn("Rinse the poha in a sieve", found)
+        self.assertLess(len(found), 3500)
+        self.assertIn("Thin poha turns mushy", notes.find("why is my poha mushy?"))          # no dish open, clear match
+        self.assertEqual(notes.find("how do I sharpen a knife?"), "")             # the model answers by itself
+        self.assertEqual(notes.find("how much salt?", store.get("tea"), "Boil the water."), "")
+        self.assertEqual(notes.words("தக்காளி சாதம்"), {"தக்காளி", "சாதம்"})
+
+    def test_removed_recipe_file_disappears(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "RECIPE_FILES", Path(d)):
+            (Path(d) / "My Dish.txt").write_text("# My dish\n\nBoil it.", encoding="utf-8")
+            store.load_files()
+            self.assertEqual([(r["id"], r["name"]) for r in store.files()], [("txt-my-dish", "My dish")])
+        store.load_files()
+        self.assertEqual([r["id"] for r in store.files()], ["txt-lemon-poha"])
+
+    def test_eyes_must_be_sure(self):
+        body = {"lang": "en-IN", "recipe_id": "tomato-rice", "step": 1, "frames": [IMG]}
+        for change, want in (({}, "ready"), ({"sure": "medium"}, "unsure"), ({"sure": None}, "unsure"),
+                             ({"status": "not_yet", "sure": "medium"}, "not_yet")):
+            with mock.patch.dict(VISION, change):
+                self.assertEqual(c.post("/api/watch", json=body).json()["status"], want, change)
+        for kind, words in (("listed", "heavy smoke"), ("other", "Something looks wrong")):
+            with mock.patch.dict(VISION, warning=kind):
+                self.assertIn(words, c.post("/api/watch", json=body).json()["say"])
+
+    def test_dictation_detects_language(self):
+        SEEN.clear()
+        out = c.post("/api/dictate", data={"lang": "en-IN"}, files={"audio": ("a.wav", b"RIFF", "audio/wav")}).json()
+        self.assertEqual(out["lang"], "ta-IN", out)
+        self.assertNotIn(b"language_code", SEEN[0][1])
 
     def test_watch_sends_images_and_prism_can_veto(self):
         body = {"lang": "en-IN", "recipe_id": "tomato-rice", "step": 1, "frames": [IMG]}

@@ -1,0 +1,16 @@
+Task: check the cooking step.
+{"seen": str, "view": "ok|unclear", "sure": "high|medium|low", "status": "ready|not_yet|unsure", "warning": "no|listed|other"}
+
+seen: one or two short sentences: any danger, then the food's colour or texture now and what "Done when" still lacks, or that it is met or passed. If hidden, say what hides it.
+view: ok if the newest image shows enough to judge this step, else unclear.
+sure: how sure you are of seen.
+status:
+- ready: sure is high and the done sign shows across the food, or where it says, like the edges. Ignore what no camera can show, like salt or stickiness. Past the sign but not burnt is also ready.
+- not_yet: clearly missing or only partly met, or this step's food isn't in yet.
+- unsure: anything else, and always for "cannot be judged by camera".
+Movement in stills: popped seeds look split or scattered. A rolling boil is big bubbles all over, not a few at the edge. Rising is froth swelling up, still below the rim, or just sunk back.
+warning, even if view is unclear:
+- listed: the "Watch for" sign is there or starting.
+- other: flames in the pan or on anything but the burner, or heavy smoke, burning or spilling that isn't listed.
+- no: none of these. A poor view alone is no danger.
+Smoke is grey or blue haze from oil or dry, darkening food; white steam is not. Spilling starts when froth is almost at the rim; bubbling well below it is normal. Also normal: burner flames up the pan's sides, a black pan, browning, dark seeds or spices.
