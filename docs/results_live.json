@@ -1,0 +1,758 @@
+{
+ "url": "https://culnisense.onrender.com",
+ "when": "26 December 2026",
+ "vision": [
+  {
+   "step": 0,
+   "t": 1.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The water is still and clear with no bubbles."
+  },
+  {
+   "step": 0,
+   "t": 3.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The water is still and clear. There are no bubbles."
+  },
+  {
+   "step": 0,
+   "t": 6.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The water is still and clear. There are no bubbles to indicate a rolling boil."
+  },
+  {
+   "step": 0,
+   "t": 8.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The water is still and clear with a few small bubbles. It is not at a rolling boil."
+  },
+  {
+   "step": 0,
+   "t": 11.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The water has a few small bubbles on the surface. It is not at a rolling boil."
+  },
+  {
+   "step": 0,
+   "t": 13.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The water has a few small bubbles, but it is not at a rolling boil."
+  },
+  {
+   "step": 0,
+   "t": 16.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.8519344925880432,
+   "seen": "The water has big bubbles all over the surface."
+  },
+  {
+   "step": 0,
+   "t": 18.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9081149101257324,
+   "seen": "The water has large bubbles across the entire surface."
+  },
+  {
+   "step": 0,
+   "t": 21.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.8519344925880432,
+   "seen": "The water has big bubbles all over the surface."
+  },
+  {
+   "step": 0,
+   "t": 23.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9081149101257324,
+   "seen": "The water has large bubbles across the entire surface."
+  },
+  {
+   "step": 0,
+   "moved": 18.5,
+   "ready_from": 16
+  },
+  {
+   "step": 1,
+   "t": 27.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a light tan color with bubbles. It is not deep brown."
+  },
+  {
+   "step": 1,
+   "t": 29.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a light orange-brown color, not deep brown."
+  },
+  {
+   "step": 1,
+   "t": 32.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a light orange-brown color, not deep brown."
+  },
+  {
+   "step": 1,
+   "t": 34.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a light orange-brown color, not deep brown."
+  },
+  {
+   "step": 1,
+   "t": 37.0,
+   "truth": "not_yet",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9738323092460632,
+   "seen": "The liquid is deep brown."
+  },
+  {
+   "step": 1,
+   "t": 39.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9738323092460632,
+   "seen": "The liquid is deep brown."
+  },
+  {
+   "step": 1,
+   "t": 42.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9738323092460632,
+   "seen": "The liquid is deep brown."
+  },
+  {
+   "step": 1,
+   "t": 44.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9738323092460632,
+   "seen": "The liquid is deep brown."
+  },
+  {
+   "step": 1,
+   "t": 47.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9738323092460632,
+   "seen": "The liquid is deep brown."
+  },
+  {
+   "step": 1,
+   "moved": 39.5,
+   "ready_from": 38
+  },
+  {
+   "step": 2,
+   "t": 49.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The tea is light brown with small bubbles on the surface. It is not rising with froth."
+  },
+  {
+   "step": 2,
+   "t": 51.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is light brown and still. It is not rising with froth."
+  },
+  {
+   "step": 2,
+   "t": 54.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a light brown color and is still. It is not rising with froth."
+  },
+  {
+   "step": 2,
+   "t": 56.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a light brown color and is still. It is not rising with froth."
+  },
+  {
+   "step": 2,
+   "t": 59.0,
+   "truth": "not_yet",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9554798007011414,
+   "seen": "The tea is light brown and covered in a thick layer of froth that has risen toward the top."
+  },
+  {
+   "step": 2,
+   "t": 61.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9755139350891113,
+   "seen": "The tea has risen with a thick layer of froth across the surface."
+  },
+  {
+   "step": 2,
+   "t": 64.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": true,
+   "prism": 0.972200334072113,
+   "seen": "The tea has risen with a thick layer of froth, filling the pan."
+  },
+  {
+   "step": 2,
+   "t": 66.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": true,
+   "prism": 0.9704712629318237,
+   "seen": "The tea has risen with a thick layer of froth filling the pan."
+  },
+  {
+   "step": 2,
+   "t": 69.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": true,
+   "prism": 0.9704712629318237,
+   "seen": "The tea has risen with a thick layer of froth filling the pan."
+  },
+  {
+   "step": 2,
+   "t": 71.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": true,
+   "prism": 0.8903210759162903,
+   "seen": "The tea has risen with a thick layer of froth and is very close to the rim."
+  },
+  {
+   "step": 2,
+   "moved": 61.5,
+   "ready_from": 60
+  },
+  {
+   "step": 3,
+   "t": 73.0,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The food is a pale beige color. It lacks the light brown color required for completion."
+  },
+  {
+   "step": 3,
+   "t": 75.5,
+   "truth": "not_yet",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a pale tan color, not yet an even light brown."
+  },
+  {
+   "step": 3,
+   "t": 78.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9714600443840027,
+   "seen": "The liquid is an even light brown colour."
+  },
+  {
+   "step": 3,
+   "t": 80.5,
+   "truth": "ready",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a pale tan color. It has not yet reached an even light brown."
+  },
+  {
+   "step": 3,
+   "t": 83.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9714600443840027,
+   "seen": "The liquid is an even light brown colour."
+  },
+  {
+   "step": 3,
+   "t": 85.5,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9714600443840027,
+   "seen": "The liquid is an even light brown colour."
+  },
+  {
+   "step": 3,
+   "t": 88.0,
+   "truth": "ready",
+   "status": "ready",
+   "sure": "high",
+   "warning": false,
+   "prism": 0.9714600443840027,
+   "seen": "The liquid is an even light brown colour."
+  },
+  {
+   "step": 3,
+   "t": 90.5,
+   "truth": "ready",
+   "status": "not_yet",
+   "sure": "high",
+   "warning": false,
+   "prism": null,
+   "seen": "The liquid is a pale tan color. It has not yet reached an even light brown."
+  },
+  {
+   "step": 3,
+   "moved": 85.5,
+   "ready_from": 76
+  }
+ ],
+ "languages": [
+  {
+   "lang": "kn-IN",
+   "asked": "ನನಗೆ ನೀರು ಕುದಿಯುತ್ತಿದೆಯೇ ಎಂದು ಹೇಗೆ ತಿಳಿಯುವುದು?",
+   "heard": "ನನಗೆ ನೀರು ಕುದಿಯುತ್ತಿದೆಯೇ ಎಂದು ಹೇಗೆ ತಿಳಿಯುವುದು?",
+   "detected": "kn-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 1235,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "ta-IN",
+   "asked": "தண்ணீர் கொதிக்கும்போது எனக்கு எப்படித் தெரியும்?",
+   "heard": "தண்ணீர் கொதிக்கும்போது எனக்கு எப்படித் தெரியும்?",
+   "detected": "ta-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 1061,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "hi-IN",
+   "asked": "मुझे कैसे पता चलेगा कि पानी कब उबल रहा है?",
+   "heard": "मुझे कैसे पता चलेगा कि पानी कब उबल रहा है?",
+   "detected": "hi-IN",
+   "intent": "question",
+   "reply": "If you see small bubbles rising on the water's edge and the surface shaking, that's a rolling boil. If the liquid is about to spill over the edge of the container, understand that it's ready.",
+   "ms": 2112,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "mr-IN",
+   "asked": "पाणी उकळायला लागलं आहे हे मला कसं कळेल?",
+   "heard": "पाणी उकळायला लागलं आहे हे मला कसं कळेल?",
+   "detected": "mr-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 20495,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "te-IN",
+   "asked": "నీళ్లు మరుగుతున్నాయని నాకు ఎలా తెలుస్తుంది?",
+   "heard": "నీళ్ళు మరుగుతున్నాయని నాకు ఎలా తెలుస్తుంది?",
+   "detected": "te-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 1200,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "ml-IN",
+   "asked": "വെള്ളം തിളയ്ക്കുന്നു എന്ന് എനിക്കെങ്ങനെ അറിയാൻ കഴിയും?",
+   "heard": "വെള്ളം തിളയ്ക്കുന്നു എന്ന് എനിക്കിങ്ങനെ അറിയാൻ കഴിയും?",
+   "detected": "ml-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 1154,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "bn-IN",
+   "asked": "আমি কিভাবে বুঝব যে জল ফুটছে?",
+   "heard": "আমি কিভাবে বুঝবো যে জল ফুটছে?",
+   "detected": "bn-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 7748,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "gu-IN",
+   "asked": "મને કેવી રીતે ખબર પડશે કે પાણી ક્યારે ઉકળશે?",
+   "heard": "મને કેવી રીતે ખબર પડશે કે પાણી ક્યારે ઉકળશે?",
+   "detected": "gu-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 8057,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "pa-IN",
+   "asked": "ਮੈਨੂੰ ਕਿਵੇਂ ਪਤਾ ਲੱਗੇਗਾ ਕਿ ਪਾਣੀ ਉਬਲ ਰਿਹਾ ਹੈ?",
+   "heard": "ਮੈਨੂੰ ਕਿਵੇਂ ਪਤਾ ਲੱਗੇਗਾ ਕਿ ਪਾਣੀ ਉਬਲ ਰਿਹਾ ਹੈ?",
+   "detected": "pa-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 1093,
+   "same_lang": true,
+   "reply_in_script": false
+  },
+  {
+   "lang": "od-IN",
+   "asked": "ମୁଁ କେମିତି ଜାଣିବି ଯେ ପାଣି କେତେବେଳେ ଫୁଟିବ?",
+   "heard": "ମୁଁ କେମିତି ଜାଣିବି ଯେ ପାଣି କେତେବେଳେ ଫୁଟିବ?",
+   "detected": "od-IN",
+   "intent": "cue",
+   "reply": "",
+   "ms": 1257,
+   "same_lang": true,
+   "reply_in_script": false
+  }
+ ],
+ "connector": {
+  "tools": [
+   "search_recipes",
+   "get_recipe",
+   "shopping_list"
+  ],
+  "search_ok": true
+ },
+ "ms": [
+  [
+   "/api/config",
+   317.6000118255615
+  ],
+  [
+   "/api/watch",
+   599.9977588653564
+  ],
+  [
+   "/api/watch",
+   898.6947536468506
+  ],
+  [
+   "/api/watch",
+   713.15598487854
+  ],
+  [
+   "/api/watch",
+   880.7780742645264
+  ],
+  [
+   "/api/watch",
+   940.0010108947754
+  ],
+  [
+   "/api/watch",
+   837.813138961792
+  ],
+  [
+   "/api/watch",
+   994.8768615722656
+  ],
+  [
+   "/api/watch",
+   1205.1148414611816
+  ],
+  [
+   "/api/watch",
+   813.2660388946533
+  ],
+  [
+   "/api/watch",
+   1076.003074645996
+  ],
+  [
+   "/api/watch",
+   617.9630756378174
+  ],
+  [
+   "/api/watch",
+   775.8400440216064
+  ],
+  [
+   "/api/watch",
+   760.6911659240723
+  ],
+  [
+   "/api/watch",
+   735.0120544433594
+  ],
+  [
+   "/api/watch",
+   904.2491912841797
+  ],
+  [
+   "/api/watch",
+   786.8509292602539
+  ],
+  [
+   "/api/watch",
+   863.562822341919
+  ],
+  [
+   "/api/watch",
+   820.3730583190918
+  ],
+  [
+   "/api/watch",
+   779.7279357910156
+  ],
+  [
+   "/api/watch",
+   566.8511390686035
+  ],
+  [
+   "/api/watch",
+   691.8430328369141
+  ],
+  [
+   "/api/watch",
+   636.603832244873
+  ],
+  [
+   "/api/watch",
+   619.251012802124
+  ],
+  [
+   "/api/watch",
+   713.7620449066162
+  ],
+  [
+   "/api/watch",
+   816.7767524719238
+  ],
+  [
+   "/api/watch",
+   870.5761432647705
+  ],
+  [
+   "/api/watch",
+   853.1992435455322
+  ],
+  [
+   "/api/watch",
+   844.0070152282715
+  ],
+  [
+   "/api/watch",
+   988.9826774597168
+  ],
+  [
+   "/api/watch",
+   619.377851486206
+  ],
+  [
+   "/api/watch",
+   790.8260822296143
+  ],
+  [
+   "/api/watch",
+   859.7269058227539
+  ],
+  [
+   "/api/watch",
+   776.5078544616699
+  ],
+  [
+   "/api/watch",
+   813.7619495391846
+  ],
+  [
+   "/api/watch",
+   813.6799335479736
+  ],
+  [
+   "/api/watch",
+   808.4039688110352
+  ],
+  [
+   "/api/watch",
+   686.0339641571045
+  ],
+  [
+   "/api/speak",
+   747.7657794952393
+  ],
+  [
+   "/api/listen",
+   1234.631061553955
+  ],
+  [
+   "/api/speak",
+   424.6847629547119
+  ],
+  [
+   "/api/listen",
+   1060.6639385223389
+  ],
+  [
+   "/api/speak",
+   485.17680168151855
+  ],
+  [
+   "/api/listen",
+   2112.2031211853027
+  ],
+  [
+   "/api/speak",
+   520.5750465393066
+  ],
+  [
+   "/api/listen",
+   2244.204044342041
+  ],
+  [
+   "/api/speak",
+   481.92381858825684
+  ],
+  [
+   "/api/listen",
+   1199.8422145843506
+  ],
+  [
+   "/api/speak",
+   863.8489246368408
+  ],
+  [
+   "/api/listen",
+   1154.2251110076904
+  ],
+  [
+   "/api/speak",
+   584.1429233551025
+  ],
+  [
+   "/api/listen",
+   1743.3018684387207
+  ],
+  [
+   "/api/speak",
+   365.25607109069824
+  ],
+  [
+   "/api/listen",
+   1715.3441905975342
+  ],
+  [
+   "/api/speak",
+   703.8836479187012
+  ],
+  [
+   "/api/listen",
+   1092.444896697998
+  ],
+  [
+   "/api/speak",
+   759.2220306396484
+  ],
+  [
+   "/api/listen",
+   1257.3649883270264
+  ],
+  [
+   "/mcp",
+   151.6399383544922
+  ],
+  [
+   "/mcp",
+   143.70083808898926
+  ]
+ ]
+}

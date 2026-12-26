@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements.txt numpy pillow opencv-python-headless
+      - name: Tests (offline, with a fake Sarvam network, no key needed)
+        run: python -m unittest -v
+      - name: Vision benchmark scoring self-test
+        run: python -m scripts.bench_vision selftest
+      - name: Browser code parses
+        run: for f in static/*.js; do node --check "$f"; done
+      - name: Sample video settings match the tea recipe
+        run: |
+          python - <<'PY'
+          import json
+          from app.recipes_data import RECIPES
+          demo = json.load(open("static/demo/tea.json"))
+          tea = next(r for r in RECIPES if r["id"] == demo["recipe"])
+          assert len(demo["steps"]) == len(tea["steps"]) == len(demo["ready_from"]), "one video part per step"
+          assert all(a < r < b for (a, b), r in zip(demo["steps"], demo["ready_from"])), "each part shows not yet, then done"
+          print("ok:", len(tea["steps"]), "steps")
+          PY

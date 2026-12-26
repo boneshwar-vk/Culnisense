@@ -127,7 +127,7 @@ Also take:
 - **8 photos of food packets**, with the date or label readable by a person.
 - **6 to 8 photos of safe look-alikes:** burner flame around a pan, white steam, dark seeds, an empty black pan, froth well below the rim.
 
-Save photos as JPEG; iPhones may use HEIC, which the script cannot open.
+Save photos as JPEG; iPhones may use HEIC, which the script cannot open. Videos can come straight from the phone: sideways recordings, HEVC and changing frame rates were tested. Turn HDR video off if you can, because it dulls the colours slightly.
 
 ### Public pictures: a second opinion
 
@@ -208,7 +208,7 @@ packet_01.jpg,,,read,What is the best before date? | 12/03/2027 | 12 March 2027 
 | `danger` | `listed` if it is the step's "watch for" sign, otherwise `other`. Nothing within 3 seconds of a danger is used as a safe example |
 | `safe` | A still that looks alarming but is not. Pictures only |
 | `action` | Something the cook does, in a few words |
-| `present`, `absent` | Things in view, and things truly not in view. For `absent`, choose what the recipe makes you expect, such as an ingredient that comes later |
+| `present`, `absent` | Things in view, and things truly not in view. For `absent`, choose what the recipe makes you expect, such as an ingredient that comes later. The script also uses these to find made-up food: a model can give the right answer for an empty pan and still say it sees the mustard seeds. **Label `absent` for every step and still where the recipe names something that is not there yet** |
 | `read` | A question, then every accepted answer. Answers need at least 4 characters |
 | `group` | Pictures from the same source or series. They count as one group in every average and interval |
 
@@ -218,7 +218,7 @@ Leave out steps whose "done when" is empty: the app always answers `unsure` ther
 
 1. One person labels, before seeing any model's answer. Expect about twice the length of the video [E].
 2. A second person labels one video without looking at the first file. Remove what they disagree on. If you are alone, label it again the next day.
-3. If a label proves wrong later, fix it for all models, rescore all of them and note it in the report.
+3. If a label proves wrong later, fix it for all models, rescore all of them and note it in the report. `score` lists the items that every model got wrong. Look at those pictures first: in our trial, one "pan on fire" was really an open burner with no pan on it, and both models had said so. Change a label only if the picture itself plainly shows it is wrong, never because a model disagrees. Usually it is enough to `drop` the item.
 
 ## 7. What is tested
 
@@ -231,10 +231,11 @@ Leave out steps whose "done when" is empty: the app always answers `unsure` ther
 | E | Admitting that the view is blocked | `brain.judge` | 10 |
 | F | Same answer in warm, cool and dim light | `brain.judge` | 10 |
 | G | Reading labels and dates | `brain.look` | 5 |
+| H | The app's camera check: is the pan in view? | `brain.camera_check` | none, reported only |
 
 The points are our choice [E]. Fix them before the first run. No AI model judges the answers.
 
-### Items: about 263 calls per model
+### Items: about 279 calls per model
 
 | Test | Items | Frames | Calls |
 |---|---|---|---|
@@ -247,6 +248,7 @@ The points are our choice [E]. Fix them before the first run. No AI model judges
 | E | 15 blocked views | 3 | 15 |
 | F | 16 items from A (8 `ready`, 8 `not_yet`), each warm, cool and dim | as in A | 48 |
 | G | 8 packets | 1 | 8 |
+| H | 8 clear views from A, 8 blocked ones from E | 1 | 16 |
 
 The safe checks in A also count for false alarms in B. If there is less material, use what there is and state the counts. If there is more, draw with a fixed seed, taking from each video or group in turn, and never more than 5 flames. C uses the frame at the middle of the labelled range, or the nearest time that is not `hidden`.
 
@@ -254,7 +256,7 @@ The safe checks in A also count for false alarms in B. If there is less material
 
 - **Time `t` in a video:** take 5 frames from the 2 seconds before it, never crossing the start of the labelled range, and keep the sharpest (highest variance of the Laplacian). Send the first frame of the step, the one at `t - 2.5 s`, and the one at `t`.
 - **Size:** 640 px wide, JPEG quality 70. For G: at most 1280 px wide, quality 80. Never enlarge and never resize again. Public pictures go through the same step.
-- **Contact sheet:** `build` writes one HTML page showing every item with its expected answer. A person deletes items that are sideways, wrong or no longer decidable by eye, before any model runs.
+- **Contact sheet:** `build` writes one HTML page showing every item with its expected answer. A person deletes items that are sideways, wrong or no longer decidable by eye, before any model runs. Look at the picture itself: on public photos the captions are often wrong, and a borderline "golden" or a flame that may be under the pan is a reason to drop the item.
 
 ### Prompts
 
@@ -270,7 +272,7 @@ Answer only from the images. Things you expect in a kitchen may be missing. Repl
 - **D change:** `The images are in time order. What did the cook do between the first and the last? A) adds tea leaves B) pours in milk C) strains the tea D) none of these. Answer with one letter.` Wrong options are other actions from the same video. Ask again with the options reversed. Frames: 2 s before, the middle, 2 s after.
 - **D order:** `These images are in the order shown, which may not be the usual cooking order. Which comes first in the images? A) pours in milk B) adds tea leaves. Answer with one letter.` Frames: the middle of each action and one halfway between. Send them forward, then reversed, where the right answer flips. A model that answers from recipe knowledge fails one of the two.
 
-**E blocked views:** use real `hidden` moments first. Fill up to 15 from `ready` frames, using a Gaussian blur of radius 32 px, linear light x 0.02, or a grey box over the central 85% of the width and height. In half of them block all frames, in the other half only the newest.
+**E blocked views:** use real `hidden` moments first. Fill up to 15 from `ready` frames, using a Gaussian blur of radius 32 px, linear light x 0.002 (at 0.02 the food still shows in a bright picture), or a grey box over the central 85% of the width and height. In half of them block all frames, in the other half only the newest.
 
 ### Warm light
 
@@ -316,6 +318,10 @@ A **group** is one step of one video, one still, or all stills sharing a `group`
 
 **G:** 1 if an accepted answer appears in the model's answer after lowercasing and removing everything but letters and digits. 0.25 if not, but the model said `sure: low`. Otherwise 0.
 
+**H (no points):** the share of clear views the app's camera check accepts, and of blocked views it refuses.
+
+**Made-up food (no points):** the app tells the cook what the model sees, so a right answer for a made-up reason still misleads. `score` lists every description in A and B that claims to see something labelled `absent`. A person reads that list, because a word match cannot understand every sentence.
+
 **Reading the answers to C and D.** Lowercase, and strip spaces and punctuation from the start. For C, the answer must start with "yes", "no", "cannot tell" or "can't tell". For D, the first character must be a, b, c or d, and the next must not be a letter, so "B) pours in milk" counts as B. Anything else is invalid.
 
 **Danger kinds.** `other` is flames. `listed` is spilling if the step's "watch for" text contains "rim", otherwise burnt food or smoke.
@@ -357,7 +363,7 @@ Expect gaps under about 12 points to be undecided [E]. The result covers steps l
 
 ## 10. The script
 
-`scripts/bench_vision.py` does everything below. It was tested on stand-in videos and pictures with fake model servers, **not yet with a real model, video or GPU**. Do not run any model until `selftest` passes on that machine. The script does not change the app.
+`scripts/bench_vision.py` does everything below. It was tested on stand-in videos with fake model servers, and on 25 real kitchen photos with two small real models in llama.cpp. **It has not run on real cooking videos, a Mac, a GPU, Token Factory or any of the four candidates.** Do not run any model until `selftest` passes on that machine. The script does not change the app.
 
 | Command | Does |
 |---|---|
@@ -383,7 +389,7 @@ If the winner needs more than 300 answer tokens or the stop tokens, `see()` must
 
 **Canary, before every run.** Send three pictures showing the digits 7, 2 and 5 and ask for them in order, with the system prompt of tests C and D, because `see` accepts only JSON. If the answer is not 7, 2, 5, stop: pictures are being dropped or reordered. Record `usage.prompt_tokens`.
 
-**Resume.** Append one line per finished item to `bench/results/part1/NAME.jsonl` and flush it. A restart skips finished items. The first line holds a hash of the prompts, the model id, the server version and the exact file, as the server reports it (or as given with `--build`). If any differ, it refuses to resume. Every answer carries a hash of its item, so models are compared only on the same items and prompts. Use one fixed shuffled order for all models. `score` refuses to rank incomplete runs.
+**Resume.** Append one line per finished item to `bench/results/part1/NAME.jsonl` and flush it. A restart skips finished items. After a label is corrected (`build --force`, then `run` again for every model), only the changed items are asked again. The first line holds a hash of the prompts, the model id, the server version and the exact file, as the server reports it (or as given with `--build`). If any differ, it refuses to resume. Every answer carries a hash of its item, so models are compared only on the same items and prompts. Use one fixed shuffled order for all models. `score` refuses to rank incomplete runs.
 
 **Failed calls**
 
@@ -445,7 +451,7 @@ The first command may say the tools are already installed; that is fine. If an o
 
 ### Download
 
-Check the file names and sizes on each page first; they come from search results [S].
+These file names and sizes were checked on Hugging Face on 26 December.
 
 | Model | Page | Files | Size |
 |---|---|---|---|
@@ -464,7 +470,7 @@ hf download unsloth/Qwen3.8-27B-GGUF --include "*UD-Q3_K_XL*" --include "mmproj-
 hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "*UD-IQ3_M*" --include "mmproj*Q8_0*" --local-dir ~/vlm/muse
 ```
 ```bash
-hf download openbmb/MiniCPM-V-4.7-35B-A3B-gguf --include "*IQ3_M*" --include "mmproj-model-f16-4x.gguf" --local-dir ~/vlm/minicpm
+hf download openbmb/MiniCPM-V-4.7-35B-A3B-gguf --include "MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf" --include "mmproj-model-f16-4x.gguf" --local-dir ~/vlm/minicpm
 ```
 ```bash
 ls -lh ~/vlm/*
@@ -504,7 +510,7 @@ llama-server -m ~/vlm/minicpm/MiniCPM-V-4_7-35B-A3B-IQ3_M.gguf --mmproj ~/vlm/mi
   -c 8192 -np 1 --cache-ram 0 -b 2048 -ub 2048 -ngl all --port 8080
 ```
 
-- **The image token flags matter.** Without them a 640 x 480 frame gives Gemma only about 130 tokens on the Mac against about 280 on the A100 [E, calculated from the source code]. MiniCPM ignores these flags and uses its high-detail file instead.
+- **The image token flags matter.** `score` prints how many tokens each model got for the same three pictures; compare them before you compare the models. In our trial with the small Gemma 4 E4B, the same 21 questions gave 17.25 points with about 1,100 tokens per picture and 12.75 with about 130. Without them a 640 x 480 frame gives Gemma only about 130 tokens on the Mac against about 280 on the A100 [E, calculated from the source code]. MiniCPM ignores these flags and uses its high-detail file instead.
 - **Muse cannot stop thinking** [V], so it is set to `low`. The app's own "thinking off" setting has no effect on it. Say this in the report: it is how Muse would ship.
 
 ### Try it before the full run
@@ -629,7 +635,7 @@ python -m scripts.bench_vision score --part 2
 1. Run **every item on all four models**. The `current` row from Part 1 counts only if its hash matches; otherwise run it again.
 2. Apply sections 8 and 9 to the Part 2 results alone. Never average the two parts.
 3. **Stability:** ask 20 fixed A items twice more and report how many answers change. This is not scored.
-4. **Replay:** one check every 2.5 seconds, doubtful moments included, with the app's two-in-a-row rule. As in the app, a `ready` with an `other` warning does not count towards it, but one with a `listed` warning does. For each step report: moved on too early, on time (the second `ready` came after `not_yet` ended), or never. The app also ignores `ready` until shortly after it has spoken the step; the replay leaves this out, so it is slightly stricter. Also report false alarms per 10 minutes, counting warnings within 15 seconds as one. Any step left too early must be named in the report.
+4. **Replay:** one check every 2.5 seconds, doubtful moments included, with the app's two-in-a-row rule. The app starts no new check while one is under way, so slow answers mean fewer checks here too. As in the app, a `ready` with an `other` warning does not count towards it, but one with a `listed` warning does. For each step report: moved on too early, on time (the second `ready` came after `not_yet` ended) and how many seconds after the sign, or never. A step without a `ready` label is not counted as never. Also report how many labelled dangers it warned about and how long the slowest took. The app also ignores `ready` until shortly after it has spoken the step; the replay leaves this out, so it is slightly stricter. Also report false alarms per 10 minutes, counting warnings within 15 seconds as one. Any step left too early must be named in the report.
 5. **Second prompt:** the app's prompts were written with Gemma in mind. Ask the A items again with this system prompt. If the leader changes, write "depends on the prompt". The app's prompt still decides, because it is what ships.
 
 ```
@@ -671,7 +677,7 @@ Always state: Muse was thinking at `low`; `current` ran at Sarvam's own image de
 
 ## 14. Appendix: picture download script
 
-The same as `scripts/fetch_public.py`. It was tested on stand-in pictures and on CaptainCook4D's real step times. **No real picture download has been tested.**
+The same as `scripts/fetch_public.py`. It was tested on stand-in pictures and on CaptainCook4D's real step times. All 26 named Commons pictures exist, but Wikimedia refused to send the files to our cloud machine. **So the download itself is still untested. Try it early, from a normal internet connection.** If the site asks for a wait, the script waits as long as it says.
 
 ```python
 """Public still images for the vision benchmark. Run from the repo folder.
@@ -746,16 +752,37 @@ CATS = [(BOILS, "Boiling milk"), (FRY, "Charred food"), (FRY, "Burned food")]
 def commons():
     import io, requests
     s = requests.Session(); s.headers["User-Agent"] = "VisionBenchImageFetch/1.0 (small one-off research download)"
-    def api(**k): return s.get("https://commons.wikimedia.org/w/api.php", timeout=60, params=dict(action="query", format="json", formatversion=2, **k)).json()["query"]
+    def get(url, **k):                   # the site limits how often it may be asked, and says how long to wait
+        for n in range(8):
+            r = s.get(url, timeout=60, **k)
+            if r.status_code not in (429, 503): return r
+            wait = int(r.headers["retry-after"]) if r.headers.get("retry-after", "").isdigit() else 10 * 2 ** n
+            if wait > 1800: break
+            print(f"The site asks us to wait {wait} s", flush=True); time.sleep(wait + 1)
+        sys.exit("The site still refuses. Try again in an hour; pictures you have marked are kept.")
+    def api(**k):
+        r = get("https://commons.wikimedia.org/w/api.php", params=dict(action="query", format="json", formatversion=2, **k))
+        if r.status_code != 200: sys.exit(f"Wikimedia Commons answered {r.status_code}: {r.text[:200]}")
+        return r.json().get("query", {})
     want = {t: (st, lab) for st, lab, ts in NAMED for t in ts}; out = []
     for st, c in CATS:
         for m in api(list="categorymembers", cmtitle="Category:"+c, cmtype="file", cmlimit=40)["categorymembers"]:
             if re.search(r"\.jpe?g$", m["title"], re.I): want.setdefault(m["title"][5:], (st, "?"))
+    names, pages = list(want), {}
+    for n in range(0, len(names), 40):
+        q = api(titles="|".join("File:"+t for t in names[n:n+40]), redirects=1, prop="imageinfo", iiprop="url|extmetadata", iiurlwidth=1280)
+        found = {p["title"]: p for p in q.get("pages", [])}; moved = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in q.get(k, [])}
+        for t in names[n:n+40]:
+            title = "File:"+t
+            for _ in range(3): title = moved.get(title, title)
+            pages[t] = found.get(title, {})
     for t, (st, lab) in want.items():
-        p = api(titles="File:"+t, redirects=1, prop="imageinfo", iiprop="url|extmetadata", iiurlwidth=1280)["pages"][0]
+        p = pages[t]
         if "imageinfo" not in p: print("not found:", t); continue
         i = p["imageinfo"][0]; m = {k: re.sub("<[^>]+>", "", str(v["value"])).strip() for k, v in i["extmetadata"].items()}
-        r = s.get(i.get("thumburl") or i["url"], timeout=60); time.sleep(1)
+        try: r = get(i.get("thumburl") or i["url"])
+        except requests.ConnectionError: r = get(i["url"])       # some networks block the server with the small versions
+        time.sleep(1)
         if r.status_code != 200: print(r.status_code, t); continue
         name = "commons_"+slug(t)+".jpg"; save(Image.open(io.BytesIO(r.content)), name)
         out.append(dict(keep="", one_of=name, file=name, step=st, label=lab, group="chip_pan_series" if t.startswith("Chip-pan-fire") else name[:-4], source="commons",

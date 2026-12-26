@@ -1,0 +1,34 @@
+{
+ "recipe": "tea",
+ "video": "/static/demo/tea.mp4",
+ "hold": 4,
+ "check": [
+  0,
+  3.7
+ ],
+ "steps": [
+  [
+   0,
+   25.7
+  ],
+  [
+   26,
+   47.7
+  ],
+  [
+   48,
+   71.7
+  ],
+  [
+   72,
+   91.7
+  ]
+ ],
+ "ready_from": [
+  16,
+  38,
+  60,
+  76
+ ],
+ "note": "Rendered in Blender. Each part shows the step not yet done, then done; ready_from is when 'done' is fully shown."
+}

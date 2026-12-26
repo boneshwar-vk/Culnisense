@@ -60,11 +60,13 @@ function remember(who, text) { S.talk = [...S.talk, `${who}: ${text.replace(/\s+
 const sayKey = (key, opts) => say(S.t[key], opts);
 
 function show(name) {
+  shut();
   S.screen = name;
   ['home', 'add', 'confirm', 'camera', 'cooking'].forEach(id => $(id).hidden = id !== name);
   $('cam').hidden = !(name === 'camera' || name === 'cooking');
   if (name === 'home' || name === 'add') { S.run++; S.recipe = null; stopCamera(); Voice.stop(); }
   setMic(); document.querySelector('main').scrollTop = 0;
+  $('demotag').hidden = !(S.demo && (name === 'camera' || name === 'cooking'));
 }
 
 // The language is never picked by hand: it follows the tag that speech-to-text gives each thing the user says.
@@ -110,14 +112,37 @@ async function loadList() {
     const items = await api('/api/recipes?lang=' + lang);
     if (lang !== S.lang) return;
     S.items = items; showJourney();
-    const star = r => r.id === 'paneer-butter-masala';                 // the dish with a picture comes first
-    $('list').replaceChildren(...[...items].sort((a, b) => star(b) - star(a)).map(r => {
-      const b = el('button', 'dish soft' + (star(r) ? ' big' : ''), '');
-      b.append(el('span', '', r.name));
-      if (star(r)) b.append(Object.assign(new Image(), { src: '/static/pan.svg', alt: '' }));
-      b.onclick = () => openRecipe(r.id); return b;
-    }));
+    renderList();
   } catch (e) { notice(e.message); }
+}
+
+// Thirty dishes in one list are hard to scan, so they are sorted into tabs. A dish named in no tab shows up under "more".
+const TABS = {
+  popular: ['paneer-butter-masala', 'masala-chai', 'tomato-rice', 'plain-dosa', 'dal-tadka', 'upma', 'chana-masala'],
+  breakfast: ['upma', 'poha', 'txt-lemon-poha', 'plain-dosa', 'besan-chilla', 'omelette', 'egg-bhurji', 'sweet-pongal', 'vegetable-maggi'],
+  rice: ['tomato-rice', 'lemon-rice', 'jeera-rice', 'curd-rice', 'vegetable-pulao', 'khichdi'],
+  curries: ['paneer-butter-masala', 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam'],
+  sweets: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'sweet-pongal']
+};
+let tab = 'popular';
+function renderList() {
+  const known = new Set(Object.values(TABS).flat()), of = Object.fromEntries((S.items || []).map(r => [r.id, r]));
+  const groups = Object.entries(TABS).map(([k, ids]) => [k, ids.map(id => of[id]).filter(Boolean)]);
+  groups.push(['more', (S.items || []).filter(r => !known.has(r.id))]);
+  const full = groups.filter(([, dishes]) => dishes.length);
+  if (!full.some(([k]) => k === tab)) tab = 'popular';
+  $('tabs').replaceChildren(...full.map(([k]) => {
+    const b = el('button', 'tab', S.t[k]); b.setAttribute('aria-pressed', k === tab);
+    b.onclick = () => { tab = k; renderList(); const on = $('tabs').querySelector('[aria-pressed=true]'); on.focus(); on.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+    return b;
+  }));
+  $('list').replaceChildren(...(full.find(([k]) => k === tab) || [0, []])[1].map((r, n) => {
+    const big = tab === 'popular' && n === 0 && r.id === 'paneer-butter-masala';      // the dish with a picture
+    const b = el('button', 'dish soft' + (big ? ' big' : ''), '');
+    b.append(el('span', '', r.name));
+    if (big) b.append(Object.assign(new Image(), { src: '/static/pan.svg', alt: '' }));
+    b.onclick = () => openRecipe(r.id); return b;
+  }));
 }
 
 const fetchRecipe = (id, lang) => api(`/api/recipes/${encodeURIComponent(id)}?lang=${lang}`);
@@ -149,7 +174,7 @@ async function startCamera() {
 }
 function stopCamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
-  S.stream = null; S.fileVideo = false; $('video').srcObject = null; $('video').removeAttribute('src');
+  S.stream = null; S.fileVideo = false; S.demo = null; S.demoPart = null; $('video').srcObject = null; $('video').removeAttribute('src');
 }
 const canSee = () => $('video').videoWidth && !(S.stream && !S.stream.active);
 function draw(w) {
@@ -258,7 +283,32 @@ async function prepare(i, eyes = '') {
   else if (made) S.lines[key] = made;
   api('/api/speak', { json: { lang, text: made || plain } }).catch(() => {});       // the server keeps the audio ready too
 }
+// ---- sample video: the whole recipe without a stove. The real vision model judges every frame. ----
+// The clip has one part per step (static/demo/tea.json): "not yet" first, then "done". While the app is on a step,
+// only that part plays, and its last seconds repeat until the app moves on, so the clip never runs ahead of the cook.
+async function startDemo() {
+  try {
+    const demo = await (await fetch('/static/demo/tea.json')).json();
+    stopCamera(); S.fileVideo = true; S.demo = demo;
+    const v = $('video'); v.loop = false; v.src = demo.video;
+    demoPart(demo.check);
+    await openRecipe(demo.recipe);
+    if (S.recipe && S.recipe.id === demo.recipe) goCamera();   // straight to the pan: one tap fewer
+  } catch (e) { notice(e.message); }
+}
+function demoPart([a, b]) {
+  const v = $('video'); S.demoPart = [a, b];
+  v.currentTime = a; v.play().catch(() => {});
+}
+$('video').addEventListener('timeupdate', () => {
+  if (!S.demo || !S.demoPart) return;
+  const v = $('video'), [a, b] = S.demoPart;
+  if (v.currentTime >= b - 0.1 || v.ended) { v.currentTime = Math.max(a, b - S.demo.hold); v.play().catch(() => {}); }
+});
+
 function startStep(i, words = '') {
+  shut();
+  if (S.demo) demoPart(S.demo.steps[Math.min(i, S.demo.steps.length - 1)]);
   S.run++; S.step = i; S.frames = []; S.first = null; S.eyes = null; S.ready = null; S.hits = 0; S.misses = 0; S.paused = false;
   S.stepStart = Date.now(); S.timedUp = false; S.warned = 0; S.alerted = 0; S.finished = false;
   $('unsure').hidden = true; $('chat').hidden = true; $('warn').hidden = true;
@@ -296,6 +346,7 @@ async function watch() {                             // one check at a time, so 
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
     $('warn').hidden = !out.warning; if (out.warning) $('warntext').textContent = out.say;
+    if (out.warning) shut();                         // nothing may cover a warning
     if (out.warning) $('warn').scrollIntoView({ block: 'nearest' });       // an answer further down may have scrolled it away
     let warned = null;
     if (out.warning && Date.now() - S.alerted > 15000) {
@@ -420,8 +471,19 @@ async function pollTrace() {
   } catch (_) {}
   setTimeout(pollTrace, 1000);
 }
-$('hood').onclick = () => document.body.classList.toggle('show-trace');
+$('hood').onclick = () => { shut(); document.body.classList.add('show-trace'); };
 $('closehood').onclick = () => document.body.classList.remove('show-trace');
+
+// ---- menu and settings: sheets over the screen. The app keeps watching the pan behind them. ----
+const SHEETS = ['menu', 'settings'];
+function shut() { SHEETS.forEach(id => $(id).open && $(id).close()); }
+function openSheet(id) { shut(); $(id).showModal(); $(id).scrollTop = 0; }
+$('menubtn').onclick = () => openSheet('menu');
+$('m-look').onclick = () => openSheet('settings');
+$('m-home').onclick = () => { shut(); show('home'); };
+$('m-add').onclick = () => { shut(); show('add'); };
+$('m-demo').onclick = () => { shut(); startDemo(); };
+SHEETS.forEach(id => $(id).onclick = e => { if (e.target === $(id) || e.target.closest('[data-shut]')) shut(); });   // a tap outside closes it
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
@@ -439,6 +501,7 @@ $('stop').onclick = () => {                          // the same as saying "stop
   setMic();
 };
 $('tocamera').onclick = goCamera;
+$('demo').onclick = startDemo;
 $('start').onclick = () => startStep(0);
 $('next').onclick = () => nextStep();
 $('yes').onclick = () => nextStep();
@@ -446,8 +509,8 @@ $('no').onclick = () => { S.misses = 0; $('unsure').hidden = true; };
 $('repeat').onclick = () => say(line(S.step), { interrupt: true });
 $('wrong').onclick = async () => {
   await api('/api/feedback', { json: { lang: S.lang, kind: 'voice', text: `said: ${S.last} | heard: ${S.heard}`.slice(0, 500) } }).catch(e => notice(e.message));
-  $('wrong').textContent = '✓';
-  setTimeout(() => $('wrong').textContent = S.t.wrong, 1500);
+  $('wrongtext').textContent = '✓';
+  setTimeout(() => $('wrongtext').textContent = S.t.wrong, 1500);
 };
 $('sample').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
@@ -491,6 +554,7 @@ $('begin').onclick = async () => {
 
 (async () => {
   const cfg = await api('/api/config');
+  fetch('/static/demo/tea.json', { method: 'HEAD' }).then(r => { $('demo').hidden = $('m-demo').hidden = !r.ok; }).catch(() => {});
   Object.entries(cfg.languages).forEach(([code, name]) => $('dublang').add(new Option(name, code)));
   await setLanguage(S.lang);
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');

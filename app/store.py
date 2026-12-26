@@ -72,6 +72,13 @@ def get(recipe_id: str):
     return json.loads(row[0]) if row else None
 
 
+def get_builtin(recipe_id: str):
+    """A built-in recipe, or None. Custom recipes are private to whoever holds their id, so open tools use this."""
+    with db() as con:
+        row = con.execute("SELECT body FROM recipes WHERE id=? AND builtin=1", (recipe_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
 def search(query: str = "", limit: int = 20) -> list[dict]:
     words = re.findall(r"\w+", (query or "").lower())
     with db() as con:
