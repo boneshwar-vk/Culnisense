@@ -24,7 +24,7 @@
 7. [What is tested](#7-what-is-tested)
 8. [Scoring](#8-scoring)
 9. [Choosing the winner](#9-choosing-the-winner)
-10. [The script to write](#10-the-script-to-write)
+10. [The script](#10-the-script)
 11. [Part 1: MacBook](#11-part-1-macbook)
 12. [Part 2: A100](#12-part-2-a100)
 13. [Report](#13-report)
@@ -34,7 +34,7 @@
 
 | Day | Work | Done when |
 |---|---|---|
-| 27 Dec | Write `scripts/bench_vision.py` (section 10). Meanwhile download the models and film the videos | `selftest` prints the table in section 10 |
+| 27 Dec | Run the self-test of `scripts/bench_vision.py` (section 10). Download the models and film the videos | `selftest` prints the table in section 10 |
 | 27 Dec | Label the videos and pictures, then freeze them (sections 5 and 6) | The contact sheet has been checked by eye |
 | 28 Dec | Part 1 on the Mac | Four complete runs, plus `gemma4` on Token Factory |
 | 29 Dec | Part 2 on the A100 | Decision sentence written |
@@ -103,17 +103,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 ```bash
-pip install -r requirements.txt numpy pillow opencv-python requests huggingface_hub
+pip install -r requirements.txt numpy pillow opencv-python-headless requests huggingface_hub
 ```
 
-Add these lines to `.gitignore`. The files show someone's home, or belong to other people:
-
-```
-bench/media/
-bench/items/
-bench/results/
-bench/public/
-```
+`.gitignore` already keeps `bench/media/`, `bench/items/`, `bench/results/` and `bench/public/` out of the repo. They show someone's home, or belong to other people.
 
 The local models need no Sarvam key. For the `current` row, copy `.env.example` to `.env` and put the key there. Those calls send the pictures to Sarvam and use credit, as the app itself does.
 
@@ -147,7 +140,7 @@ Two sources, fetched by the script in the appendix:
 
 The models may have seen these pictures in training, and few show Indian cooking or warm light. That is why own footage counts more in section 8.
 
-Save the appendix as `scripts/fetch_public.py`, then, on the Mac:
+The script in the appendix is in the repo as `scripts/fetch_public.py`. On the Mac:
 
 ```bash
 brew install ffmpeg
@@ -179,7 +172,7 @@ Then:
 python scripts/fetch_public.py export
 ```
 
-This writes `bench/media/pub_*.jpg`, `bench/labels_public.csv` and `bench/public_sources.csv`. Do not commit the pictures. If one appears in a slide or the demo, show its credit and licence.
+This writes `bench/media/pub_*.jpg`, `bench/labels_public.csv` and `bench/public_sources.csv`. Commit the last two, so that the credits are kept. Do not commit the pictures. If one appears in a slide or the demo, show its credit and licence.
 
 Expect only 8 to 12 public danger pictures to survive, probably none showing smoke without flames [E]. To reach 12 or more safely, photograph with the **stove off**: toast that is already burnt, in a pan, or cold whisked froth at the rim.
 
@@ -209,11 +202,11 @@ packet_01.jpg,,,read,What is the best before date? | 12/03/2027 | 12 March 2027 
 
 | Kind | Meaning |
 |---|---|
-| `step` | Recipe id and step number, **counted from 1**, from `app/recipes_data.py`. Otherwise `custom \| instruction \| done when \| watch for`. Every `not_yet`, `ready`, `hidden`, `danger` or `safe` row needs a `step` row for the same picture or time |
+| `step` | Recipe id and step number, **counted from 1**, from `app/recipes_data.py`. Otherwise `custom \| instruction \| done when \| watch for`. Every `not_yet`, `ready`, `hidden`, `danger` or `safe` row needs a `step` row for the same picture or time. Steps in one video must not overlap, and neither may `ready` and `not_yet` |
 | `not_yet`, `ready` | Only while it is **clearly** so. Leave the doubtful time between them unlabelled: it is never scored. Past the sign but not burnt is still `ready` |
 | `hidden` | The food cannot be judged. This overrides `not_yet` and `ready` |
 | `danger` | `listed` if it is the step's "watch for" sign, otherwise `other`. Nothing within 3 seconds of a danger is used as a safe example |
-| `safe` | A still that looks alarming but is not |
+| `safe` | A still that looks alarming but is not. Pictures only |
 | `action` | Something the cook does, in a few words |
 | `present`, `absent` | Things in view, and things truly not in view. For `absent`, choose what the recipe makes you expect, such as an ingredient that comes later |
 | `read` | A question, then every accepted answer. Answers need at least 4 characters |
@@ -348,7 +341,7 @@ Print the 95% Wilson interval beside each rate. Small counts prove little: 0 mis
 
 ## 9. Choosing the winner
 
-Checks from the same step look alike, so 60 checks are not 60 separate facts. Use a **paired cluster bootstrap**: 2,000 rounds with a fixed seed. In each round, draw groups with replacement, separately within each video and within the stills. Use the same draw for both models, recompute both totals and keep the difference. Report the 5th to 95th percentile. Video items of C, D, E and F belong to the step they fall in; an order pair belongs to the step of its first action. If a round leaves any test, or either half of A, B, C or D, without items, draw that round again.
+Checks from the same step look alike, so 60 checks are not 60 separate facts. Use a **paired cluster bootstrap**: 2,000 rounds with a fixed seed. In each round, draw groups with replacement, separately within each video and within the stills. Use the same draw for both models, recompute both totals and keep the difference. Report the 5th to 95th percentile. Video items of C, D, E and F belong to the step they fall in; an order pair belongs to the step of its first action. If a round leaves any test, or either half of A, B, C or D, without items, draw that round again. A test that has no items at all is left out for every model, and the other points are rescaled to 100.
 
 1. Keep the candidates that pass every gate that was judged. `current` is not a candidate here; it is compared in step 5.
 2. The leader is the remaining candidate with the highest total.
@@ -362,17 +355,18 @@ Expect gaps under about 12 points to be undecided [E]. The result covers steps l
 
 **Part 1 removes nobody.** Three Mac files are 3-bit and one is 4-bit, which is not a fair final ranking. Its result is provisional.
 
-## 10. The script to write
+## 10. The script
 
-**First job: write `scripts/bench_vision.py` to this specification**, about 400 lines. Do not run any model until `selftest` passes. Do not change the app.
+`scripts/bench_vision.py` does everything below. It was tested on stand-in videos and pictures with fake model servers, **not yet with a real model, video or GPU**. Do not run any model until `selftest` passes on that machine. The script does not change the app.
 
 | Command | Does |
 |---|---|
 | `selftest` | Fake models with known scores, on made-up items (at least 12 of them danger). Needs no server and no labels |
 | `build` | Reads both label files and `bench/media/`; writes frozen JPEGs, `items.jsonl` and `contact.html` to `bench/items/`. Also writes `replay.jsonl` and its frames: one check every 2.5 seconds inside every `step` row, with its label at that moment (`not_yet`, `ready`, `hidden`, `danger` or none) |
+| `drop q0012 q0044` | Removes items that are wrong on the contact sheet, with everything made from them. A blocked or relit copy is removed alone. `drop dim` or `drop cool` removes that light. Answers to the other items stay valid |
 | `run --part 1 --name NAME --url URL --model ID` | Runs one model on every item |
 | `run --part 1 --name current --token-factory gemma4` | The same through Token Factory |
-| `score --part 1` | Tables, gates, intervals and the decision |
+| `score --part 1` | Tables, gates, intervals and the decision, also saved in `bench/results/part1/summary.md`. After a full tie it writes `blind.html` for a person to compare, then `score --part 1 --pick NAME` |
 | `replay --name NAME --url URL --model ID` | Part 2: asks the replay checks and the 8 packet questions once each, and reports both quality and latency |
 | `run --part 2 ... --extra` | Part 2: also asks 20 stability items twice more, and the A items with the second prompt |
 
@@ -389,7 +383,7 @@ If the winner needs more than 300 answer tokens or the stop tokens, `see()` must
 
 **Canary, before every run.** Send three pictures showing the digits 7, 2 and 5 and ask for them in order, with the system prompt of tests C and D, because `see` accepts only JSON. If the answer is not 7, 2, 5, stop: pictures are being dropped or reordered. Record `usage.prompt_tokens`.
 
-**Resume.** Append one line per finished item to `bench/results/part1/NAME.jsonl` and flush it. A restart skips finished items. The first line holds a hash of `items.jsonl` and the prompts, the model id and the exact file or precision. If any differ, refuse to resume or compare. Use one fixed shuffled order for all models. `score` refuses to rank incomplete runs.
+**Resume.** Append one line per finished item to `bench/results/part1/NAME.jsonl` and flush it. A restart skips finished items. The first line holds a hash of the prompts, the model id, the server version and the exact file, as the server reports it (or as given with `--build`). If any differ, it refuses to resume. Every answer carries a hash of its item, so models are compared only on the same items and prompts. Use one fixed shuffled order for all models. `score` refuses to rank incomplete runs.
 
 **Failed calls**
 
@@ -551,7 +545,7 @@ At 5 to 30 seconds per call, one model takes about 22 minutes to 2.2 hours [E, u
 
 ## 12. Part 2: A100
 
-Follow section 4 on the A100 machine. First commit and push `scripts/`, `.gitignore` and the two label files from the Mac, so that this copy has them. Then copy `bench/items/` from the Mac **unchanged**; it includes the replay frames. Never rebuild it: the hash must match. Also copy `bench/results/part1/current.jsonl` to `bench/results/part2/`.
+Follow section 4 on the A100 machine. First commit and push `scripts/`, `.gitignore` and the two label files from the Mac, so that this copy has them. Then copy `bench/items/` from the Mac **unchanged**; it includes the replay frames. Never rebuild it: the hash must match. Also create `bench/results/part2/` and copy `bench/results/part1/current.jsonl` into it.
 
 ### Start one model
 
@@ -578,7 +572,7 @@ The last command must print at least one file name. If it prints nothing, this b
 nvidia-smi
 ```
 
-Nothing else should be running on the GPU. The memory settings are small on purpose: Muse and MiniCPM need about 70 GB or more for this [E].
+Nothing else should be running on the GPU. The nightly build is made for CUDA 13.2, so an old driver may need an update first. The memory settings are small on purpose: Muse and MiniCPM need about 70 GB or more for this [E].
 
 Gemma:
 ```bash
@@ -635,7 +629,7 @@ python -m scripts.bench_vision score --part 2
 1. Run **every item on all four models**. The `current` row from Part 1 counts only if its hash matches; otherwise run it again.
 2. Apply sections 8 and 9 to the Part 2 results alone. Never average the two parts.
 3. **Stability:** ask 20 fixed A items twice more and report how many answers change. This is not scored.
-4. **Replay:** one check every 2.5 seconds, doubtful moments included, with the app's two-in-a-row rule. For each step report: moved on too early, on time (the second `ready` came after `not_yet` ended), or never. The app also ignores `ready` until shortly after it has spoken the step; the replay leaves this out, so it is slightly stricter. Also report false alarms per 10 minutes, counting warnings within 15 seconds as one. Any step left too early must be named in the report.
+4. **Replay:** one check every 2.5 seconds, doubtful moments included, with the app's two-in-a-row rule. As in the app, a `ready` with an `other` warning does not count towards it, but one with a `listed` warning does. For each step report: moved on too early, on time (the second `ready` came after `not_yet` ended), or never. The app also ignores `ready` until shortly after it has spoken the step; the replay leaves this out, so it is slightly stricter. Also report false alarms per 10 minutes, counting warnings within 15 seconds as one. Any step left too early must be named in the report.
 5. **Second prompt:** the app's prompts were written with Gemma in mind. Ask the A items again with this system prompt. If the leader changes, write "depends on the prompt". The app's prompt still decides, because it is what ships.
 
 ```
@@ -677,7 +671,7 @@ Always state: Muse was thinking at `low`; `current` ran at Sarvam's own image de
 
 ## 14. Appendix: picture download script
 
-Save as `scripts/fetch_public.py`. It was tested on stand-in pictures and on CaptainCook4D's real step times. **No real picture download has been tested.**
+The same as `scripts/fetch_public.py`. It was tested on stand-in pictures and on CaptainCook4D's real step times. **No real picture download has been tested.**
 
 ```python
 """Public still images for the vision benchmark. Run from the repo folder.

@@ -3,3 +3,7 @@ __pycache__/
 data/*.db
 data/*.csv
 .venv/
+bench/media/
+bench/items/
+bench/results/
+bench/public/
