@@ -270,12 +270,38 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.get("/api/recipes/" + out["id"]).json()["name"], "Test dish")
         self.assertNotIn(out["id"], [r["id"] for r in c.get("/api/recipes").json()])
 
-    def test_tools_need_token_and_mcp_works(self):
-        msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-               "params": {"name": "shopping_list", "arguments": {"ids": ["masala-chai"]}}}
-        self.assertEqual(c.post("/mcp", json=msg).status_code, 401)
-        ok = c.post("/mcp", json=msg, headers={"Authorization": "Bearer test-token"}).json()
-        self.assertIn("ginger", ok["result"]["content"][0]["text"])
+    def test_helpline_needs_token(self):
+        q = {"question": "how long to boil tea?", "language": "en-IN"}
+        self.assertEqual(c.post("/api/tools/recipe-helpline", json=q).status_code, 401)
+
+    def test_cowork_connector_is_open_and_free(self):
+        rpc = lambda method, params=None, i=1: c.post("/mcp", json={"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}})
+        init = rpc("initialize", {"protocolVersion": "2025-06-18"}).json()["result"]
+        self.assertEqual(init["serverInfo"]["name"], "culnisense")
+        tools = rpc("tools/list").json()["result"]["tools"]
+        self.assertEqual({t["name"] for t in tools}, {"search_recipes", "get_recipe", "shopping_list"})
+        self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in tools))
+        SEEN.clear()
+        found = json.loads(rpc("tools/call", {"name": "search_recipes", "arguments": {"query": "tea"}}).json()["result"]["content"][0]["text"])
+        self.assertIn("tea", [r["id"] for r in found])
+        tea = json.loads(rpc("tools/call", {"name": "get_recipe", "arguments": {"id": "tea"}}).json()["result"]["content"][0]["text"])
+        self.assertEqual(tea["steps"][0]["look_for"], "water at a rolling boil")
+        shop = rpc("tools/call", {"name": "shopping_list", "arguments": {"ids": ["masala-chai", "tea"]}}).json()
+        self.assertIn("ginger", shop["result"]["content"][0]["text"])
+        self.assertEqual(SEEN, [], "the connector must not call any model")
+        self.assertEqual(c.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code, 202)
+        self.assertEqual(c.get("/mcp").status_code, 405)
+        both = c.post("/mcp", json=[{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "id": 2, "method": "ping"}]).json()
+        self.assertEqual([r["id"] for r in both], [1, 2])
+
+    def test_cowork_connector_cannot_see_custom_recipes(self):
+        store.save_recipe({"id": "txt-secret", "name": "Grandma's secret", "region": "", "diet": "", "ingredients": ["saffron"],
+                    "steps": [], "source": "family recipe"}, builtin=False)
+        rpc = lambda name, args: c.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}).json()
+        self.assertTrue(rpc("get_recipe", {"id": "txt-secret"})["result"]["isError"])
+        self.assertEqual(rpc("shopping_list", {"ids": ["txt-secret"]})["result"]["content"][0]["text"], "[]")
+        self.assertNotIn("txt-secret", rpc("search_recipes", {"query": "secret saffron"})["result"]["content"][0]["text"])
+        self.assertEqual(rpc("no_such_tool", {})["error"]["code"], -32602)
 
     def test_bad_input(self):
         self.assertEqual(c.get("/api/recipes?lang=xx").status_code, 400)

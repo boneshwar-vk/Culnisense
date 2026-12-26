@@ -253,7 +253,7 @@ def feedback(body: Feedback):
     return {"ok": True}
 
 
-# ---- Product: Voice Agents (HTTPS tool) and Cowork (MCP connector) ----
+# ---- Product: Voice Agents (HTTPS tool, needs TOOL_TOKEN) and Cowork (MCP connector, no sign-in) ----
 def require_token(authorization: str):
     if not config.TOOL_TOKEN or not hmac.compare_digest(authorization.encode(), f"Bearer {config.TOOL_TOKEN}".encode()):
         raise HTTPException(401, "Set TOOL_TOKEN and send it as a Bearer token")
@@ -276,10 +276,19 @@ async def ask_agent(body: Ask):
 
 
 @app.post("/mcp")
-async def mcp_endpoint(request: Request, authorization: str = Header("")):
-    require_token(authorization)
-    reply = mcp.handle(await request.json())
+async def mcp_endpoint(request: Request):
+    """Cowork connector, no sign-in: the tools only read built-in recipes and run no model (app/mcp.py)."""
+    try:
+        msg = await request.json()
+    except ValueError:
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}, 400)
+    reply = mcp.handle(msg)
     return Response(status_code=202) if reply is None else JSONResponse(reply)
+
+
+@app.get("/mcp")
+def mcp_no_stream():
+    return Response(status_code=405, headers={"Allow": "POST"})
 
 
 app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static")
