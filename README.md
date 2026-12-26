@@ -1,30 +1,98 @@
 # Culnisense: a hands-free cooking companion
 
-**Try it now: https://culnisense.onrender.com** (on a phone or laptop, allow the camera and microphone, then say "tea"). The free server may take a minute to wake.
+[![Checks](https://github.com/boneshwar-vk/Culnisense/actions/workflows/checks.yml/badge.svg)](https://github.com/boneshwar-vk/Culnisense/actions/workflows/checks.yml)
+
+**Try it: https://culnisense.onrender.com** (no login). No stove? Tap **No stove? Try it on a sample video of tea**.
+The free server can take a minute to wake.
+
+**[Watch the explainer, 1:07](docs/culnisense-explainer.mp4)**
 
 <img src="docs/home.png" alt="Culnisense home screen: three steps to start, and the recipe list" width="300">
 
-**The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time. A recipe says "fry for 6 minutes", but every stove is different.
+**The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time.
+A recipe says "fry for 6 minutes", but every stove is different.
 
-Point a camera at the pan. Culnisense guides you step by step in your own Indian language, speaks up when it sees a step is done, and says so when it cannot tell. It is for anyone who wants help while cooking, including people who are blind or have low vision.
-
-## What makes it different
-
-- **It teaches by the eye, not the clock:** each step shows what "done" looks like. Ask "how should it look?"
-- **It says when it is not sure**, instead of guessing.
-- **Hands-free:** no button to hold, so it works with messy hands and with low vision.
-- **You can see it work:** the "Under the hood" panel lists every model call and why the app decided what it did.
-
-> It does not detect gas or fire, cannot judge whether food is safe to eat, and does not replace care around heat.
+Point a camera at the pan. Culnisense guides you step by step in your own Indian language, speaks up when it sees a step is
+done, and says so when it cannot tell. It is for anyone who wants help while cooking, including people who are blind or have
+low vision.
 
 ## Try it in one minute
 
-1. Open the link and tap to start.
-2. Say **"tea"**, then point the camera at your pan.
-3. Ask **"how should it look?"**, then say **"next"**.
-4. Ask something in Tamil, Kannada or Hindi. The app answers in the same language, with nothing to select. Open **Under the hood** to see the detected language and every model call.
+1. Open https://culnisense.onrender.com and tap once.
+2. Tap **No stove? Try it on a sample video of tea**, then **Start cooking**. The real vision model watches a rendered video
+   of tea being made, and the app moves through all four steps by itself, speaking each one.
+3. Ask something in your language, such as "पानी कब उबलेगा?". The answer comes back in Hindi, with nothing to select.
+4. Open **Under the hood** to see every model call and why the app decided what it did.
 
-## Set up (about 5 minutes)
+With a real stove: say **"tea"** and point the camera at the pan.
+
+## What it does
+
+| | |
+|---|---|
+| **Watches the pan** | Says when a step is done by how it looks, not by the clock. Ask "how should it look?" at any step |
+| **Says when it is not sure** | Only a sure "done", twice in a row, moves you on. Otherwise it asks you to stir or look |
+| **Warns you** | Speaks up at once if it sees a boil-over, heavy smoke or flames in the pan, in your language or, if translation fails, in English |
+| **Any Indian language, no setting** | Speak Tamil, and it answers in Tamil. "Next" or "okay" never switch the language |
+| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait" |
+| **Your own recipes** | Type, paste, speak, or upload a PDF or photo. It becomes a dish with steps |
+| **Shows its work** | The **Under the hood** panel lists every model call, with what was sent, what came back and how long it took |
+
+> Its warnings are a help, not a safety device. It cannot detect a gas leak, cannot judge whether food is safe to eat, and does not replace care around heat.
+
+## How it works
+
+```mermaid
+flowchart LR
+  C[Camera on the pan] --> P[Phone keeps the sharpest frame<br/>of the last 2 seconds]
+  P --> E[Token Factory: open vision model<br/>what is in the pan? done yet?]
+  E --> R{{Rules in brain.py<br/>sure and done twice in a row?}}
+  R -->|done| PR[Sarvam Prism<br/>second opinion] --> R
+  R -->|danger| W[Warning, spoken at once]
+  M[Your voice, any language] --> S[Saaras v4<br/>words and language]
+  S --> V[Sarvam 105B<br/>understands and answers]
+  E -. what the eyes saw .-> V
+  R -->|next step| V
+  V --> B[Bulbul v4<br/>speaks in your language]
+  W --> B
+  F[Your recipe: text, PDF,<br/>photo or speech] --> D[Document AI or Dictate] --> V
+  T[Screens and recipes] --> TR[Sarvam Translate]
+```
+
+**The eyes never talk, and the voice never judges the pan.** The vision model only reports what it sees and how sure it is.
+Plain rules in [`app/brain.py`](app/brain.py) decide whether to move on, and Prism can veto a "done". Sarvam 105B is told what
+the eyes saw and speaks like a friend cooking beside you. The words for the next step are made while you are still on the
+current one, so there is no wait.
+
+## Sarvam products used
+
+Confirmed working against the live API with `python -m scripts.check_apis`:
+
+| Product | Used for | Code |
+|---|---|---|
+| Saaras v4 | Hears the cook, including code-mixed speech, and detects the language | [`sarvam_api.transcribe`](app/sarvam_api.py) |
+| Sarvam 105B | Speaks each step, understands commands, answers questions, turns recipe text into steps | [`brain.py`](app/brain.py), [`prompts/`](app/prompts) |
+| Bulbul v4 Flash | Speaks every instruction and warning | [`sarvam_api.speak`](app/sarvam_api.py) |
+| Token Factory | Watches the pan with an open-weight vision model | [`sarvam_api.see`](app/sarvam_api.py), [`prompts/eyes_watch.txt`](app/prompts/eyes_watch.txt) |
+| Sarvam Prism | Second opinion before announcing that a step is done | [`brain.judge`](app/brain.py) |
+| Sarvam Translate | Screens and recipes in 11 languages, many lines in one call | [`sarvam_api.translate`](app/sarvam_api.py) |
+| Dictate | Speak your own recipe, with cooking words | [`sarvam_api.dictate`](app/sarvam_api.py) |
+| Document AI | Reads scanned PDF and photo recipes | [`sarvam_api.read_document`](app/sarvam_api.py) |
+
+Built, but not yet confirmed live:
+
+| Product | What is built | What is left |
+|---|---|---|
+| Content Studio | Dubs your own recipe video into another language ([`sarvam_api.dub_start`](app/sarvam_api.py)) | Dub one short video in the app |
+| Cowork | A connector with three recipe tools, no sign-in and no model calls ([`app/mcp.py`](app/mcp.py), [setup](cowork/README.md)) | Add it in Cowork and pass Sarvam's review |
+| Voice Agents | A recipe helpline tool for a phone agent ([`/api/tools/recipe-helpline`](app/main.py), [`voice_agent.py`](app/voice_agent.py)) | Create the agent on the Sarvam dashboard ([steps](#voice-agents-setup)) |
+
+## Results
+
+Measured numbers, how to repeat them, and what is not measured yet: [docs/results.md](docs/results.md).
+Every push runs the offline tests in GitHub Actions; `python -m scripts.eval_live` measures the deployed app with the real models.
+
+## Run it yourself (about 5 minutes)
 
 Needs Python 3.10 or newer and a [Sarvam API key](https://dashboard.sarvam.ai).
 
@@ -33,114 +101,85 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env               # then paste your key after SARVAM_API_KEY=
-python -m scripts.check_apis       # shows PASS/FAIL for each Sarvam product
+python -m scripts.check_apis       # PASS or FAIL for each Sarvam product
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000, tap once to allow the microphone, then say a dish name. The database and the built-in recipes are created on first start.
+Open http://localhost:8000 and tap once. **On a phone** the camera and mic need HTTPS: run
+`cloudflared tunnel --url http://localhost:8000` and open the `https://` address it prints.
 
-**On a phone** the camera and mic need HTTPS. The quickest way is a tunnel: `cloudflared tunnel --url http://localhost:8000`, then open the `https://` address it prints.
-
-**No stove handy?** On the camera screen, choose "Use a cooking video".
+| Command | What it does |
+|---|---|
+| `python -m unittest` | Offline tests with a fake Sarvam network. No key needed |
+| `python -m scripts.check_apis` | One live call to each Sarvam product |
+| `python -m scripts.eval_live` | Measures the deployed app: the camera on the sample video, 10 languages, speed |
+| `bash scripts/mac_benchmark.sh` | Compares four open vision models with today's, on a Mac ([plan](benchmark_vision.md)) |
+| `python -m scripts.translate_all` | Translates the screens and recipes once, so no language waits for it |
 
 ## Using it by voice
 
-"Tomato rice", "start cooking", "next", "previous", "repeat", "wait", "resume", "stop", "what is in the pan?", "read the expiry date", or any cooking question. While the app is speaking, only "stop", "wait" and questions ("it's burning!") are acted on, and words it has just said itself are ignored, so it does not answer its own voice.
+"Tomato rice", "start cooking", "next", "previous", "repeat", "wait", "resume", "stop", "what is in the pan?", "read the expiry
+date", or any cooking question. While the app is speaking, only "stop", "wait" and questions ("it's burning!") are acted on, and
+it ignores its own voice.
 
-## The eyes and the voice
-
-- **Gemma is the eyes.** While you cook, the phone takes several pictures between checks and sends the sharpest, best lit one of the last two seconds. Gemma describes the food, says how sure it is, and only a sure "ready", twice in a row, moves you on.
-- **Sarvam 105B is the voice.** It gets what the eyes saw, the step, the recipe file and the last few lines of talk, and speaks like a friend cooking beside you. The words for the next step are made while you are still on the current one, so there is no wait. If they are not ready, the recipe's own words are read instead.
-- **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for amounts, tips and swaps, and answers from its own cooking knowledge when the file does not cover the question. The lookup is plain word matching (`app/notes.py`), with no extra model call.
-- **Prompts** are plain text in `app/prompts/`: `voice.txt` and `eyes.txt` are the master prompts, and the other files add one task each. Edit them and restart. Keep the JSON keys and intent names, because the code depends on them.
-
-## How the voice stack handles language
+## How the language is chosen
 
 There is no language setting. Each thing the cook says decides the language of the answer:
 
-1. **Saaras** gets the audio with `language_code="unknown"` and returns the words, a language tag (such as `ta-IN`) and a confidence.
-2. **The language router** (`brain.spoken_language`) accepts the tag, or keeps the language of the conversation when there is no tag, confidence is below `LANG_MIN_CONFIDENCE`, or Bulbul has no voice for the language.
-3. **Sarvam 105B** gets the tag with the words, and its prompt (`app/prompts/voice.txt`) tells it to reply in that language.
-4. **Commands and fillers never change the language** (`brain.converse`). "Next", "yes" or "okay" in a Marathi conversation stays in Marathi, whatever the tag says, even if it is the first thing said. This goes by meaning, not by a list of words: only a dish, a question or a request to look can change the language.
-5. **Bulbul** speaks the reply in the same language. The screen and recipe steps follow through Sarvam Translate.
+1. **Saaras** gets the audio with `language_code="unknown"` and returns the words, a language tag such as `ta-IN`, and a confidence.
+2. **The router** (`brain.spoken_language`) accepts the tag, or keeps the conversation's language when there is no tag, the
+   confidence is low, or Bulbul has no voice for it.
+3. **Commands and fillers never change the language.** "Next" in a Marathi conversation stays Marathi. This goes by meaning, not a word list.
+4. **Sarvam 105B** answers in that language, and **Bulbul** speaks it. Screens and steps follow through Sarvam Translate.
 
-The app opens in English, because nothing has been said yet.
+Choosing the language adds no model call: the tag comes back with the transcript.
 
-Choosing the language adds no model call: the tag comes back with the transcript. The one slow moment is translating the screen and recipe the first time a language is used. To remove it, run `python -m scripts.translate_all` once with your key and commit `app/translations.json`.
+## Recipes and prompts
 
-## Sarvam products used
+- **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for
+  amounts, tips and swaps, and answers from its own knowledge when the file does not cover a question.
+- **Prompts** are plain text in [`app/prompts/`](app/prompts): `voice.txt` and `eyes.txt` are the master prompts, and each other
+  file adds one task. Keep the JSON keys and intent names, because the code depends on them.
+- **The sample video** is [`static/demo/tea.mp4`](static/demo), rendered in Blender, with one part per step listed in
+  `tea.json`. To use your own footage, replace both files: each part should show "not yet" first and "done" at the end.
 
-| Product | Feature | Code |
-|---|---|---|
-| Saaras v4 | Hears the cook, including code-mixed speech, and detects the language | `sarvam_api.transcribe` |
-| Sarvam 105B | Speaks each step, understands commands, answers questions, turns text into steps | `brain.py` |
-| Bulbul v4 Flash | Speaks every instruction | `sarvam_api.speak` |
-| Sarvam Translate | Recipes and screens in 11 languages | `sarvam_api.translate` |
-| Token Factory | Watches the pan with an open-weight vision model | `sarvam_api.see` |
-| Sarvam Prism | Second opinion before announcing a step is done | `sarvam_api.step_done_probability` |
-| Dictate | Speak your own recipe, with cooking vocabulary | `sarvam_api.dictate` |
-| Document AI | Reads scanned PDF and photo recipes | `sarvam_api.read_document` |
-| Content Studio | Dubs your own recipe video | `sarvam_api.dub_start` |
-| Voice Agents | Recipe helpline tool (needs dashboard setup) | `/api/tools/recipe-helpline` |
-| Cowork | Recipe search and shopping list over MCP (needs dashboard setup) | `app/mcp.py` |
+## Put it online
 
-Only tick a product on the submission form once you have seen it work.
+Any host that runs a Dockerfile with HTTPS works (Render, Railway, Fly.io, Cloud Run). Set `SARVAM_API_KEY` as a secret, and
+`TOOL_TOKEN` if you use the Voice Agents tool. The built-in rate limit protects your credits. SQLite resets on most hosts at
+redeploy, which only loses custom recipes, cache and feedback.
 
 ### Voice Agents setup
-1. Deploy the app and set `TOOL_TOKEN` to a long random string.
-2. In Sarvam Voice Agents, create a cooking helpline agent and add an [HTTPS tool](https://docs.sarvam.ai/voice-agents/build/tools/https-tool.md).
-3. Tool: `POST https://YOUR-APP/api/tools/recipe-helpline`, header `Authorization: Bearer YOUR_TOOL_TOKEN`, body `{"question": "...", "language": "hi-IN"}`.
-4. Make a test call and keep a recording for the demo.
-5. Put the agent's `AGENT_ORG_ID`, `AGENT_WORKSPACE_ID` and `AGENT_APP_ID` in `.env`, then run `python -m scripts.ask_agent "How do I make tomato rice?"`. The app can also reach the agent at `POST /api/agent/ask` with `{"question": "...", "language": "hi-IN"}` (`app/voice_agent.py`, Python 3.11+). There is no button for this on screen yet.
 
-### Cowork setup
-Add `https://YOUR-APP/mcp` as a custom MCP connector with the same Bearer token, then ask: "Find two tomato dishes and make one shopping list." Not tested: [Sarvam's connector docs](https://docs.sarvam.ai/cowork/build/connectors) describe OAuth sign-in and do not mention custom connectors with a Bearer token, so this may not be possible yet.
+1. Set `TOOL_TOKEN` on the host to a long random string.
+2. In Sarvam Voice Agents, create a cooking helpline agent and add an [HTTPS tool](https://docs.sarvam.ai/voice-agents/build/tools/https-tool.md):
+   `POST https://YOUR-APP/api/tools/recipe-helpline`, header `Authorization: Bearer YOUR_TOOL_TOKEN`, body `{"question": "...", "language": "hi-IN"}`.
+3. Put `AGENT_ORG_ID`, `AGENT_WORKSPACE_ID` and `AGENT_APP_ID` in `.env`, then try `python -m scripts.ask_agent "How do I make tomato rice?"`.
 
-## Put it online (live link)
+### Vision on your own GPU
 
-Any host that runs a Dockerfile with HTTPS works (Render, Railway, Fly.io, Cloud Run). Set `SARVAM_API_KEY` and `TOOL_TOKEN` as the host's secrets, never in the repo. The built-in rate limit protects your credits; keep an eye on usage, because a cooking session makes a vision call every few seconds. SQLite resets on most hosts at redeploy, which only loses custom recipes, cache and feedback.
+Run any OpenAI-compatible vision server (such as `vllm serve`), then set `VISION_BASE_URL` and `VISION_LOCAL_MODEL`. Keep that
+port private. While this is on, Token Factory is not used.
 
-## Optional: vision on your own A100
+## Privacy and safety
 
-```bash
-pip install vllm
-vllm serve Qwen/QWEN_MODEL_ID --max-model-len 8192 --gpu-memory-utilization 0.9   # copy the exact id from Hugging Face
-```
-Then set `VISION_BASE_URL=http://YOUR-GPU-HOST:8000/v1` and `VISION_LOCAL_MODEL` to the same id. Keep that port private. While this is on, Token Factory is not being used.
+- Camera frames and speech go to Sarvam (or your own GPU) to be processed. The app does not save them.
+- It saves recipes you add, private to their link, and the text of a reply when you press "That sounded wrong".
+- The API key stays on the server. There is no login and no account.
+- Every voice you hear is generated by Bulbul.
+- The Cowork connector reads built-in recipes only, runs no model and stores nothing.
+- Requests are rate limited per visitor, and uploads are capped in size.
 
-## Optional: more recipes
+## Limits
 
-`python -m scripts.import_dataset data/recipes.csv --limit 500` imports a Kaggle CSV. Check the licence first and do not commit the file. Imported recipes have no hand-checked visual cues, so demo only the built-in ones.
-
-## Privacy
-
-Camera frames and speech go to Sarvam (or your GPU) to be processed. The app does not save them. It saves recipes you add, and the text of a reply when you press "That sounded wrong".
-
-## Tests
-
-`python -m unittest` runs offline with a fake Sarvam network. It proves the app's logic, **not** that the live APIs accept the requests or that the vision answers are right. Use `check_apis` and real cooking for that.
-
-## Known limits
-
-- The prompts have been tested only against a fake model. How friendly, short and correct the live answers are still has to be judged by ear, in each language.
-- Vision accuracy on real food is unmeasured. Test each demo dish.
-- Language detection on real kitchen speech is unmeasured, and 0.5 for `LANG_MIN_CONFIDENCE` is a starting guess. Very short phrases, such as a dish name with an English name, are the hardest.
-- Saaras can detect more languages than Bulbul can speak. For the others (Urdu, Assamese and so on) the app stays in the current language.
-- The language follows questions and dish names, so someone using only buttons and commands stays in English.
-- A dish name said in English ("tomato rice") can move the conversation to English, because it is content, not a filler.
-- Malayalam and Odia use a fallback voice; set a better one in `app/config.py` after listening.
-- The hands-free mic uses simple volume detection, so a loud exhaust fan can confuse it.
-- Screen text beyond English, Kannada, Tamil and Hindi is machine translated. Have speakers check it.
+- Vision has not been measured in real kitchens yet: steam, poor light and odd angles may confuse it. Test each dish you demo.
+- Language detection has not been measured with real speakers. Very short phrases are the hardest.
+- Saaras can detect more languages than Bulbul can speak; for those the app stays in the current language.
+- The hands-free mic uses volume detection, so a loud exhaust fan can confuse it.
 - A YouTube link is not fetched; paste the transcript.
 
-## Submission checklist (25 to 30 December)
+More in [docs/results.md](docs/results.md#not-measured-yet). Requirements and where each is built: [docs/PRD.md](docs/PRD.md).
 
-- [ ] Public repo, `.env` not committed, `check_apis` passes, first commit today
-- [ ] One real dish works from request to finish (core feature by 27 Dec)
-- [ ] Each of 10 Indian languages tested from voice to spoken reply
-- [ ] Live HTTPS link, tried on a phone
-- [ ] Demo video, and this README checked on a clean machine
-- [ ] A real commit each day, social posts, product feedback form
-- [ ] Track chosen: Learn a New Skill
+## License
 
-See [docs/PRD.md](docs/PRD.md) for requirements and where each one is built.
+[MIT](LICENSE)
