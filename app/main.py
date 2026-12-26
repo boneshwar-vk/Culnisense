@@ -117,14 +117,15 @@ def recipe(rid: str, lang: str = "en-IN"):
 def speak(body: Say):
     lang = lang_ok(body.lang)
     text = brain.tr(body.text, lang) if body.translate else body.text
-    parts = re.findall(r".{1,480}(?:\s|$)|\S{1,480}", text, flags=re.S)
+    # Each line is its own clip, so a step is found in the cache whatever is said before it.
+    parts = [p for line in text.split("\n") for p in re.findall(r".{1,480}(?:\s|$)|\S{1,480}", line)]
     audio = [base64.b64encode(sv.speak(p.strip(), lang)).decode() for p in parts if p.strip()]
     return {"text": text, "audio": audio}
 
 
 @app.post("/api/listen")
 async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0)):
-    """lang is the conversation so far, used only when the speech itself does not settle the language.
+    """lang is the language of the conversation so far.
     The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
@@ -134,11 +135,11 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
         text = speech["text"]
         if not text:
             return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
-        spoken, detected = brain.spoken_language(text, speech["tag"], speech["confidence"], lang)
-        out = brain.understand(text, spoken, store.get(recipe_id) if recipe_id else None, max(step, 0))
+        out = brain.converse(text, speech["tag"], speech["confidence"], lang,
+                             store.get(recipe_id) if recipe_id else None, max(step, 0))
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
-        return {"heard": text, "lang": spoken, "detected": detected, **out}
+        return {"heard": text, **out}
 
     return await run_in_threadpool(work)
 
@@ -200,7 +201,7 @@ async def import_recipe(text: str = Form(""), file: UploadFile | None = File(Non
 async def dictate(audio: UploadFile = File(...), lang: str = Form("en-IN")):
     lang_ok(lang)
     out = await run_in_threadpool(sv.dictate, await audio.read())
-    spoken, detected = brain.spoken_language(out["text"], out["tag"], None, lang)
+    spoken, detected = brain.spoken_language(out["tag"], None, lang)
     return {"text": out["text"], "lang": spoken, "detected": detected}
 
 
