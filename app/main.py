@@ -53,7 +53,7 @@ def recipe_or_404(rid: str) -> dict:
     r = store.get(rid)
     if not r:
         raise HTTPException(404, "Recipe not found")
-    return r
+    return brain.ready(r)
 
 
 class Frames(BaseModel):
@@ -124,8 +124,9 @@ def speak(body: Say):
 
 
 @app.post("/api/listen")
-async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0)):
-    """lang is the language of the conversation so far.
+async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0),
+                 eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form("")):
+    """lang is the language of the conversation so far. eyes is what the camera model saw last, talk the last few lines.
     The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
@@ -136,12 +137,29 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
         if not text:
             return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
         out = brain.converse(text, speech["tag"], speech["confidence"], lang,
-                             store.get(recipe_id) if recipe_id else None, max(step, 0))
+                             store.get(recipe_id) if recipe_id else None, max(step, 0),
+                             brain.eyes_line(eyes, eyes_sure, eyes_age), " / ".join(talk.split("\n"))[-900:])
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}
 
     return await run_in_threadpool(work)
+
+
+class Step(BaseModel):
+    lang: str
+    recipe_id: str
+    step: int
+    eyes: str = Field("", max_length=600)  # how the step before was seen to finish
+
+
+@app.post("/api/guide")
+def guide(body: Step):
+    """The words for a step. The app asks ahead of time, so nobody waits for this."""
+    r = recipe_or_404(body.recipe_id)
+    if not 0 <= body.step < len(r["steps"]):
+        raise HTTPException(400, "Bad step")
+    return {"say": brain.guide(r, body.step, lang_ok(body.lang), brain.eyes_line(body.eyes, "high"))}
 
 
 @app.post("/api/watch")
@@ -167,7 +185,9 @@ class Question(Frames):
 def look(body: Question):
     if not body.frames:
         raise HTTPException(400, "No frame")
-    return {"reply": brain.look(body.question, body.frames[-1], lang_ok(body.lang))}
+    r = store.get(body.recipe_id) if body.recipe_id else None
+    now = r["steps"][body.step]["do"] if r and 0 <= body.step < len(r["steps"]) else ""
+    return {"reply": brain.look(body.question, body.frames[-1], lang_ok(body.lang), now)}
 
 
 def document_text(name: str, data: bytes, mime: str) -> str:

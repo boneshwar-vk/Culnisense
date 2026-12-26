@@ -43,10 +43,10 @@ def transcribe(wav: bytes) -> dict:
 
 
 # Product: Sarvam 105B
-@traced('Sarvam 105B', "sarvam-105b, thinking off")
-def chat_json(system: str, user: str, max_tokens: int = 700) -> dict:
+@traced('Sarvam 105B', lambda: config.CHAT_MODEL + ", thinking off")
+def chat_json(system: str, user: str, max_tokens: int = 700, temperature: float = 0.2) -> dict:
     res = client().chat.completions(
-        model="sarvam-105b", temperature=0.2, max_tokens=max_tokens, reasoning_effort=None,
+        model=config.CHAT_MODEL, temperature=temperature, max_tokens=max_tokens, reasoning_effort=None,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
     return parse_json(res.choices[0].message.content)
 
@@ -81,11 +81,11 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
 
 # Product: Token Factory (open-weight vision model on Sarvam infrastructure)
 @traced('Vision', lambda: config.VISION_LOCAL_MODEL + " (own GPU)" if config.VISION_BASE_URL else config.VISION_MODEL + " on Token Factory")
-def see(prompt: str, images: list[str]) -> dict:
+def see(system: str, text: str, images: list[str]) -> dict:
     """images are data:image/jpeg;base64 URIs."""
-    content = [{"type": "text", "text": prompt}]
+    content = [{"type": "text", "text": text}]
     content += [{"type": "image_url", "image_url": {"url": u}} for u in images]
-    messages = [{"role": "user", "content": content}]
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
     if config.VISION_BASE_URL:  # self-hosted fallback (vLLM on an A100)
         r = httpx.post(f"{config.VISION_BASE_URL}/chat/completions", timeout=30, json={
             "model": config.VISION_LOCAL_MODEL, "messages": messages, "max_tokens": 300,

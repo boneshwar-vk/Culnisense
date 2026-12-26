@@ -17,7 +17,8 @@ def call(name: str, args: dict):
     if name == "search_recipes":
         return store.search(str(args.get("query", "")), 10)
     if name == "get_recipe":
-        return store.get(str(args.get("id", ""))) or {"error": "not found"}
+        found = store.get(str(args.get("id", "")))
+        return brain.ready(found) if found else {"error": "not found"}
     if name == "shopping_list":
         return brain.shopping_list([str(i) for i in args.get("ids", [])][:10])
     return {"error": "unknown tool"}
