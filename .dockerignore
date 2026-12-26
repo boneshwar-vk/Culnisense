@@ -2,3 +2,6 @@
 data/*.db
 data/*.csv
 .venv
+docs/*.mp4
+bench/
+scripts/demo_video/out
