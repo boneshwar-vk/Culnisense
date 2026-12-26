@@ -33,6 +33,8 @@
   "ingredients": "Ingredients",
   "missing": "Unclear in your recipe",
   "usevideo": "Use a cooking video instead of the camera",
+  "trydemo": "No stove? Try it on a sample video of tea",
+  "demotag": "Sample video, rendered on a computer. The real vision model is judging it.",
   "begin": "Tap anywhere to start Culnisense",
   "dub": "Dub my recipe video",
   "rights": "I have the right to dub this video",

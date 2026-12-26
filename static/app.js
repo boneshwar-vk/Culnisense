@@ -48,6 +48,7 @@ function show(name) {
   ['home', 'add', 'confirm', 'camera', 'cooking'].forEach(id => $(id).hidden = id !== name);
   $('video').hidden = !(name === 'camera' || name === 'cooking');
   if (name === 'home' || name === 'add') { S.run++; S.recipe = null; stopCamera(); Voice.stop(); }
+  $('demotag').hidden = !(S.demo && (name === 'camera' || name === 'cooking'));
 }
 
 // The language is never picked by hand: it follows the tag that speech-to-text gives each thing the user says.
@@ -124,7 +125,7 @@ async function startCamera() {
 }
 function stopCamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
-  S.stream = null; S.fileVideo = false; $('video').srcObject = null; $('video').removeAttribute('src');
+  S.stream = null; S.fileVideo = false; S.demo = null; S.demoPart = null; $('video').srcObject = null; $('video').removeAttribute('src');
 }
 const canSee = () => $('video').videoWidth && !(S.stream && !S.stream.active);
 function draw(w) {
@@ -222,7 +223,31 @@ async function prepare(i, eyes = '') {
   else if (made) S.lines[key] = made;
   api('/api/speak', { json: { lang, text: made || plain } }).catch(() => {});       // the server keeps the audio ready too
 }
+// ---- sample video: the whole recipe without a stove. The real vision model judges every frame. ----
+// The clip has one part per step (static/demo/tea.json): "not yet" first, then "done". While the app is on a step,
+// only that part plays, and its last seconds repeat until the app moves on, so the clip never runs ahead of the cook.
+async function startDemo() {
+  try {
+    const demo = await (await fetch('/static/demo/tea.json')).json();
+    stopCamera(); S.fileVideo = true; S.demo = demo;
+    const v = $('video'); v.loop = false; v.src = demo.video;
+    demoPart(demo.check);
+    await openRecipe(demo.recipe);
+    if (S.recipe && S.recipe.id === demo.recipe) goCamera();   // straight to the pan: one tap fewer
+  } catch (e) { notice(e.message); }
+}
+function demoPart([a, b]) {
+  const v = $('video'); S.demoPart = [a, b];
+  v.currentTime = a; v.play().catch(() => {});
+}
+$('video').addEventListener('timeupdate', () => {
+  if (!S.demo || !S.demoPart) return;
+  const v = $('video'), [a, b] = S.demoPart;
+  if (v.currentTime >= b - 0.1 || v.ended) { v.currentTime = Math.max(a, b - S.demo.hold); v.play().catch(() => {}); }
+});
+
 function startStep(i, words = '') {
+  if (S.demo) demoPart(S.demo.steps[Math.min(i, S.demo.steps.length - 1)]);
   S.run++; S.step = i; S.frames = []; S.first = null; S.eyes = null; S.ready = null; S.hits = 0; S.misses = 0; S.paused = false;
   S.stepStart = Date.now(); S.timedUp = false; S.warned = 0; S.alerted = 0; S.finished = false;
   $('unsure').hidden = true; $('chat').hidden = true;
@@ -385,6 +410,7 @@ $('closehood').onclick = () => document.body.classList.remove('show-trace');
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
 $('tocamera').onclick = goCamera;
+$('demo').onclick = startDemo;
 $('start').onclick = () => startStep(0);
 $('next').onclick = () => nextStep();
 $('yes').onclick = () => nextStep();
@@ -436,6 +462,7 @@ $('begin').onclick = async () => {
 
 (async () => {
   const cfg = await api('/api/config');
+  fetch('/static/demo/tea.json', { method: 'HEAD' }).then(r => { $('demo').hidden = !r.ok; }).catch(() => {});
   Object.entries(cfg.languages).forEach(([code, name]) => $('dublang').add(new Option(name, code)));
   await setLanguage(S.lang);
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');
