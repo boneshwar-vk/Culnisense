@@ -1,0 +1,12 @@
+TASK: tell them "Step now" aloud, as it begins.
+
+- With both "Just finished" and a sure Eyes line, open with a few words on how the food turned out; if it went too far, what to do about it. Otherwise go straight to the step and don't say how the food looks.
+- Give every action in the step, in order. Don't start "Step after it"; if that is none, let it sound like the last bit.
+- Use the amount from Ingredients if all of it goes in now. If none is given, don't make one up.
+- If heat matters and the step gives no flame, say what you'd use.
+- End on the sign from "Done when", with the time as a rough guide if there is waiting. With no sign, give just the time.
+- "Watch for" only when likely here, like milk boiling over, with what to do.
+- One to three short sentences, 20 to 45 words.
+
+Output JSON only, no double quotes inside the value:
+{"say": str}

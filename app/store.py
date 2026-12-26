@@ -33,11 +33,37 @@ def save_recipe(recipe: dict, builtin: bool = False) -> dict:
 def seed():
     for r in RECIPES:
         save_recipe(r, builtin=True)
+    load_files()
     if config.TRANSLATIONS.exists():  # made by scripts/translate_all.py, so a language is ready the first time it is spoken
         shipped = json.loads(config.TRANSLATIONS.read_text(encoding="utf-8"))
         with _lock, db() as con:
             con.executemany("INSERT OR REPLACE INTO cache VALUES(?,?)",
                             [(f"tr|{lang}|{text}", value) for lang, lines in shipped.items() for text, value in lines.items()])
+
+
+def load_files():
+    """Each .txt in recipes/ is a dish. Its steps are made the first time it is opened (brain.ready)."""
+    ids = set()
+    for path in sorted(config.RECIPE_FILES.glob("*.txt")):
+        source = path.read_text(encoding="utf-8", errors="ignore").strip()[:20000]
+        if not source:
+            continue
+        rid = "txt-" + re.sub(r"[^\w-]+", "-", path.stem.lower())
+        ids.add(rid)
+        old = get(rid)
+        if not old or old["source"] != source:
+            save_recipe({"id": rid, "name": source.splitlines()[0].strip("# ")[:80], "ingredients": [], "steps": [],
+                         "source": source}, builtin=True)
+    with _lock, db() as con:
+        for (rid,) in con.execute("SELECT id FROM recipes WHERE id LIKE 'txt-%'").fetchall():
+            if rid not in ids:
+                con.execute("DELETE FROM recipes WHERE id=?", (rid,))
+
+
+def files() -> list[dict]:
+    with db() as con:
+        rows = con.execute("SELECT body FROM recipes WHERE id LIKE 'txt-%'").fetchall()
+    return [json.loads(row[0]) for row in rows]
 
 
 def get(recipe_id: str):
@@ -52,8 +78,8 @@ def search(query: str = "", limit: int = 20) -> list[dict]:
         # Custom recipes are private to whoever holds their id, so only built-ins are listed.
         rows = con.execute("SELECT id, name, search FROM recipes WHERE builtin=1").fetchall()
     scored = [(sum((w in n.lower()) * 3 + (w in s) for w in words), i, n) for i, n, s in rows]
-    if words:
-        scored = sorted([x for x in scored if x[0]], key=lambda x: -x[0])
+    if words:  # between two dishes that fit equally well, the user's own file comes first
+        scored = sorted([x for x in scored if x[0]], key=lambda x: (-x[0], not x[1].startswith("txt-")))
     return [{"id": i, "name": n} for _, i, n in scored[:limit]]
 
 

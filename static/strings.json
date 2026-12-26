@@ -44,6 +44,7 @@
   "timeup": "Time is up for this step. Please check the pan.",
   "done": "The recipe is finished. Please turn off the stove.",
   "notfound": "I do not have that dish. Say another, or add your own recipe.",
+  "midcook": "We are in the middle of a dish. Finish it first, or tap Back to pick another.",
   "paused": "Paused. Say resume when you are ready.",
   "micoff": "Mic off",
   "listening": "Listening… speak now",

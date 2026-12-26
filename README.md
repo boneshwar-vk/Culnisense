@@ -45,7 +45,14 @@ Open http://localhost:8000, tap once to allow the microphone, then say a dish na
 
 ## Using it by voice
 
-"Tomato rice", "start cooking", "next", "previous", "repeat", "wait", "resume", "stop", "what is in the pan?", "read the expiry date", or any cooking question. While the app is speaking, only "stop" and "wait" are acted on, so it does not obey its own voice.
+"Tomato rice", "start cooking", "next", "previous", "repeat", "wait", "resume", "stop", "what is in the pan?", "read the expiry date", or any cooking question. While the app is speaking, only "stop", "wait" and questions ("it's burning!") are acted on, and words it has just said itself are ignored, so it does not answer its own voice.
+
+## The eyes and the voice
+
+- **Gemma is the eyes.** While you cook, the phone takes several pictures between checks and sends the sharpest, best lit one of the last two seconds. Gemma describes the food, says how sure it is, and only a sure "ready", twice in a row, moves you on.
+- **Sarvam 105B is the voice.** It gets what the eyes saw, the step, the recipe file and the last few lines of talk, and speaks like a friend cooking beside you. The words for the next step are made while you are still on the current one, so there is no wait. If they are not ready, the recipe's own words are read instead.
+- **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for amounts, tips and swaps, and answers from its own cooking knowledge when the file does not cover the question. The lookup is plain word matching (`app/notes.py`), with no extra model call.
+- **Prompts** are plain text in `app/prompts/`: `voice.txt` and `eyes.txt` are the master prompts, and the other files add one task each. Edit them and restart. Keep the JSON keys and intent names, because the code depends on them.
 
 ## How the voice stack handles language
 
@@ -53,7 +60,7 @@ There is no language setting. Each thing the cook says decides the language of t
 
 1. **Saaras** gets the audio with `language_code="unknown"` and returns the words, a language tag (such as `ta-IN`) and a confidence.
 2. **The language router** (`brain.spoken_language`) accepts the tag, or keeps the language of the conversation when there is no tag, confidence is below `LANG_MIN_CONFIDENCE`, or Bulbul has no voice for the language.
-3. **Sarvam 105B** gets the tag with the words, and its prompt (`INTENT` in `brain.py`) tells it to reply in that language.
+3. **Sarvam 105B** gets the tag with the words, and its prompt (`app/prompts/voice.txt`) tells it to reply in that language.
 4. **Commands and fillers never change the language** (`brain.converse`). "Next", "yes" or "okay" in a Marathi conversation stays in Marathi, whatever the tag says, even if it is the first thing said. This goes by meaning, not by a list of words: only a dish, a question or a request to look can change the language.
 5. **Bulbul** speaks the reply in the same language. The screen and recipe steps follow through Sarvam Translate.
 
@@ -66,7 +73,7 @@ Choosing the language adds no model call: the tag comes back with the transcript
 | Product | Feature | Code |
 |---|---|---|
 | Saaras v4 | Hears the cook, including code-mixed speech, and detects the language | `sarvam_api.transcribe` |
-| Sarvam 105B | Turns text into steps, understands commands, answers questions | `brain.py` |
+| Sarvam 105B | Speaks each step, understands commands, answers questions, turns text into steps | `brain.py` |
 | Bulbul v4 Flash | Speaks every instruction | `sarvam_api.speak` |
 | Sarvam Translate | Recipes and screens in 11 languages | `sarvam_api.translate` |
 | Token Factory | Watches the pan with an open-weight vision model | `sarvam_api.see` |
@@ -103,7 +110,7 @@ Then set `VISION_BASE_URL=http://YOUR-GPU-HOST:8000/v1` and `VISION_LOCAL_MODEL`
 
 ## Optional: more recipes
 
-`python -m scripts.import_dataset data/recipes.csv --limit 500` imports a Kaggle CSV. Check the licence first and do not commit the file. Imported recipes have no hand-checked visual cues, so demo only the built-in 15.
+`python -m scripts.import_dataset data/recipes.csv --limit 500` imports a Kaggle CSV. Check the licence first and do not commit the file. Imported recipes have no hand-checked visual cues, so demo only the built-in ones.
 
 ## Privacy
 
@@ -115,6 +122,7 @@ Camera frames and speech go to Sarvam (or your GPU) to be processed. The app doe
 
 ## Known limits
 
+- The prompts have been tested only against a fake model. How friendly, short and correct the live answers are still has to be judged by ear, in each language.
 - Vision accuracy on real food is unmeasured. Test each demo dish.
 - Language detection on real kitchen speech is unmeasured, and 0.5 for `LANG_MIN_CONFIDENCE` is a starting guess. Very short phrases, such as a dish name with an English name, are the hardest.
 - Saaras can detect more languages than Bulbul can speak. For the others (Urdu, Assamese and so on) the app stays in the current language.

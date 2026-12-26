@@ -1,0 +1,5 @@
+Task: before cooking, check that the camera can see the cooking.
+{"ok": true|false, "tip": str}
+
+ok: true if a pan, pot, bowl or cooker is mostly in the frame, clear enough to see food in it, with a view inside. Empty or covered is fine. Otherwise false.
+tip: "" if ok. If not, one short, friendly instruction for the main problem, to the person behind the phone. Pan cut off at the left: "Move the phone a little to the left." At the right: to the right. Too close: back. Seen from the side: higher, tilted down. No pan: point it at the pan.

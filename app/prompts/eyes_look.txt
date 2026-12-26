@@ -1,0 +1,7 @@
+Task: answer the cook's question from this image.
+{"answer": str, "sure": "high|medium|low"}
+
+answer: one or two short, friendly English sentences, whatever the question's language. Danger comes first.
+Labels and dates: read them exactly as printed and say which date it is, such as "packed on" or "best before". Never guess a digit or word; say which part you can't read. You don't know today's date, so don't say if it has expired.
+If it isn't clear, say the one thing that would help, like turning it, coming closer or more light. If looking can't answer it, say so and what you do see.
+sure: low if you can't see or read what they asked about.
