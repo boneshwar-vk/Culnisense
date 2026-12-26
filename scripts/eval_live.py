@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-QUESTION = "How will I know when the water is boiling?"
+QUESTION = "What can I use instead of ghee?"  # a plain question: the app answers it with words, not by looking at the pan
 SCRIPTS = {"kn-IN": "\u0C80-\u0CFF", "ta-IN": "\u0B80-\u0BFF", "hi-IN": "\u0900-\u097F", "mr-IN": "\u0900-\u097F",
            "te-IN": "\u0C00-\u0C7F", "ml-IN": "\u0D00-\u0D7F", "bn-IN": "\u0980-\u09FF", "gu-IN": "\u0A80-\u0AFF",
            "pa-IN": "\u0A00-\u0A7F", "od-IN": "\u0B00-\u0B7F"}
@@ -94,7 +94,7 @@ def languages(live: Live, recipe: str):
                          intent=out.get("intent"), reply=out.get("reply", "")[:300], ms=round((time.time() - start) * 1000),
                          same_lang=out.get("lang") == lang, reply_in_script=in_script(out.get("reply", ""), lang)))
         r = rows[-1]
-        print(f"  {lang}: detected {r['detected']}, reply in its script {r['reply_in_script']}, {r['ms']} ms", flush=True)
+        print(f"  {lang}: detected {r['detected']}, intent {r['intent']}, reply in its script {r['reply_in_script'] if r['reply'] else 'no reply'}, {r['ms']} ms", flush=True)
     return rows
 
 
@@ -128,8 +128,8 @@ def report(url, when, v, l, c, ms):
     out += ["", "The video is rendered on a computer, not filmed, so this shows the whole chain works. It does not measure real kitchens.", "",
             "**Languages** (a question spoken by Bulbul in each language, heard by the app during an English conversation)", "",
             "| Language | Heard as this language | Answer in its script | Time to answer |", "|---|---|---|---|"]
-    out += [f"| {r['lang']} | {'yes' if r['same_lang'] else 'no, ' + str(r['detected'])} | {'yes' if r['reply_in_script'] else 'no'} | {r['ms'] / 1000:.1f} s |" for r in l]
-    out += [f"| **All** | **{sum(r['same_lang'] for r in l)}/{len(l)}** | **{sum(r['reply_in_script'] for r in l)}/{len(l)}** | median {statistics.median(r['ms'] for r in l) / 1000:.1f} s |",
+    out += [f"| {r['lang']} | {'yes' if r['same_lang'] else 'no, ' + str(r['detected'])} | {('yes' if r['reply_in_script'] else 'no') if r['reply'] else 'no reply'} | {r['ms'] / 1000:.1f} s |" for r in l]
+    out += [f"| **All** | **{sum(r['same_lang'] for r in l)}/{len(l)}** | **{sum(r['reply_in_script'] for r in l)}/{sum(bool(r['reply']) for r in l)}** answered | median {statistics.median(r['ms'] for r in l) / 1000:.1f} s |",
             "", "Computer voices, not real speakers in a kitchen.", "", "**Speed of each call**", "", "| Call | Calls | Median | Slowest |", "|---|---|---|---|"]
     for path in sorted({p for p, _ in ms}):
         t = [m for p, m in ms if p == path]
