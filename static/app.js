@@ -296,6 +296,7 @@ async function watch() {                             // one check at a time, so 
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
     $('warn').hidden = !out.warning; if (out.warning) $('warntext').textContent = out.say;
+    if (out.warning) $('warn').scrollIntoView({ block: 'nearest' });       // an answer further down may have scrolled it away
     let warned = null;
     if (out.warning && Date.now() - S.alerted > 15000) {
       S.alerted = Date.now();
@@ -313,7 +314,7 @@ async function watch() {                             // one check at a time, so 
       const go = () => { if (run === S.run && !S.paused) nextStep(S.ready && S.ready.key === lineKey(S.step + 1) ? S.ready.text : `${S.t.ready}\n${line(S.step + 1)}`); };
       if (warned || S.alarm) Promise.resolve(warned).then(() => S.alarm).then(go); else go();   // the warning is heard out first
     }
-    else if (S.misses === 3) { $('unsure').hidden = false; say(`${S.t.cant}. ${S.t.stir}`); }
+    else if (S.misses === 3) { $('unsure').hidden = false; $('yes').scrollIntoView({ block: 'nearest' }); say(`${S.t.cant}. ${S.t.stir}`); }
     else if (out.status !== 'unsure') $('unsure').hidden = true;
   } catch (e) {
     notice(e.message);
