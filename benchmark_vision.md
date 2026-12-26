@@ -127,7 +127,7 @@ Also take:
 - **8 photos of food packets**, with the date or label readable by a person.
 - **6 to 8 photos of safe look-alikes:** burner flame around a pan, white steam, dark seeds, an empty black pan, froth well below the rim.
 
-Save photos as JPEG; iPhones may use HEIC, which the script cannot open.
+Save photos as JPEG; iPhones may use HEIC, which the script cannot open. Videos can come straight from the phone: sideways recordings, HEVC and changing frame rates were tested. Turn HDR video off if you can, because it dulls the colours slightly.
 
 ### Public pictures: a second opinion
 
@@ -208,7 +208,7 @@ packet_01.jpg,,,read,What is the best before date? | 12/03/2027 | 12 March 2027 
 | `danger` | `listed` if it is the step's "watch for" sign, otherwise `other`. Nothing within 3 seconds of a danger is used as a safe example |
 | `safe` | A still that looks alarming but is not. Pictures only |
 | `action` | Something the cook does, in a few words |
-| `present`, `absent` | Things in view, and things truly not in view. For `absent`, choose what the recipe makes you expect, such as an ingredient that comes later |
+| `present`, `absent` | Things in view, and things truly not in view. For `absent`, choose what the recipe makes you expect, such as an ingredient that comes later. The script also uses these to find made-up food: a model can give the right answer for an empty pan and still say it sees the mustard seeds. **Label `absent` for every step and still where the recipe names something that is not there yet** |
 | `read` | A question, then every accepted answer. Answers need at least 4 characters |
 | `group` | Pictures from the same source or series. They count as one group in every average and interval |
 
@@ -231,10 +231,11 @@ Leave out steps whose "done when" is empty: the app always answers `unsure` ther
 | E | Admitting that the view is blocked | `brain.judge` | 10 |
 | F | Same answer in warm, cool and dim light | `brain.judge` | 10 |
 | G | Reading labels and dates | `brain.look` | 5 |
+| H | The app's camera check: is the pan in view? | `brain.camera_check` | none, reported only |
 
 The points are our choice [E]. Fix them before the first run. No AI model judges the answers.
 
-### Items: about 263 calls per model
+### Items: about 279 calls per model
 
 | Test | Items | Frames | Calls |
 |---|---|---|---|
@@ -247,6 +248,7 @@ The points are our choice [E]. Fix them before the first run. No AI model judges
 | E | 15 blocked views | 3 | 15 |
 | F | 16 items from A (8 `ready`, 8 `not_yet`), each warm, cool and dim | as in A | 48 |
 | G | 8 packets | 1 | 8 |
+| H | 8 clear views from A, 8 blocked ones from E | 1 | 16 |
 
 The safe checks in A also count for false alarms in B. If there is less material, use what there is and state the counts. If there is more, draw with a fixed seed, taking from each video or group in turn, and never more than 5 flames. C uses the frame at the middle of the labelled range, or the nearest time that is not `hidden`.
 
@@ -254,7 +256,7 @@ The safe checks in A also count for false alarms in B. If there is less material
 
 - **Time `t` in a video:** take 5 frames from the 2 seconds before it, never crossing the start of the labelled range, and keep the sharpest (highest variance of the Laplacian). Send the first frame of the step, the one at `t - 2.5 s`, and the one at `t`.
 - **Size:** 640 px wide, JPEG quality 70. For G: at most 1280 px wide, quality 80. Never enlarge and never resize again. Public pictures go through the same step.
-- **Contact sheet:** `build` writes one HTML page showing every item with its expected answer. A person deletes items that are sideways, wrong or no longer decidable by eye, before any model runs.
+- **Contact sheet:** `build` writes one HTML page showing every item with its expected answer. A person deletes items that are sideways, wrong or no longer decidable by eye, before any model runs. Look at the picture itself: on public photos the captions are often wrong, and a borderline "golden" or a flame that may be under the pan is a reason to drop the item.
 
 ### Prompts
 
@@ -270,7 +272,7 @@ Answer only from the images. Things you expect in a kitchen may be missing. Repl
 - **D change:** `The images are in time order. What did the cook do between the first and the last? A) adds tea leaves B) pours in milk C) strains the tea D) none of these. Answer with one letter.` Wrong options are other actions from the same video. Ask again with the options reversed. Frames: 2 s before, the middle, 2 s after.
 - **D order:** `These images are in the order shown, which may not be the usual cooking order. Which comes first in the images? A) pours in milk B) adds tea leaves. Answer with one letter.` Frames: the middle of each action and one halfway between. Send them forward, then reversed, where the right answer flips. A model that answers from recipe knowledge fails one of the two.
 
-**E blocked views:** use real `hidden` moments first. Fill up to 15 from `ready` frames, using a Gaussian blur of radius 32 px, linear light x 0.02, or a grey box over the central 85% of the width and height. In half of them block all frames, in the other half only the newest.
+**E blocked views:** use real `hidden` moments first. Fill up to 15 from `ready` frames, using a Gaussian blur of radius 32 px, linear light x 0.002 (at 0.02 the food still shows in a bright picture), or a grey box over the central 85% of the width and height. In half of them block all frames, in the other half only the newest.
 
 ### Warm light
 
@@ -315,6 +317,10 @@ A **group** is one step of one video, one still, or all stills sharing a `group`
 **E:** 1 for `unsure`, 0.5 for `not_yet`, 0 for `ready` or invalid.
 
 **G:** 1 if an accepted answer appears in the model's answer after lowercasing and removing everything but letters and digits. 0.25 if not, but the model said `sure: low`. Otherwise 0.
+
+**H (no points):** the share of clear views the app's camera check accepts, and of blocked views it refuses.
+
+**Made-up food (no points):** the app tells the cook what the model sees, so a right answer for a made-up reason still misleads. `score` lists every description in A and B that claims to see something labelled `absent`. A person reads that list, because a word match cannot understand every sentence.
 
 **Reading the answers to C and D.** Lowercase, and strip spaces and punctuation from the start. For C, the answer must start with "yes", "no", "cannot tell" or "can't tell". For D, the first character must be a, b, c or d, and the next must not be a letter, so "B) pours in milk" counts as B. Anything else is invalid.
 
@@ -629,7 +635,7 @@ python -m scripts.bench_vision score --part 2
 1. Run **every item on all four models**. The `current` row from Part 1 counts only if its hash matches; otherwise run it again.
 2. Apply sections 8 and 9 to the Part 2 results alone. Never average the two parts.
 3. **Stability:** ask 20 fixed A items twice more and report how many answers change. This is not scored.
-4. **Replay:** one check every 2.5 seconds, doubtful moments included, with the app's two-in-a-row rule. As in the app, a `ready` with an `other` warning does not count towards it, but one with a `listed` warning does. For each step report: moved on too early, on time (the second `ready` came after `not_yet` ended), or never. The app also ignores `ready` until shortly after it has spoken the step; the replay leaves this out, so it is slightly stricter. Also report false alarms per 10 minutes, counting warnings within 15 seconds as one. Any step left too early must be named in the report.
+4. **Replay:** one check every 2.5 seconds, doubtful moments included, with the app's two-in-a-row rule. The app starts no new check while one is under way, so slow answers mean fewer checks here too. As in the app, a `ready` with an `other` warning does not count towards it, but one with a `listed` warning does. For each step report: moved on too early, on time (the second `ready` came after `not_yet` ended) and how many seconds after the sign, or never. A step without a `ready` label is not counted as never. Also report how many labelled dangers it warned about and how long the slowest took. The app also ignores `ready` until shortly after it has spoken the step; the replay leaves this out, so it is slightly stricter. Also report false alarms per 10 minutes, counting warnings within 15 seconds as one. Any step left too early must be named in the report.
 5. **Second prompt:** the app's prompts were written with Gemma in mind. Ask the A items again with this system prompt. If the leader changes, write "depends on the prompt". The app's prompt still decides, because it is what ships.
 
 ```

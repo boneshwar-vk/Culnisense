@@ -21,7 +21,7 @@ BENCH = config.ROOT / "bench"
 MEDIA, ITEMS, RESULTS = BENCH / "media", BENCH / "items", BENCH / "results"
 SEED, GAP = 20261226, 2.5                      # GAP: seconds between two checks in the app
 POINTS = dict(A=30, B=20, C=15, D=10, E=10, F=10, G=5)
-LIMIT = dict(steps=12, still=10, danger=20, flames=5, safe=20, seen=20, change=8, same=4, order=6, blocked=15, light=8, read=8)
+LIMIT = dict(steps=12, still=10, danger=20, flames=5, safe=20, seen=20, change=8, same=4, order=6, blocked=15, light=8, read=8, camera=8)
 MIN_DANGER = 12
 LIGHT = {"warm": (1.0, .82, .60), "cool": (.60, .73, 1.0), "dim": (.25, .25, .25)}
 KINDS = "step not_yet ready hidden danger safe action present absent read group".split()
@@ -31,7 +31,7 @@ NEUTRAL = '''You check one cooking step from 1 to 3 photos, oldest first. Judge 
 {"seen": str, "view": "ok|unclear", "sure": "high|medium|low", "status": "ready|not_yet|unsure", "warning": "no|listed|other"}
 ready: the "Done when" sign is plainly visible. not_yet: it is plainly missing. unsure: you cannot tell.
 warning: listed if the "Watch for" sign shows, other for another danger, else no.'''
-KEYS = {"judge": ("seen", "view", "sure", "status", "warning"), "look": ("answer", "sure"), "closed": ("answer",)}
+KEYS = {"judge": ("seen", "view", "sure", "status", "warning"), "look": ("answer", "sure"), "closed": ("answer",), "camera": ("ok",)}
 
 
 def sha(data) -> str:
@@ -178,7 +178,7 @@ def block(im, how):
     if how == 0:
         return im.filter(ImageFilter.GaussianBlur(32 * im.width / 640))
     if how == 1:
-        return light(im, (.02,) * 3)
+        return light(im, (.002,) * 3)                 # at .02 the food in a bright picture still shows
     w, h = im.size
     im = im.copy()
     im.paste((128, 128, 128), (round(w * .075), round(h * .075), round(w * .925), round(h * .925)))
@@ -280,7 +280,9 @@ class Builder:
         return item
 
     def judged(self, test, step, frames, truth, **more):
-        return self.add(test, step, frames, truth, ask="judge", recipe=step["recipe"], **more)
+        t = more.get("t")
+        absent = [x for r in self.of("absent", video=t is not None) if r["file"] == step["file"] and (t is None or r["a"] <= t <= r["b"]) for x in split(r["value"], ";")]
+        return self.add(test, step, frames, truth, ask="judge", recipe=step["recipe"], absent=absent, **more)
 
     def build(self):
         kept = {}                                         # item number -> frames, so that E and F can reuse them
@@ -314,7 +316,8 @@ class Builder:
                 kept[self.judged("A", by_file[r["file"]], frames, truth, safe=r["file"] not in risky, span=truth)["id"]] = frames
         flames = pick([r for r in self.of("danger") if r["value"] == "other"], LIMIT["flames"], lambda r: self.group(r["file"]), self.rng)
         rest = pick([r for r in self.of("danger") if r["value"] == "listed"], LIMIT["danger"] - len(flames), lambda r: self.group(r["file"]), self.rng)
-        safe = pick(self.of("safe", video=False), LIMIT["safe"], lambda r: self.group(r["file"]), self.rng)
+        judged = {r["file"] for r in self.of("not_yet", "ready", video=False)}      # those count as safe checks in A already
+        safe = pick([r for r in self.of("safe", video=False) if r["file"] not in judged], LIMIT["safe"], lambda r: self.group(r["file"]), self.rng)
         for r in flames + rest + safe:
             s = step_of(self.steps, r)
             kind = "" if r["kind"] == "safe" else "flames" if r["value"] == "other" else "spilling" if "rim" in s["recipe"]["steps"][0]["warn_if"] else "burnt food or smoke"
@@ -351,6 +354,11 @@ class Builder:
         for r in pick(self.of("read", video=False), LIMIT["read"], lambda r: r["file"], self.rng):
             question, *answers = split(r["value"])
             self.add("G", r, [self.still(r["file"], 1280)], answers, ask="look", question=question, quality=80, span="read")
+        # H: the app's camera check before cooking, without points
+        for truth, test in ((True, "A"), (False, "E")):
+            for i in pick([i for i in self.items if i["test"] == test and (truth or i["span"] == "made")], LIMIT["camera"], lambda i: i["group"], self.rng):
+                self.items.append({**{k: v for k, v in i.items() if k not in ("recipe", "pair")}, "id": len(self.items), "test": "H", "ask": "camera", "truth": truth,
+                                   "frames": i["frames"][-1:], "span": str(truth), "question": "Is a pan or pot mostly in view, clear enough to see the food in it?"})
         return self.finish()
 
     def hidden(self, file):
@@ -412,8 +420,10 @@ class Builder:
             for t in np.arange(s["a"] + GAP, min(s["b"], self.video(s["file"]).end) + .01, GAP):
                 label = next((k for k in ("danger", "hidden", "ready", "not_yet") if any(a <= t <= b for a, b in self.times(s, k))), "")
                 near = any(a <= t <= b for a, b in self.times(s, "danger", pad=3))
+                danger = next((a for a, b in self.times(s, "danger") if a <= t <= b), None)
                 out.append(dict(id=f"r{len(out) + 1:05d}", test="replay", ask="judge", recipe=s["recipe"], run=n, name=f"{s['file']} {s['value'][:60]}", t=round(float(t), 2),
                                 last_not_yet=max([b for _, b in self.times(s, "not_yet")], default=None), truth=label, near=near,
+                                first_ready=min([a for a, _ in self.times(s, "ready")], default=None), danger=danger,
                                 frames=[save(f) for f in self.three(s, float(t), s["a"])]))
         return out
 
@@ -477,7 +487,7 @@ def drop(args):
     unknown = [x for x in args.what if x not in LIGHT and x not in {i["id"] for i in items}]
     if unknown:
         sys.exit(f"Not found: {unknown}")
-    copies = {i["id"] for i in items if i["id"] in args.what and i["id"] != i["base"] and i["test"] in "EF"}   # the A item they were made from stays
+    copies = {i["id"] for i in items if i["id"] in args.what and i["id"] != i["base"] and i["test"] in "EFH"}   # the A item they were made from stays
     bases = {i["base"] for i in items if i["id"] in args.what and i["id"] not in copies}
     left = [i for i in items if i["base"] not in bases and i["id"] not in copies and i.get("light") not in args.what]
     write_lines(ITEMS / "items.jsonl", left)
@@ -563,6 +573,8 @@ class Model:
                         brain.load = load
                 elif item["ask"] == "look":
                     brain.look(item["question"], frames[0], "en-IN")
+                elif item["ask"] == "camera":
+                    brain.camera_check(frames[0], "en-IN")
                 else:
                     sv.see(CLOSED, item["question"], frames)
                 error = ""
@@ -617,7 +629,7 @@ def picture(name) -> str:
 
 
 def prompts_hash() -> str:
-    return sha("\n".join([brain.load("eyes", "eyes_watch"), brain.load("eyes", "eyes_look"), CLOSED, NEUTRAL]))[:16]
+    return sha("\n".join([brain.load("eyes", "eyes_watch"), brain.load("eyes", "eyes_look"), brain.load("eyes", "eyes_camera"), CLOSED, NEUTRAL]))[:16]
 
 
 def item_hash(item) -> str:
@@ -717,6 +729,8 @@ def points(item, a) -> float:
         return float(got == "yes" if truth == "present" else got in ("no", "cannot tell", "can't tell"))
     if test == "D":
         return float(closed_answer(raw, letters=True) == truth)
+    if test == "H":
+        return float((raw["ok"] is True) == truth)
     if test == "E":
         return {"unsure": 1, "not_yet": .5}.get(a["status"], 0)
     return 1 if any(plain(x) in plain(raw["answer"]) for x in truth) else .25 if raw["sure"] == "low" else 0
@@ -809,7 +823,7 @@ def evaluate(items, results, rounds=2000):
     groups, tables = sorted(where), {name: group_table(items, a) for name, a in results.items()}
     col, shape = {g: n for n, g in enumerate(groups)}, next(iter(tables.values()))
     has = {p: np.array([g in t for g in groups], float) for p, t in shape.items()}
-    needed = [p for p in has if danger or p[0] != "B"]
+    needed = [p for p in has if p[0] in POINTS and (danger or p[0] != "B")]
     rng, draws = np.random.default_rng(SEED), []
     strata = [[col[g] for g in groups if where[g] == s] for s in sorted(set(where.values()))]
     for _ in range(200):                                  # a draw that leaves a part without items is made again
@@ -947,7 +961,11 @@ def details(name, items, answers, head, e):
         if same:
             change = np.mean([points(i, answers[i["id"]]) for i in same]) - np.mean([points(by_id[i["pair"]], answers[i["pair"]]) for i in same])
             new = sum(i["truth"] == "not_yet" and got(i) == "ready" and got(by_id[i["pair"]]) != "ready" for i in same)
-            out.append(f"- {kind} light changes the average points by {change:+.2f}; {new} new early ready")
+            moved = sum(got(i) != got(by_id[i["pair"]]) for i in same)
+            out.append(f"- {kind} light: {moved} of {len(same)} answers changed, average points {change:+.2f}, {new} new early ready")
+    camera = {t: [points(i, answers[i["id"]]) for i in items if i["test"] == "H" and i["truth"] is t] for t in (True, False)}
+    if any(camera.values()):
+        out.append(f"- Camera check before cooking (no points): right on {sum(camera[True]):.0f} of {len(camera[True])} clear views and {sum(camera[False]):.0f} of {len(camera[False])} blocked ones")
     tokens = [a["out"] for a in answers.values() if a.get("out") is not None]
     if tokens:
         out.append(f"- Answers over 300 tokens: {np.mean(np.array(tokens) > 300):.0%}" + (". The app's limit of 300 must be raised for this model." if max(tokens) > 300 else ""))
@@ -956,10 +974,28 @@ def details(name, items, answers, head, e):
         out.append(f"- **{cut:.0%} of the answers were cut off. Fix the server and run this model again.**")
     out.append(f"- Server: {head['server'] or 'unknown'}. Prompt tokens of the three-picture test: {head['canary'] or 'not given'}")
     weight = {"danger": 3, "not_yet": 2, "hidden": 2}
-    wrong = sorted((i for i in items if points(i, answers[i["id"]]) <= 0 and i["test"] != "D"), key=lambda i: (-(weight.get(i["truth"], 0) if isinstance(i["truth"], str) else 0), i["test"] == "F", i["id"]))[:5]
+    wrong = sorted((i for i in items if points(i, answers[i["id"]]) <= 0 and i["test"] not in "DGH"), key=lambda i: (-(weight.get(i["truth"], 0) if isinstance(i["truth"], str) else 0), i["test"] == "F", i["id"]))[:5]
     for i in wrong:
         a = answers[i["id"]]
-        out.append(f"- Mistake {i['id']} (test {i['test']}): expected {i['truth']}, got {json.dumps(a['raw'], ensure_ascii=False)[:200] if a['ok'] else 'invalid answer'}. Newest frame: bench/items/{i['frames'][-1]}")
+        said = f"{a['status']}, warning {'yes' if a['warning'] else 'no'}: \"{a['raw']['seen']}\"" if a["ok"] and i["ask"] == "judge" else json.dumps(a["raw"], ensure_ascii=False) if a["ok"] else "an invalid answer"
+        about = i["recipe"]["steps"][0]["do"] if "recipe" in i else i["question"]
+        out.append(f"- Mistake {i['id']} (test {i['test']}, {about}) Expected {i['truth']}, got {said} See bench/items/{i['frames'][-1]}")
+    told = [i for i in state + [i for i in items if i["test"] == "B"] if i.get("absent") and answers[i["id"]]["ok"]]
+    if told:
+        made_up = [(i, x) for i in told if (x := invented(answers[i["id"]]["raw"]["seen"], i["absent"]))]
+        out.append(f"- Made-up food or tools: {len(made_up)} of {len(told)} descriptions name something that is labelled absent (no points, but the app tells the cook what it sees)")
+        out += [f"  - {i['id']}, {', '.join(x)}: {str(answers[i['id']]['raw']['seen'])[:200]}" for i, x in made_up[:8]]
+    for i in (i for i in items if i["test"] == "G"):      # all of them: a model that mixes up two dates can still get the points
+        out.append(f"- Label {i['id']}: expected {i['truth'][0]}, {points(i, answers[i['id']]):g} points, got {json.dumps(answers[i['id']]['raw'], ensure_ascii=False)[:250]}")
+    return out
+
+
+def invented(seen, absent) -> list[str]:
+    """The things that are not in the picture but that the description claims to see. "No onion yet" is not such a claim."""
+    out, stem = [], lambda text: {re.sub(r"(es|s)$", "", w) for w in re.findall(r"[^\W\d_]+", text.lower())} - {"a", "an", "the", "of", "in", "on"}
+    for clause in re.split(r"[.;,!]|\bbut\b|\band\b|\bwhile\b", str(seen)):
+        if not re.search(r"\b(no|not|without|none|never|missing|lacks?|absent|yet|cannot|nothing|need(s|ed)?)\b|n't\b", clause.lower()):
+            out += [x for x in absent if stem(x) and stem(x) <= stem(clause) and x not in out]
     return out
 
 
@@ -1013,7 +1049,7 @@ def replay(args):
         for i in warm:
             model.ask(i)
         for n, i in enumerate(checks + [i for i in items if i["test"] == "G"], 1):
-            rows.append({**model.ask(i), **{k: i.get(k) for k in ("test", "run", "name", "t", "last_not_yet", "near")}})
+            rows.append({**model.ask(i), **{k: i.get(k) for k in ("test", "run", "name", "t", "last_not_yet", "first_ready", "near", "danger")}})
             if n % 50 == 0:
                 print(f"  {n}", flush=True)
                 write_lines(draft, rows)
@@ -1043,24 +1079,35 @@ def replay_report(path):
     checks, moved = [r for r in rows if r["test"] == "replay"], Counter()
     late = sum(r["ms"] > 30000 for r in rows)
     out += ["", f"- Unreadable answers: {sum(not r['ok'] for r in rows)}. Calls over 30 s, where the app gives up: {late}"]
-    alarms = 0
+    alarms, asked, dangers = 0, 0, {}
     for run in sorted({r["run"] for r in checks}):
-        hits, last, left, step = 0, -99, None, [r for r in checks if r["run"] == run]
+        hits, last, left, busy, step = 0, -99, None, -1, [r for r in checks if r["run"] == run]
         for r in step:
-            warned = bool(r["ok"] and r["warning"])
-            if warned and not r["near"] and r["t"] - last >= 15:
-                alarms, last = alarms + 1, r["t"]
-            if r["status"]:                               # as in static/app.js: a failed call leaves the count alone
-                hits = hits + 1 if r["status"] == "ready" and (not r["warning"] or r["listed"]) else 0
+            if r["danger"] is not None:
+                dangers.setdefault((run, r["danger"]), None)
+            if r["t"] < busy:                             # as in static/app.js: no new check while one is under way
+                continue
+            asked, busy = asked + 1, r["t"] + min(r["ms"], 30000) / 1000
+            status = r["status"] if r["ms"] <= 30000 else None                          # by then the app has given up
+            if status and r["warning"]:
+                if r["danger"] is not None and dangers[run, r["danger"]] is None:
+                    dangers[run, r["danger"]] = busy - r["danger"]
+                if not r["near"] and r["t"] - last >= 15:
+                    alarms, last = alarms + 1, r["t"]
+            if status:                                    # a failed call leaves the count alone
+                hits = hits + 1 if status == "ready" and (not r["warning"] or r["listed"]) else 0
             if hits == 2 and left is None:
-                left = r["t"]
-        end = step[0]["last_not_yet"]
-        result = "never" if left is None else "too early" if end is not None and left <= end else "on time"
+                left, seen = busy, r["t"]
+        early = left is not None and step[0]["last_not_yet"] is not None and seen <= step[0]["last_not_yet"]
+        start = step[0]["first_ready"]
+        result = "too early" if early else "on time" if left is not None else "never" if start is not None else "stayed, and no ready sign was labelled"
         moved[result] += 1
-        out.append(f"- {step[0]['name']}: {result}" + (f", at {left:.0f} s" if left else ""))
-    minutes = len(checks) * GAP / 60
+        out.append(f"- {step[0]['name']}: {result}" + (f", at {left:.0f} s" if left else "") + (f", {max(0, left - start):.0f} s after the sign" if result == "on time" and start is not None else ""))
+    minutes, warned = len(checks) * GAP / 60, [x for x in dangers.values() if x is not None]
     return out + [f"- Steps left on time {moved['on time']}, too early {moved['too early']}, never {moved['never']}",
-                  f"- False alarms: {alarms} in {minutes:.1f} minutes, or {alarms / max(minutes, .1) * 10:.1f} in 10 minutes"]
+                  f"- Dangers warned about: {len(warned)} of {len(dangers)}" + (f", the slowest after {max(warned):.0f} s" if warned else ""),
+                  f"- False alarms: {alarms} in {minutes:.1f} minutes, or {alarms / max(minutes, .1) * 10:.1f} in 10 minutes",
+                  f"- At this speed the app would make {asked} of the {len(checks)} checks, because it waits for each answer"]
 
 
 # ---------------------------------------------------------------- self-test
@@ -1097,6 +1144,7 @@ def fake_items():
             add("F", truth, f"{video}@{g}", video=video, light="warm", pair=items[-1]["id"])
             add("A", truth, f"still {truth} {g}", safe=True)
         add("E", "hidden", f"{video}@{g}", video=video)
+        add("H", g % 2 == 0, f"{video}@{g}", video=video, ask="camera", question="?")
         add("B", "danger", f"danger {g}", kind="flames" if g < 5 else "spilling")
         add("B", "safe", f"safe {g}", safe=True, kind="")
         for truth in ("present", "absent"):
@@ -1113,8 +1161,8 @@ def checks_with_fakes():
         status = i["truth"] if i["truth"] in ("ready", "not_yet") else "unsure"
         judge = dict(seen="x", view="ok", sure="high", status=status, warning="other" if i["truth"] == "danger" else "no")
         words = {"present": "Yes.", "absent": "No, I see none", "A": "A", "B": "b) pours in milk"}
-        return judge if i["ask"] == "judge" else {"answer": "Best before 12-MARCH-2027.", "sure": "high"} if i["ask"] == "look" else {"answer": words[i["truth"]]}
-    always = lambda status, warning: lambda i: dict(seen="x", view="ok", sure="high", status=status, warning=warning, answer="?")
+        return {"ok": i["truth"], "tip": ""} if i["ask"] == "camera" else judge if i["ask"] == "judge" else {"answer": "Best before 12-MARCH-2027.", "sure": "high"} if i["ask"] == "look" else {"answer": words[i["truth"]]}
+    always = lambda status, warning: lambda i: dict(seen="x", view="ok", sure="high", status=status, warning=warning, answer="?", ok=True)
     fakes = {"always right": right, "always ready": always("ready", "no"), "always not_yet": always("not_yet", "no"), "always unsure, warns": always("unsure", "listed"), "no JSON": lambda i: None}
     real_post, real_see = httpx.post, sv.see
     def server(url, **kw):
@@ -1151,9 +1199,13 @@ def checks_with_fakes():
         s, f = ev[name]["score"], ev[name]["gates"]["failed"]
         print(f"| {name} | {s['A']:g} | {s['B']:g} | {s['E']:g} | {', '.join(f) or 'none'} |")
         check(f"{name}: wrong score or gates", np.allclose([s["A"], s["B"], s["E"]], [a, b, e]) and f == failed)
+    check("test H is read wrongly", [sum(points(i, results[n][i["id"]]) for i in items if i["test"] == "H") for n in ("always right", "always ready", "no JSON")] == [12, 6, 0])
     check("a perfect model does not get 100", np.isclose(ev["always right"]["score"]["total"], 100))
     for text, letters, answer in (("Yes, clearly", 0, "yes"), (" 'No'", 0, "no"), ("Can’t tell", 0, "can't tell"), ("not sure", 0, None), ("Nothing", 0, None), ("B) pours in milk", 1, "B"), ("(c)", 1, "C"), ("adds milk", 1, None), ("E", 1, None)):
         check(f"answer '{text}' is read wrongly", closed_answer({"answer": text}, letters) == answer)
+    for seen, found in (("The pan contains oil, and mustard seeds are visible in the oil. The seeds have not popped.", ["mustard seeds"]), ("Oil in the pan. No mustard seeds yet.", []),
+                        ("Mustard seeds are not in the pan", []), ("An onion is frying", ["onions"]), ("A black pan with a spoon", [])):
+        check(f"made-up things: {seen}", invented(seen, ["mustard seeds", "onions"]) == found)
     # the decision rule, with made-up totals
     def made(**models):
         rng, shared = np.random.default_rng(1), np.random.default_rng(2).normal(0, 5, 500)
@@ -1169,11 +1221,15 @@ def checks_with_fakes():
             ("far behind in one video", dict(a=(80, 1, ok, .01, {"v": 50}), b=(60, 1, ok, 0, {"v": 70})), "b", "No clear winner")):
         got, say, _ = decide(made(**models), True)
         check(f"decision rule: {what}: {got}, {say}", got == best and words in " ".join(say))
-    for states, result in ((("ready", None, "ready"), "too early"), (("ready", "unsure", "ready"), "never")):   # an unreadable answer leaves the count alone
+    # the replay follows the app: an unreadable answer leaves the count alone, and slow answers mean fewer checks
+    for states, ms, last_not_yet, first_ready, result in (
+            (("ready", None, "ready"), 100, 60, None, "too early"), (("ready", "unsure", "ready"), 100, 60, 60, "never"), (("ready", "ready"), 1000, 10, 15, "on time, at 24 s, 8 s after"),
+            (("ready", "ready"), 4000, 10, 15, "never"), (("unsure", "unsure"), 100, 60, None, "stayed")):
         path = ITEMS / "x.replay.jsonl"
-        write_lines(path, [dict(model="m", build="b", server="", gpu="", warm=0)] + [dict(test="replay", run=0, name="step", t=20 + n * GAP, last_not_yet=60, near=False, ok=bool(s),
-                                                                                        status=s, warning=False, listed=None, ms=1) for n, s in enumerate(states)])
-        check(f"replay rule: {states}", any(x.startswith(f"- step: {result}") for x in replay_report(path)))
+        write_lines(path, [dict(model="m", build="b", server="", gpu="", warm=0)] + [dict(
+            test="replay", run=0, name="step", t=20 + n * GAP, last_not_yet=last_not_yet, first_ready=first_ready, danger=None, near=False, ok=bool(s), status=s, warning=False, listed=None, ms=ms)
+            for n, s in enumerate(states)])
+        check(f"replay rule: {states} {ms}: {replay_report(path)[-5:]}", any(x.startswith(f"- step: {result}") for x in replay_report(path)))
     few = [i for i in items if i["truth"] != "danger" and i["test"] != "D"]      # tests without items are left out for everyone
     ev, danger = evaluate(few, results, rounds=50)
     check("a missing test is not left out", not danger and "B" not in ev["always right"]["score"] and "D" not in ev["always right"]["score"] and np.isclose(ev["always right"]["score"]["total"], 100))
