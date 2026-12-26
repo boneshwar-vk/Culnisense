@@ -92,14 +92,16 @@ def make_recipe(text: str) -> dict:
 
 
 INTENT = """You are the voice brain of a hands-free cooking assistant, often used by blind people.
-The user's words are transcribed speech. Reply with JSON only:
+The user's words are transcribed speech and may mix English words into another language.
+Each message gives the language tag that speech recognition detected. Reply with JSON only:
 {"intent": "choose|start|next|previous|repeat|wait|resume|stop|yes|no|look|cue|question|ignore", "dish": str, "reply": str}
 - choose: they name a dish; put its English name in "dish".
 - look: answering needs the camera (what is in the pan, is it done, read a date or label).
 - cue: they ask how the food should look when this step is done.
 - question: a cooking question; answer in "reply" in one or two short sentences.
 - ignore: background chatter or noise.
-"reply" must be in %s. Never say food is safe to eat, and never say you can detect gas or fire."""
+Always write "reply" in the language of the tag, in that language's own script, even when the recipe or some of the
+user's words are in English. Never say food is safe to eat, and never say you can detect gas or fire."""
 
 
 # Whole phrases only, so ordinary talk in the kitchen never skips a step.
@@ -114,9 +116,34 @@ COMMANDS = {
 }
 
 
+def normal(text: str) -> str:
+    return " ".join(re.sub(r"[.,!?।]", " ", text.lower()).split())
+
+
 def quick_command(text: str) -> str:
-    said = " ".join(re.sub(r"[.,!?।]", " ", text.lower()).split())
+    said = normal(text)
     return next((intent for intent, phrases in COMMANDS.items() if said in phrases), "")
+
+
+# Said by speakers of every language, so these never change the language of the conversation. Nor do the short
+# English commands above ("next", "stop"); a full sentence like "how should it look" does.
+SHARED_WORDS = {"yes", "no", "ok", "okay", "done", "start", "start cooking"}
+
+
+def spoken_language(text: str, tag: str | None, confidence: float | None, current: str) -> tuple[str, bool]:
+    """The language to answer in, and whether it was detected. If the tag cannot be relied on, the current one is kept."""
+    said, detected = normal(text), False
+    if said.isascii() and (said in SHARED_WORDS or quick_command(said) not in ("", "cue")):
+        lang, why = current, "a word shared by all languages"
+    elif tag not in config.LANGUAGES:
+        lang, why = current, "no tag" if not tag else "the app has no voice for this language"
+    elif confidence is not None and confidence < config.LANG_MIN_CONFIDENCE:
+        lang, why = current, "low confidence"
+    else:
+        lang, why, detected = tag, "from the speech", True
+    trace.add("App decision", "language router", f"tag: {tag}, confidence: {confidence}, conversation: {current}",
+              f"answer in: {lang} ({why})")
+    return lang, detected
 
 
 def understand(text: str, lang: str, recipe: dict | None, step: int) -> dict:
@@ -128,7 +155,7 @@ def understand(text: str, lang: str, recipe: dict | None, step: int) -> dict:
     if recipe:
         current = recipe["steps"][min(step, len(recipe["steps"]) - 1)]["do"]
         context = f"Recipe: {recipe['name']}. Ingredients: {'; '.join(recipe['ingredients'])}. Current step: {current}\n"
-    out = sv.chat_json(INTENT % LANG_NAMES[lang], context + "User said: " + text)
+    out = sv.chat_json(INTENT, f"{context}Language tag: {lang} ({LANG_NAMES[lang]})\nUser said: {text}")
     trace.add("App decision", "intent router", f'heard: "{text}"', f'intent: {out.get("intent", "ignore")}'
               + (f', dish: {out["dish"]}' if out.get("dish") else ""))
     return {"intent": out.get("intent", "ignore"), "dish": out.get("dish", ""), "reply": out.get("reply", "")}

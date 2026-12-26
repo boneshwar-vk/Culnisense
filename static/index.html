@@ -10,12 +10,10 @@
 <body>
 <button id="begin" data-t="begin">Tap anywhere to start Culnisense</button>
 <main>
-  <div class="langs" id="chips"></div>
-  <select id="lang" aria-label="Language" hidden></select>
   <div id="notice" class="card" role="alert" hidden></div>
 
   <section id="home">
-    <div><h1>Culnisense</h1><p data-t="what"></p></div>
+    <div><h1>Culnisense</h1><p data-t="what"></p><p data-t="anylang"></p></div>
     <div class="mic"><b>● <span data-t="listen"></span></b><div data-t="say"></div></div>
     <ol class="card how"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
     <div class="card" id="journey" hidden><b data-t="learned"></b> <span id="learnedlist"></span></div>
@@ -34,6 +32,7 @@
     <details><summary data-t="dub"></summary>
       <input id="dubfile" type="file" accept="video/*">
       <label><input id="rights" type="checkbox"> <span data-t="rights"></span></label>
+      <label><span data-t="mylang"></span> <select id="dublang"></select></label>
       <button id="dubgo" data-t="dub"></button>
       <p id="dubstate" role="status"></p>
     </details>

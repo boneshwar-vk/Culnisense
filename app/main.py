@@ -123,18 +123,22 @@ def speak(body: Say):
 
 
 @app.post("/api/listen")
-async def listen(audio: UploadFile = File(...), lang: str = Form(...), recipe_id: str = Form(""), step: int = Form(0)):
+async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0)):
+    """lang is the conversation so far, used only when the speech itself does not settle the language.
+    The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
 
     def work():
-        text = sv.transcribe(data, lang)
+        speech = sv.transcribe(data)
+        text = speech["text"]
         if not text:
-            return {"heard": "", "intent": "ignore", "dish": "", "reply": ""}
-        out = brain.understand(text, lang, store.get(recipe_id) if recipe_id else None, max(step, 0))
+            return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
+        spoken, detected = brain.spoken_language(text, speech["tag"], speech["confidence"], lang)
+        out = brain.understand(text, spoken, store.get(recipe_id) if recipe_id else None, max(step, 0))
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
-        return {"heard": text, **out}
+        return {"heard": text, "lang": spoken, "detected": detected, **out}
 
     return await run_in_threadpool(work)
 
@@ -193,9 +197,11 @@ async def import_recipe(text: str = Form(""), file: UploadFile | None = File(Non
 
 
 @app.post("/api/dictate")
-async def dictate(audio: UploadFile = File(...), lang: str = Form(...)):
-    data = await audio.read()
-    return {"text": await run_in_threadpool(sv.dictate, data, lang_ok(lang))}
+async def dictate(audio: UploadFile = File(...), lang: str = Form("en-IN")):
+    lang_ok(lang)
+    out = await run_in_threadpool(sv.dictate, await audio.read())
+    spoken, detected = brain.spoken_language(out["text"], out["tag"], None, lang)
+    return {"text": out["text"], "lang": spoken, "detected": detected}
 
 
 @app.post("/api/dub")
