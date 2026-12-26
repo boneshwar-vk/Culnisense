@@ -1,5 +1,5 @@
 """Every call to Sarvam is in this file, so reviewers can see each product in one place."""
-import base64, io, json, re, time, zipfile
+import base64, functools, io, json, re, time, zipfile
 import httpx
 from sarvamai import SarvamAI
 from . import config
@@ -17,7 +17,9 @@ def client() -> SarvamAI:
     if _client is None:
         if not config.HAS_KEY:
             raise SetupError("Add SARVAM_API_KEY to the .env file and restart the server.")
-        _client = SarvamAI(api_subscription_key=config.API_KEY, timeout=90)
+        # The connection is kept open between utterances, so each one does not start with a new handshake.
+        _client = SarvamAI(api_subscription_key=config.API_KEY, timeout=90, httpx_client=httpx.Client(
+            timeout=90, follow_redirects=True, limits=httpx.Limits(keepalive_expiry=300)))
     return _client
 
 
@@ -50,6 +52,7 @@ def chat_json(system: str, user: str, max_tokens: int = 700) -> dict:
 
 
 # Product: Bulbul (text to speech)
+@functools.lru_cache(maxsize=64)  # so a step prepared ahead, or repeated, is spoken at once
 @traced('Bulbul', lambda: config.TTS_MODEL)
 def speak(text: str, lang: str) -> bytes:
     """Returns one WAV clip per 500-character chunk, joined as a list by the caller."""
@@ -68,7 +71,7 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
         try:
             res = client().text.translate(
                 input=text[:2000], source_language_code=source, target_language_code=target,
-                model="sarvam-translate:v1")
+                model="sarvam-translate:v1", request_options={"max_retries": 0})  # the loop above retries
             return res.translated_text
         except Exception as e:  # 429: too many requests, so wait and try again
             if wait is None or getattr(e, "status_code", None) != 429:

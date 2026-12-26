@@ -33,6 +33,11 @@ def save_recipe(recipe: dict, builtin: bool = False) -> dict:
 def seed():
     for r in RECIPES:
         save_recipe(r, builtin=True)
+    if config.TRANSLATIONS.exists():  # made by scripts/translate_all.py, so a language is ready the first time it is spoken
+        shipped = json.loads(config.TRANSLATIONS.read_text(encoding="utf-8"))
+        with _lock, db() as con:
+            con.executemany("INSERT OR REPLACE INTO cache VALUES(?,?)",
+                            [(f"tr|{lang}|{text}", value) for lang, lines in shipped.items() for text, value in lines.items()])
 
 
 def get(recipe_id: str):

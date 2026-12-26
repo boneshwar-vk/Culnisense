@@ -22,6 +22,7 @@ AGENT_WORKSPACE_ID = os.getenv("AGENT_WORKSPACE_ID", "").strip()
 AGENT_APP_ID = os.getenv("AGENT_APP_ID", "").strip()
 AGENT_BASE_URL = os.getenv("AGENT_BASE_URL") or "https://apps.sarvam.ai/api/app-runtime/"
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
+TRANSLATIONS = ROOT / "app" / "translations.json"
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "culnisense.db"))
 
 # Below this confidence a detected language is not trusted and the conversation keeps its current one

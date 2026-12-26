@@ -52,11 +52,14 @@ Open http://localhost:8000, tap once to allow the microphone, then say a dish na
 There is no language setting. Each thing the cook says decides the language of the answer:
 
 1. **Saaras** gets the audio with `language_code="unknown"` and returns the words, a language tag (such as `ta-IN`) and a confidence.
-2. **The language router** (`brain.spoken_language`) accepts the tag, or keeps the language of the conversation when there is no tag, confidence is below `LANG_MIN_CONFIDENCE`, Bulbul has no voice for the language, or the words are used in every language ("next", "stop", "yes").
+2. **The language router** (`brain.spoken_language`) accepts the tag, or keeps the language of the conversation when there is no tag, confidence is below `LANG_MIN_CONFIDENCE`, or Bulbul has no voice for the language.
 3. **Sarvam 105B** gets the tag with the words, and its prompt (`INTENT` in `brain.py`) tells it to reply in that language.
-4. **Bulbul** speaks the reply in the same language. The screen and recipe steps follow through Sarvam Translate.
+4. **Commands and fillers never change the language** (`brain.converse`). "Next", "yes" or "okay" in a Marathi conversation stays in Marathi, whatever the tag says, even if it is the first thing said. This goes by meaning, not by a list of words: only a dish, a question or a request to look can change the language.
+5. **Bulbul** speaks the reply in the same language. The screen and recipe steps follow through Sarvam Translate.
 
 The app opens in English, because nothing has been said yet.
+
+Choosing the language adds no model call: the tag comes back with the transcript. The one slow moment is translating the screen and recipe the first time a language is used. To remove it, run `python -m scripts.translate_all` once with your key and commit `app/translations.json`.
 
 ## Sarvam products used
 
@@ -115,7 +118,8 @@ Camera frames and speech go to Sarvam (or your GPU) to be processed. The app doe
 - Vision accuracy on real food is unmeasured. Test each demo dish.
 - Language detection on real kitchen speech is unmeasured, and 0.5 for `LANG_MIN_CONFIDENCE` is a starting guess. Very short phrases, such as a dish name with an English name, are the hardest.
 - Saaras can detect more languages than Bulbul can speak. For the others (Urdu, Assamese and so on) the app stays in the current language.
-- The language follows speech, so someone using only the buttons stays in English.
+- The language follows questions and dish names, so someone using only buttons and commands stays in English.
+- A dish name said in English ("tomato rice") can move the conversation to English, because it is content, not a filler.
 - Malayalam and Odia use a fallback voice; set a better one in `app/config.py` after listening.
 - The hands-free mic uses simple volume detection, so a loud exhaust fan can confuse it.
 - Screen text beyond English, Kannada, Tamil and Hindi is machine translated. Have speakers check it.
