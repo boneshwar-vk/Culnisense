@@ -156,6 +156,21 @@ a circle); `credit`; `videos`, each `{id, title}` for YouTube or `{src, label}` 
 `CREDITS_START` with its date in `CREDITS_DATE`; the app takes off what it uses, at the prices in `app/prices.json`, and says "at
 most". Calls without a known price are counted and shown as such. `OWNER_CODE` lets you see the balance; `SHOW_BALANCE=1` shows it to everyone.
 
+## Dish showcase
+
+[`/demo`](static/showcase/index.html) opens with an endless circle of 11 dishes. Every dish and every ingredient on these
+pages was modelled and rendered in Blender, nothing was generated or photographed.
+
+- **Pick a dish.** Scroll, drag, swipe, use the arrows or the keyboard, or tap a small picture. The dish in front sets the
+  colours of the page and its ingredients circle it. Choosing a dish lets its ingredients fall into it and opens the next page.
+- **Step preview** for paneer butter masala (`/demo/paneer-butter-masala`) and tea (`/demo/tea`): the dish's real
+  recipe steps, drawn from Blender frames as you scroll (121 and 97 frames). Scrolling up takes the steps apart again. Paneer
+  also has a spoon lifting out a cube and a make-your-own-bowl toy.
+- **Cooking.** "Start cooking" opens the app on that dish. Dishes without a preview go there straight away.
+
+Plain HTML, CSS and JavaScript, with GSAP and Lenis from a CDN; without them the pages still work. Reduced motion turns off the
+loader, the drifting, the circling and the smooth scroll. The Blender file and scripts are in [`blender/`](blender/README.md).
+
 ## Recipes and prompts
 
 - **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for

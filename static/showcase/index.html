@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Culnisense · Pick a dish</title>
+<meta name="description" content="Eleven Indian dishes, each modelled in Blender. Scroll sideways to pick one, then watch its steps or start cooking with Culnisense watching your pan.">
+<meta name="theme-color" content="#171310">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&family=Space+Grotesk:wght@400;500&display=swap">
+<link rel="preload" as="image" href="/static/showcase/menu/dish/paneer-butter-masala.webp">
+<link rel="stylesheet" href="/static/showcase/menu.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/demo">Culnisense</a>
+  <a class="bar-link" href="/">Open the app</a>
+</header>
+
+<main class="stage" id="stage">
+  <div class="ground" id="under" aria-hidden="true"></div>
+  <div class="ground" id="over" aria-hidden="true"></div>
+
+  <section class="track" id="track" aria-label="Dishes" aria-roledescription="carousel"></section>
+
+  <section class="info" aria-live="polite">
+    <p class="facts" id="facts"></p>
+    <h1 id="name">Paneer butter masala</h1>
+    <p class="uses" id="uses"></p>
+    <div class="acts">
+      <a class="btn" id="go" href="/demo/paneer-butter-masala">See the steps</a>
+      <a class="btn ghost" id="cook" href="/?dish=paneer-butter-masala">Start cooking</a>
+    </div>
+  </section>
+
+  <nav class="controls" aria-label="Move between dishes">
+    <button type="button" class="round" id="prev" aria-label="Previous dish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="round" id="next" aria-label="Next dish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+
+  <ul class="thumbs" id="thumbs" aria-label="Go to a dish"></ul>
+</main>
+
+<div class="wipe" id="wipe" aria-hidden="true"></div>
+
+<script src="/static/showcase/menu.js"></script>
+</body>
+</html>
