@@ -6,7 +6,7 @@ const Kitchens = (() => {
   const LIST = [
     { key: 'south', tag: 'tagsouth', title: 'kitsouth', dish: 'veg-biryani', ids: ['veg-biryani', 'plain-dosa', 'onion-sambar', 'upma', 'rasam', 'lemon-rice', 'tomato-rice', 'curd-rice', 'cabbage-poriyal', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'sweet-pongal'] },
     { key: 'north', tag: 'tagnorth', title: 'kitnorth', dish: 'paneer-butter-masala', ids: ['paneer-butter-masala', 'chana-masala', 'dal-tadka', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'jeera-rice', 'vegetable-pulao', 'khichdi', 'besan-chilla', 'vrat-aloo'] },
-    { key: 'jain', tag: 'tagjain', title: 'kitjain', note: 'jainnote', dish: 'sev-tameta', ids: ['sev-tameta', 'lemon-rice', 'jeera-rice', 'khichdi', 'curd-rice', 'makhana-kheer', 'semiya-payasam', 'rava-kesari', 'sweet-pongal', 'tea'] },
+    { key: 'jain', tag: 'tagjain', title: 'kitjain', note: 'jainnote', dish: 'sev-tameta', ids: ['sev-tameta', 'lemon-rice', 'jeera-rice', 'khichdi', 'makhana-kheer', 'semiya-payasam', 'rava-kesari', 'sweet-pongal', 'tea'] },
     { key: 'west', tag: 'tagwest', title: 'kitwest', dish: 'misal-pav', ids: ['misal-pav', 'pav-bhaji', 'poha', 'sev-tameta', 'sabudana-khichdi'] },
     { key: 'east', tag: 'tageast', title: 'kiteast', dish: 'alur-dom', ids: ['alur-dom', 'cholar-dal', 'begun-bhaja'] },
     { key: 'street', tag: 'tagstreet', title: 'kitstreet', dish: 'pav-bhaji', ids: ['pav-bhaji', 'misal-pav', 'poha', 'aloo-chaat', 'veg-thukpa', 'egg-bhurji', 'vegetable-maggi', 'masala-chai'] },
