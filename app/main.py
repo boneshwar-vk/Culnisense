@@ -4,11 +4,11 @@ from typing import Annotated
 from collections import defaultdict, deque
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import RedirectResponse, FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, labels, mcp, meter, sarvam_api as sv, store, trace, voice_agent
+from . import brain, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -124,10 +124,10 @@ def welcome(dish: str = ""):
 
 @app.get("/dishes/{dish}")
 def dish_page(dish: str):
-    """One dish: what goes in, and the steps, moved by scrolling. Made for one dish so far; the others open in the app."""
-    if dish != "paneer-butter-masala":
+    """One dish: what goes in, and the steps, moved by scrolling. A dish without such a page opens in the app."""
+    if dish not in pages.dishes():
         return RedirectResponse(f"/app?dish={dish}" if dish.replace("-", "").isalnum() else "/")
-    return FileResponse(config.ROOT / "static" / "landing" / "dish.html")
+    return HTMLResponse(pages.dish_page(dish))
 
 
 @app.get("/app")

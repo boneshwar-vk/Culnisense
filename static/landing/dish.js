@@ -16,11 +16,18 @@
   const PACE = 1.15;
   const DIST = 10, LENS = 3.2, HALF = DIST / LENS;           // HALF: half the height of the stage
 
-  /* ---- each ingredient: where it is on a wide screen, where on a phone, and the step it is used in ---- */
-  const PLAN = {
-    tomato: [-2.42, 1.7, -.45, 2, 1], onion: [-2.92, .5, -.45, 1.3, 0], cashew: [-2.94, -.5, -.52, -.7, 0], ginger: [-2.62, -1.46, -.45, -1.38, 1], butter: [-1.2, -2.16, -.45, -2.06, 0],
-    paneer: [2.42, 1.7, .45, 2, 4], chilli: [2.92, .48, .45, 1.3, 3], garam: [2.94, -.5, .52, -.7, 4], cream: [2.62, -1.46, .45, -1.38, 4], salt: [1.2, -2.16, .45, -2.06, 1]
+  /* ---- the dish: what goes in, the steps and the pictures come from dishes.json, through the page ---- */
+  const DISH = JSON.parse($('dish').textContent), LAST = DISH.stages.length - 1, HOME = `/static/landing/${DISH.id}/`;
+  // Round the bowl, from the top down: [x, y] on a wide screen, [x, y] on a phone; the left half has the first ones
+  const ROWS = {
+    5: [[2.42, 1.7, .45, 2], [2.92, .49, .45, 1.3], [2.94, -.5, .52, -.7], [2.62, -1.46, .45, -1.38], [1.2, -2.16, .45, -2.06]],
+    4: [[2.42, 1.7, .45, 2], [2.92, .4, .45, 1.3], [2.9, -.8, .52, -.7], [2.1, -1.9, .45, -1.45]]
   };
+  const PLAN = {}, middle = Math.ceil(DISH.parts.length / 2);
+  DISH.parts.forEach((p, i) => {
+    const left = i < middle, rows = ROWS[(left ? middle : DISH.parts.length - middle) > 4 ? 5 : 4], [x, y, u, v] = rows[left ? i : i - middle], d = left ? -1 : 1;
+    PLAN[p.key] = [d * x, y, d * u, v, p.step];
+  });
   // the pieces of each ingredient: picture, width, and where it sits in its group [x, y, z, turn]
   const SET = {
     tomato: [['tomato', .92, -.12, .1, 0, -.1], ['tomatohalf', .74, .52, -.34, .45, .18]],
@@ -32,21 +39,49 @@
     chilli: [['chillipowder', .82, .04, -.12, .2, 0], ['chilli', .74, -.2, .36, .1, -.35], ['chilli', .6, .42, .3, -.2, .8]],
     garam: [['garampowder', .6, .1, -.16, .4, 0], ['bayleaf', .36, -.42, .1, -.2, -.5], ['cardamom', .46, .5, .2, .3, .1], ['cinnamon', .15, -.08, .34, -.1, 1.1], ['cinnamon', .13, .2, .36, -.2, .8]],
     cream: [['cream', .86, 0, 0, .3, 0]],
-    salt: [['salt', .74, 0, 0, .2, 0]]
+    salt: [['salt', .74, 0, 0, .2, 0]],
+    rice: [['rice', 1.06, 0, 0, .2, 0]],
+    vegetables: [['carrot', .7, -.34, .12, 0, -.2], ['cauliflower', .6, .36, .2, .2, .1], ['potato', .56, .3, -.34, .4, 0], ['peas', .46, -.3, -.36, .5, 0]],
+    herbs: [['mint', .66, -.26, .06, .1, -.25], ['coriander', .6, .34, .02, .3, .3]],
+    curd: [['cream', .86, 0, 0, .3, 0]],
+    nuts: [['cashew', .42, -.12, .2, .2, .2], ['raisins', .56, .3, -.2, .4, 0], ['cashew2', .36, -.5, -.02, .1, 1.3], ['cashew', .36, .34, .34, .1, -.8], ['cashew2', .32, -.24, -.32, .3, 2.6]],
+    sev: [['sev', 1.04, 0, 0, .2, 0]],
+    mustard: [['mustard', .8, 0, 0, .2, 0]],
+    cumin: [['cumin', .82, 0, 0, .2, 0]],
+    greenchilli: [['greenchilli', .92, 0, 0, .2, 0]],
+    turmeric: [['turmeric', .82, 0, 0, .2, 0]],
+    jaggery: [['jaggery', .86, 0, 0, .2, 0]],
+    coriander: [['coriander', .78, -.14, 0, .2, -.2], ['coriander', .56, .4, .08, 0, .5]],
+    potato: [['potato', 1.02, 0, 0, .2, 0]],
+    peas: [['peas', .84, 0, 0, .2, 0]],
+    capsicum: [['capsicum', .84, 0, 0, .2, .05]],
+    lemon: [['lemon', .76, 0, 0, .2, .1]],
+    pav: [['pav', 1.1, 0, 0, .2, 0]],
+    noodles: [['noodles', .98, 0, 0, .2, 0]],
+    carrot: [['carrot', 1, 0, 0, .2, -.1]],
+    cabbage: [['cabbage', .96, 0, 0, .2, 0]],
+    springonion: [['springonion', .8, 0, 0, .2, .3]],
+    soy: [['tamarindchutney', .78, 0, 0, .2, 0]],
+    chaatmasala: [['garampowder', .8, 0, 0, .2, 0]],
+    greenchutney: [['greenchutney', .84, 0, 0, .2, 0]],
+    tamarind: [['tamarindchutney', .7, .22, -.16, .3, 0], ['tamarind', .84, -.22, .16, 0, .2]],
+    pomegranate: [['pomegranate', .86, 0, 0, .2, 0]]
   };
   const WHOLE = ['chilli', 'bayleaf', 'cinnamon', 'cardamom'];      // shown, but it is their powder that goes in
   const names = Object.keys(PLAN), items = [];
   const seed = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
   for (const [k, name] of names.entries()) SET[name].forEach(([pic, w, x, y, z, turn], i) => items.push({ name, pic, w, off: [x, y, z], turn, k, i, r: seed(items.length + 1), r2: seed(items.length + 40) }));
-  items.push({ name: 'butter', pic: 'butter', w: .62, off: [0, 0, .1], turn: .5, k: names.indexOf('butter'), i: 1, r: .3, r2: .6, late: 3 });
-  const row = p => { const st = p.late ?? PLAN[p.name][4], all = names.filter(n => PLAN[n][4] === st || (st === 3 && n === 'butter')), n = all.length; return n < 2 ? 0 : all.indexOf(p.name) / (n - 1) * 2 - 1; };
+  for (const { key, step } of DISH.again || []) items.push({ name: key, pic: SET[key][0][0], w: .62, off: [0, 0, .1], turn: .5, k: names.indexOf(key), i: 1, r: .3, r2: .6, late: step });      // the rest of it goes in later
+  const ASIDE = DISH.parts.filter(p => p.aside).map(p => p.key);      // held over the pan but not put in: a lemon is squeezed, bread is toasted beside it
+  const row = p => { const st = p.late ?? PLAN[p.name][4], all = names.filter(n => PLAN[n][4] === st || (DISH.again || []).some(a => a.step === st && a.key === n)), n = all.length; return n < 2 ? 0 : all.indexOf(p.name) / (n - 1) * 2 - 1; };
+  const SPREAD = DISH.stages.map((_, st) => names.filter(n => PLAN[n][4] === st).length > 3 ? 1.7 : 1.25);      // how wide they hang over the pan
   // where each piece drops into the bowl: side by side, in the order in which they hang above it (-.5 to .5)
-  for (let st = 0; st < 5; st++) {
-    const mine = items.filter(p => (p.late ?? PLAN[p.name][4]) === st).sort((a, b) => row(a) * 1.25 + a.off[0] * .85 - row(b) * 1.25 - b.off[0] * .85);
+  for (let st = 0; st <= LAST; st++) {
+    const mine = items.filter(p => (p.late ?? PLAN[p.name][4]) === st).sort((a, b) => row(a) * SPREAD[st] + a.off[0] * .85 - row(b) * SPREAD[st] - b.off[0] * .85);
     mine.forEach((p, i) => { p.slot = (i + .5) / mine.length - .5; });
   }
   let cells = {}, pans = false, width = 1, space = 10, intro = 0;         // intro: the page has just opened, 0 to 1
-  const view = { dist: DIST, lens: LENS, shift: 0, rise: 0, tilt: 0, ground: [16 / 255, 27 / 255, 35 / 255], time: 0 };
+  const view = { dist: DIST, lens: LENS, shift: 0, rise: 0, tilt: 0, ground: [16 / 255, 27 / 255, 35 / 255], tone: DISH.tone, time: 0 };
   const parts = [...$('parts').children], says = [...document.querySelectorAll('.say')], lines = $('lines');
   const paths = parts.map(() => lines.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')));
 
@@ -56,7 +91,7 @@
     width = innerWidth / $('pin').clientHeight; tall = width < 1; half = HALF * width; space = half * 2 + 3.2; fit = tall ? Math.min(1, half / 1.5) : Math.min(1, half / 5);
     lift = $('pin').clientHeight < 520 ? .34 : 0;           // a phone on its side: up, clear of the buttons
     low = $('pin').clientHeight < 760; edge = innerWidth > 1200 ? 48 : 24;
-    DONE = STEP + 4 * PACE + 1.15; END = DONE + .55;
+    DONE = STEP + LAST * PACE + 1.15; END = DONE + .55;
     root.style.setProperty('--long', END + 1);
     parts.forEach(p => { p.box = [p.offsetWidth, p.offsetHeight]; });
     if (parts.some(p => p.box[1] > 90 || (tall && p.box[0] > 100))) return leave();             // very large letters do not fit round the bowl: the still page reads better
@@ -83,10 +118,10 @@
     // one bowl all the way: it empties, moves over to be cooked in, and what is in it changes until it is the dish again
     const come = ramp(s, OUT - .1, STEP - .5), last = ramp(s, DONE - .75, DONE - .1);
     const bx = mix(mix(ring.x, pan.x, come), bowl.x, last), by = mix(mix(ring.y, pan.y, come), bowl.y, last), bw = mix(mix(ring.w, pan.w, come), bowl.w, last);
-    const inside = ['empty', 'pan1', 'pan2', 'bare', 'pan4', 'bowl'], n = inside.map((_, i) => i ? ramp(s, STEP + (i - 1) * PACE - .06, STEP + (i - 1) * PACE + .26) : 1);
+    const inside = ['empty', ...DISH.stages], n = inside.map((_, i) => i ? ramp(s, STEP + (i - 1) * PACE - .06, STEP + (i - 1) * PACE + .26) : 1);
     let top = n.length - 1; while (top && !n[top]) top--;
     const left = 1 - ramp(s, GO + .1, OUT);
-    out.push(...dish(bx, by, bw, top ? [[inside[top], n[top]], [inside[top - 1], 1]] : [['bowl', 1 - ramp(s, GO, GO + .22)], ['bare', ramp(left, .01, .1), left], ['empty', 1]], 1, time));
+    out.push(...dish(bx, by, bw, top ? [[inside[top], n[top]], [inside[top - 1], 1]] : [['bowl', 1 - ramp(s, GO, GO + .22)], [DISH.drain, ramp(left, .01, .1), left], ['empty', 1]], 1, time));
     for (const p of items) {
       const c = cells[p.pic]; if (!c) continue;
       const step = p.late ?? PLAN[p.name][4], mid = STEP + step * PACE, at = place(p.name), size = GROUP(), first = step === 0;
@@ -101,14 +136,14 @@
       const g = ramp(s, first ? OUT - .05 + p.r * .1 : OUT + .2, first ? STEP - .5 + p.r * .05 : OUT + .21), away = first ? 0 : clamp((s - GO + .05 - .03 * (p.k % 5)) / .72);
       if (away) { const f = away * away * (2 - away), d = Math.hypot(r[0], r[1]) || 1; x += (tall ? Math.sign(at[0]) : r[0] / d) * f * (half + 2.5); y += r[1] / d * f * (tall ? .9 : 3) + f * .4; spin[2] += f * 1.6 * (p.r - .5); }
       if (g > 0) {
-        const spot = p.slot * pan.w * .56, hx = step * space - slide + pan.x + (p.off[0] * .85 + row(p) * 1.25) * (tall ? .62 : 1), hy = pan.y + pan.w * TOP + (tall ? 1.6 : 2.05) + p.off[1] * .7 + (1 - Math.abs(row(p))) * .35;
-        const f = clamp((s - mid + .3 - p.r * .16) / .32), fall = f * f, surface = pan.y + pan.w * TOP * .62;
+        const spot = p.slot * pan.w * .56, hx = step * space - slide + pan.x + (p.off[0] * .85 + row(p) * SPREAD[step]) * (tall ? .62 : 1), hy = pan.y + pan.w * TOP + (tall ? 1.6 : 2.05) + p.off[1] * .7 + (1 - Math.abs(row(p))) * .35;
+        const f = ASIDE.includes(p.name) ? 0 : clamp((s - mid + .3 - p.r * .16) / .32), fall = f * f, surface = pan.y + pan.w * TOP * .62;
         x = mix(x, mix(hx, pan.x + spot, fall), g); y = mix(y, mix(hy, surface - .75, fall), g) + (first ? Math.sin(g * Math.PI) * .5 : 0); z = mix(z, .1 + p.r2 * .3, g);
         spin = [spin[0] + f * 1.2 * (p.r - .5), spin[1], spin[2] + f * 2.4 * (p.r2 - .5)]; scale = mix(size, tall ? .62 : .86, g) * mix(1, .8, fall);
-        if (f > .02) { line = surface - .12 + (p.r2 - .5) * .1; over = 6; dry = step < 3; }
+        if (f > .02) { line = surface - .12 + (p.r2 - .5) * .1; over = 6; dry = step < DISH.wet; }
         if (WHOLE.includes(p.pic)) alpha *= 1 - ramp(f, 0, .25);
         if (p.late) alpha *= ramp(s, mid - .9, mid - .6);
-        alpha *= 1 - ramp(f, .8, 1);
+        alpha *= 1 - ramp(f, .8, 1); if (ASIDE.includes(p.name)) alpha *= 1 - ramp(s, mid + .3, mid + .55);
       }
       p.at = [x, y, z];
       if (Math.abs(x) > half + 1.5) continue;
@@ -130,7 +165,7 @@
   /* ---- words ---- */
   function words(s) {
     const on = { dish: 1 - ramp(s, GO, GO + .3), served: ramp(s, DONE - .35, DONE) };
-    for (let i = 0; i < 5; i++) { const m = STEP + i * PACE; on['s' + i] = ramp(s, m - .5, m - .28) * (1 - ramp(s, m + .5, m + .72)); }
+    for (let i = 0; i <= LAST; i++) { const m = STEP + i * PACE; on['s' + i] = ramp(s, m - .5, m - .28) * (1 - ramp(s, m + .5, m + .72)); }
     for (const e of says) {
       const v = on[e.dataset.scene], m = e.dataset.scene;
       e.style.opacity = v.toFixed(3); e.style.visibility = v > .01 ? 'visible' : 'hidden';
@@ -213,10 +248,10 @@
 
   async function begin() {
     try {
-      cells = await (await fetch('/static/landing/pieces.json')).json();
-      await Promise.all([Stage.load('bowl', '/static/landing/bowl'), Stage.load('parts', '/static/landing/parts')]);
+      cells = await (await fetch(HOME + 'pieces.json')).json();
+      await Promise.all([Stage.load('bowl', HOME + 'bowl'), Stage.load('parts', HOME + 'parts')]);
     } catch (_) { return false; }                            // the still page stays
-    const more = () => Stage.load('pans', '/static/landing/pans').then(() => { pans = true; });
+    const more = () => Stage.load('pans', HOME + 'pans').then(() => { pans = true; });
     more().catch(() => more().catch(leave));
     root.classList.add('live'); measure(); if (!root.classList.contains('live')) return false;
     if (kept > .05) { scrollTo({ top: kept * high, behavior: 'instant' }); intro = 1; }

@@ -30,6 +30,8 @@ h1{font-size:clamp(23px,2.7vw,42px);line-height:1.15;letter-spacing:-.01em;text-
 .step p,.served p{margin-top:.7em}
 .step .min{color:var(--ink)}
 .live .name{left:0;right:0;top:clamp(16px,3.4vh,34px);translate:none;max-width:none;padding:0 150px;text-align:center}
+.rest{color:var(--mist);font-size:clamp(16px,1.1vw,18px);text-align:center}
+.live .rest{left:0;right:0;top:calc(clamp(16px,3.4vh,34px) + clamp(23px,2.7vw,42px)*1.15 + 6px);translate:none;max-width:none;padding:0 150px}
 .home{display:inline-flex;align-items:center;gap:4px;min-height:52px;padding:0 16px 0 8px;font-weight:600;text-decoration:none;border-radius:16px}
 .home svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .live .home{position:absolute;z-index:4;left:calc(var(--edge) - 12px);top:clamp(12px,2.8vh,28px)}
@@ -67,6 +69,7 @@ html:not(.live) .play{justify-self:center;grid-row:4}
 @media (max-aspect-ratio:1/1){
   .live .say{left:var(--edge);right:var(--edge);max-width:none;top:auto;bottom:112px;translate:none}
   .live .name{left:0;right:0;top:20px;bottom:auto;padding:0 62px}
+  .live .rest{top:50px;bottom:auto;padding:0 40px;font-size:15px}
   .live .home{left:6px;top:8px;padding:0 12px}.live .home span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .live .parts li{white-space:normal;width:max-content;max-width:84px;line-height:1.12}
   .parts b{font-size:16px}.parts span{display:block;font-size:14.5px;margin-top:2px}

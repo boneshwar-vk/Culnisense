@@ -3,45 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Paneer butter masala, step by step: Culnisense</title>
-<meta name="description" content="What goes into paneer butter masala, and the five steps that turn it into the dish. Culnisense talks you through it, hands free.">
+<title>{{name}}, step by step: Culnisense</title>
+<meta name="description" content="{{description}}">
 <meta name="theme-color" content="#101B23">
 <link rel="icon" href="/static/pan.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="/static/landing/bowl.webp" type="image/webp">
+<link rel="preload" as="image" href="/static/landing/{{id}}/bowl.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/static/landing/dish.css">
 </head>
 <body>
-<a class="skip" href="/app?dish=paneer-butter-masala">Start cooking</a>
+<a class="skip" href="/app?dish={{id}}">Start cooking</a>
 <main>
-  <section class="film" id="film" aria-label="Paneer butter masala: what goes in, and how it is cooked">
+  <section class="film" id="film" aria-label="{{name}}: what goes in, and how it is cooked">
     <div class="pin" id="pin">
       <a class="home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg><span>Home</span></a>
-      <h1 class="say name" data-scene="dish">Paneer butter masala</h1>
-      <img class="still" src="/static/landing/bowl.webp" alt="A copper bowl of paneer butter masala" width="880" height="580">
+      <h1 class="say name" data-scene="dish">{{name}}</h1>
+      {{rest}}
+      <img class="still" src="/static/landing/{{id}}/bowl.webp" alt="{{name}} in a copper bowl" width="880" height="580">
       <canvas id="stage" aria-hidden="true"></canvas>
       <svg id="lines" aria-hidden="true"></svg>
 
       <ul class="parts" id="parts">
-        <li data-part="tomato"><b>Tomatoes</b><span>4</span></li>
-        <li data-part="onion"><b>Onion</b><span>1</span></li>
-        <li data-part="cashew"><b>Cashews</b><span>10</span></li>
-        <li data-part="ginger"><b>Ginger, garlic</b><span>1 tsp paste</span></li>
-        <li data-part="butter"><b>Butter</b><span>2 tbsp</span></li>
-        <li data-part="paneer"><b>Paneer</b><span>200 g</span></li>
-        <li data-part="chilli"><b>Kashmiri chilli</b><span>1 tsp</span></li>
-        <li data-part="garam"><b>Garam masala</b><span>half tsp</span></li>
-        <li data-part="cream"><b>Cream</b><span>3 tbsp</span></li>
-        <li data-part="salt"><b>Salt</b><span>to taste</span></li>
+        {{parts}}
       </ul>
 
       <ol class="steps">
-        <li class="say step" data-scene="s0"><i>1</i><h2>Fry onion and cashews in butter</h2><p>Use half the butter. Fry until the onion is soft and light golden.</p><p class="min">5 minutes</p></li>
-        <li class="say step" data-scene="s1"><i>2</i><h2>Add ginger, garlic, tomatoes and salt</h2><p>Cook until the tomatoes are soft.</p><p class="min">8 minutes</p></li>
-        <li class="say step" data-scene="s2"><i>3</i><h2>Turn off the flame and blend</h2><p>Let it cool first, then blend it smooth.</p><p class="min">5 minutes</p></li>
-        <li class="say step" data-scene="s3"><i>4</i><h2>Simmer with butter and chilli</h2><p>Heat the rest of the butter first. Simmer until thick, with butter showing at the edges.</p><p class="min">8 minutes</p></li>
-        <li class="say step" data-scene="s4"><i>5</i><h2>Paneer, garam masala, cream</h2><p>Stir gently, and turn off the stove.</p><p class="min">3 minutes</p></li>
+        {{steps}}
       </ol>
 
       <div class="say served" data-scene="served">
@@ -55,7 +43,8 @@
   </section>
 
 </main>
-<a class="try" id="try" href="/app?dish=paneer-butter-masala">Start cooking</a>
+<a class="try" id="try" href="/app?dish={{id}}">Start cooking</a>
+<script type="application/json" id="dish">{{data}}</script>
 <script src="/static/landing/stage.js"></script>
 <script src="/static/landing/dish.js"></script>
 </body>

@@ -75,6 +75,8 @@ class Tests(unittest.TestCase):
     def test_screens_and_recipes(self):
         self.assertIn("Culnisense", c.get("/").text)
         self.assertIn('href="/app"', c.get("/").text)                  # the landing page leads to the app
+        self.assertIn("Vegetable biryani", c.get("/dishes/veg-biryani").text)
+        self.assertEqual(c.get("/dishes/tea", follow_redirects=False).headers["location"], "/app?dish=tea")
         for app in ("/app", "/app?dish=tomato-rice", "/?dish=tomato-rice"):
             self.assertIn("app.js", c.get(app).text)
         self.assertGreaterEqual(len(c.get("/api/recipes").json()), 15)

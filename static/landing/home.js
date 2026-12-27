@@ -14,9 +14,10 @@
   $('menu').addEventListener('click', e => { if (e.target.closest('a[href^="#"]') && !wide.matches) set(false, false); });
   told();
   // the menu shows which part is being read; what is out of sight does not move
-  const links = [...document.querySelectorAll('#menu a[href^="#"]')], ring = document.querySelector('.ring');
+  const links = [...document.querySelectorAll('#menu a[href^="#"]')];
   const mark = id => links.forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) mark(e.target.id); }), { rootMargin: '-35% 0px -60%' });
   document.querySelectorAll('main section').forEach(s => seen.observe(s)); mark('kitchens');
-  new IntersectionObserver(([e]) => ring.classList.toggle('rest', !e.isIntersecting)).observe(ring);
+  const rings = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('rest', !e.isIntersecting)));
+  document.querySelectorAll('.ring').forEach(r => rings.observe(r));
 })();

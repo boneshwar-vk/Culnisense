@@ -33,6 +33,7 @@ const Stage = (() => {
   uniform vec4 edge;                                        // the sauce line: height, softness, on or off, time
   uniform vec3 ground;
   uniform vec4 cell;
+  uniform vec4 tone;                                        // the colour of the sauce, and how wet it leaves the steel
   uniform vec2 level;                                       // food going down in the bowl: how much of it is left, on or off
   in vec2 own;
   out vec4 o;
@@ -48,11 +49,11 @@ const Stage = (() => {
       float food=1.-smoothstep(rim-.09,rim+.02,far);
       c.rgb*=mix(1.,.62+.38*(1.-smoothstep(rim-.3,rim,far)),smoothstep(1.,.85,level.x));      // thinner and darker towards its edge
       // the steel it has left is still wet with it for a moment
-      float wall=length((own-mid)/oval), film=.42*(1.-smoothstep(.0,.42,far-rim))*(1.-smoothstep(.9,1.,wall))*smoothstep(0.,.3,level.x)*smoothstep(1.,.93,level.x);
-      c=c*food+vec4(vec3(.56,.24,.07)*film,film)*(1.-food);
+      float wall=length((own-mid)/oval), film=tone.a*(1.-smoothstep(.0,.42,far-rim))*(1.-smoothstep(.9,1.,wall))*smoothstep(0.,.3,level.x)*smoothstep(1.,.93,level.x);
+      c=c*food+vec4(tone.rgb*.74*film,film)*(1.-food);
     }
     float l=dot(c.rgb,vec3(.3,.6,.1));
-    vec3 sauce=vec3(.80,.30,.07)*(l*1.15+.05*c.a);          // rising out of the gravy: the sauce runs off from the top down
+    vec3 sauce=tone.rgb*(l*1.15+.05*c.a);          // rising out of the gravy: the sauce runs off from the top down
     float cling=look.w;
     if(edge.z>.5){
       float wave=sin(world.x*7.+edge.w*2.)*.02+sin(world.x*17.-edge.w)*.008, h=world.y-edge.x+wave;
@@ -77,7 +78,7 @@ const Stage = (() => {
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    for (const n of ['depth', 'cell', 'at', 'turn', 'size', 'cam', 'rise', 'sheet', 'look', 'edge', 'ground', 'level']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['depth', 'cell', 'at', 'turn', 'size', 'cam', 'rise', 'sheet', 'look', 'edge', 'ground', 'level', 'tone']) loc[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(loc.sheet, 0); gl.uniform1i(loc.depth, 1);
     const pts = [], idx = [];
     for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) pts.push(x / N, y / N);
@@ -109,10 +110,10 @@ const Stage = (() => {
     gl.viewport(0, 0, w, h);
     return w / h;
   }
-  // list: [{sheet, cell:[x,y,w,h] in pixels, at:[x,y,z], turn, w, deep, alpha, blur, shade, cling, line}]; view: {dist, lens, shift, rise, tilt, ground, time}
+  // list: [{sheet, cell:[x,y,w,h] in pixels, at:[x,y,z], turn, w, deep, alpha, blur, shade, cling, line}]; view: {dist, lens, shift, rise, tilt, ground, tone, time}
   function draw(list, view) {
     const aspect = fit(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform4f(loc.cam, view.dist, view.lens, aspect, view.shift || 0); gl.uniform2f(loc.rise, view.rise || 0, view.tilt || 0); gl.uniform3fv(loc.ground, view.ground);
+    gl.uniform4f(loc.cam, view.dist, view.lens, aspect, view.shift || 0); gl.uniform2f(loc.rise, view.rise || 0, view.tilt || 0); gl.uniform3fv(loc.ground, view.ground); gl.uniform4fv(loc.tone, view.tone);
     let bound = '';
     for (const p of list.filter(p => p.alpha > .004).sort((a, b) => a.at[2] + (a.over || 0) - b.at[2] - (b.over || 0))) {
       const s = sheets[p.sheet]; if (!s) continue;
