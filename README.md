@@ -156,12 +156,12 @@ most". Calls without a known price are counted and shown as such. `OWNER_CODE` l
 
 ## Dish showcase
 
-[`/showcase`](static/showcase/index.html) opens with an endless circle of 11 dishes. Every dish and every ingredient on these
+[`/demo`](static/showcase/index.html) opens with an endless circle of 11 dishes. Every dish and every ingredient on these
 pages was modelled and rendered in Blender, nothing was generated or photographed.
 
 - **Pick a dish.** Scroll, drag, swipe, use the arrows or the keyboard, or tap a small picture. The dish in front sets the
   colours of the page and its ingredients circle it. Choosing a dish lets its ingredients fall into it and opens the next page.
-- **Step preview** for paneer butter masala (`/showcase/paneer-butter-masala`) and tea (`/showcase/tea`): the dish's real
+- **Step preview** for paneer butter masala (`/demo/paneer-butter-masala`) and tea (`/demo/tea`): the dish's real
   recipe steps, drawn from Blender frames as you scroll (121 and 97 frames). Scrolling up takes the steps apart again. Paneer
   also has a spoon lifting out a cube and a make-your-own-bowl toy.
 - **Cooking.** "Start cooking" opens the app on that dish. Dishes without a preview go there straight away.

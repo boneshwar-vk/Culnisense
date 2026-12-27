@@ -330,7 +330,7 @@ class Showcase(unittest.TestCase):
             self.assertTrue((self.ROOT / src).exists(), src)
 
     def test_pick_a_dish(self):
-        page = TestClient(app).get("/showcase")
+        page = TestClient(app).get("/demo")
         self.assertEqual(page.status_code, 200)
         self.files_in(page.text)
         js = (self.ROOT / "menu.js").read_text()
@@ -343,7 +343,7 @@ class Showcase(unittest.TestCase):
 
     def test_step_previews(self):
         for dish, words, frames in (("paneer-butter-masala", "Five steps in one kadhai", 121), ("tea", "Four steps in one saucepan", 97)):
-            page = TestClient(app).get(f"/showcase/{dish}")
+            page = TestClient(app).get(f"/demo/{dish}")
             self.assertEqual(page.status_code, 200)
             self.assertIn(words, page.text)
             self.assertIn(f'data-frames="{frames}"', page.text)               # preview.js draws exactly this many
@@ -351,6 +351,6 @@ class Showcase(unittest.TestCase):
             self.files_in(page.text)
 
     def test_dish_without_preview_goes_to_cooking(self):
-        r = TestClient(app).get("/showcase/dal-tadka", follow_redirects=False)
+        r = TestClient(app).get("/demo/dal-tadka", follow_redirects=False)
         self.assertIn(r.status_code, (302, 307))
         self.assertEqual(r.headers["location"], "/?dish=dal-tadka")

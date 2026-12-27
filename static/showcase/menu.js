@@ -98,7 +98,7 @@
     $('#facts').textContent = `${d.region} · about ${d.min} minutes on the stove · ${d.steps} steps`;
     $('#uses').textContent = d.uses;
     const steps = $('#go'), cook = $('#cook');
-    steps.hidden = !d.preview; steps.href = `/showcase/${d.id}`;
+    steps.hidden = !d.preview; steps.href = `/demo/${d.id}`;
     cook.href = `/?dish=${d.id}`; cook.className = d.preview ? 'btn ghost' : 'btn';
     slides.forEach((s, k) => { s.tb.setAttribute('aria-current', k === i); s.b.tabIndex = k === i ? 0 : -1; });
   }
@@ -195,12 +195,12 @@
     leaving = true; $('#wipe').classList.add('on'); setTimeout(() => open(d), 900);
   }
   function back() { leaving = false; gather = 0; $('#wipe').classList.remove('on'); }
-  function open(d) { location.href = d.preview ? `/showcase/${d.id}` : `/?dish=${d.id}`; }
+  function open(d) { location.href = d.preview ? `/demo/${d.id}` : `/?dish=${d.id}`; }
   $('#go').addEventListener('click', e => { e.preventDefault(); choose(); });
   $('#cook').addEventListener('click', e => { if (!DISHES[now].preview) { e.preventDefault(); choose(); } });
   addEventListener('pageshow', e => { if (e.persisted) back(); });          // the browser's back button
 
-  // a link like /showcase#tea starts on that dish
+  // a link like /demo#tea starts on that dish
   const start = Math.max(0, DISHES.findIndex(d => d.id === location.hash.slice(1)));
   pos = goal = start; measure(); new ResizeObserver(measure).observe(track);
   requestAnimationFrame(frame);

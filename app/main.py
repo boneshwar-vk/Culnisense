@@ -125,16 +125,16 @@ SHOWCASE = config.ROOT / "static" / "showcase"
 PREVIEWS = ("paneer-butter-masala", "tea")             # dishes with a step-by-step preview; the rest go straight to cooking
 
 
-@app.get("/showcase")
+@app.get("/demo")
 def showcase():
     """Pick a dish: a sideways scroll of dishes rendered in Blender."""
     return FileResponse(SHOWCASE / "index.html")
 
 
-@app.get("/showcase/{dish}")
+@app.get("/demo/{dish}")
 def showcase_dish(dish: str):
     if dish not in PREVIEWS:
-        return RedirectResponse(f"/?dish={dish}" if dish.replace("-", "").isalnum() else "/showcase")
+        return RedirectResponse(f"/?dish={dish}" if dish.replace("-", "").isalnum() else "/demo")
     return FileResponse(SHOWCASE / dish / "index.html")
 
 
