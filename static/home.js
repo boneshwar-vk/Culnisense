@@ -7,7 +7,8 @@ const Home = (() => {
     curries: [FIRST, 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam', 'misal-pav', 'alur-dom', 'vrat-aloo', 'sev-tameta', 'cholar-dal'],
     teatime: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'makhana-kheer', 'sweet-pongal']
   };
-  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma'];
+  const FRONT = ['south', 'north', 'jain', 'west', 'street', 'east'];        // two columns, three rows; the other kitchens are in ways()
+  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma', 'rava-kesari'];
   const PLANS = {
     planquick: ['lemon-rice', 'dal-tadka', 'besan-chilla', 'aloo-jeera', 'paneer-bhurji', 'rasam', 'curd-rice'],
     plansouth: ['onion-sambar', 'tomato-rice', 'cabbage-poriyal', 'rasam', 'upma', 'plain-dosa', 'sweet-pongal'],
@@ -69,16 +70,16 @@ const Home = (() => {
 
   function browse() {
     const said = typeof Reviews === 'object' && Reviews.latest(), some = said && said.querySelector('ul'), week = plans();
-    if (some) { said.querySelector('h2').classList.add('ruled'); said.querySelectorAll('li').forEach(faces); }
+    if (some) said.querySelectorAll('li').forEach(faces);
     else if (said) { said.className = 'unsaid'; said.querySelector('h2').remove(); }                   // no reviews yet: one line under the plans
-    fill($('v-browse'), masthead(), unfinished(), kitchens(), pair('two', how(), easy()),
+    fill($('v-browse'), masthead(), unfinished(), kitchens(), how(), easy(),
       ...some ? [said.querySelector('li') && said, week] : [week, said && said.textContent && said], ways());
+    $('v-browse').querySelectorAll(':scope>section:not(.how-to,.resume)>h2').forEach(h => h.classList.add('ruled'));       // every heading alike
   }
   function faces(li, n) {                                      // the dish beside what was said about it
     const name = li.querySelector('.rev-dish')?.textContent, r = items().find(r => r.name === name), pic = r && picture(r.id, 'said-' + n);
     if (pic) li.prepend(pic); else li.remove();
   }
-  function pair(cls, ...parts) { const d = el('div', cls); d.append(...parts.filter(Boolean)); return d; }
   function masthead() {
     const h = el('header', 'mast'), name = el('div', 'name'), acts = el('div', 'acts'), shelf = el('div', 'shelf');
     const act = (key, icon) => { const b = button(key === 'search' ? 'soft' : 'quiet', '', () => view(key), key); b.append(symbol(icon), el('span', '', S.t[key])); return b; };
@@ -90,7 +91,7 @@ const Home = (() => {
   }
   function symbol(id) { const s = ink(id); s.setAttribute('class', 'i'); return s; }
   function kitchens() {
-    const tiles = Kitchens.LIST.map(k => {
+    const tiles = FRONT.map(key => Kitchens.LIST.find(k => k.key === key)).map(k => {
       const open = button('open', '', () => view('group', k.key), 'kit-' + k.key), r = dish(k.dish);
       open.append(...[picture(k.dish, 'kit-'), el('span', 'tag', S.t[k.tag])].filter(Boolean)); open.setAttribute('aria-label', S.t[k.title]);
       return [open, r && cook('dishname', r, 'cover-')];
@@ -109,7 +110,7 @@ const Home = (() => {
   }
   function how() {
     const s = section(S.t.howit, list('steps', [S.t.how1, S.t.how2, S.t.how3].map(t => el('span', '', t))));
-    s.className = 'how-to'; s.append(ink('h-chai'));
+    s.className = 'how-to';
     if (demo) s.append(leave('link', S.t.trydemo, startDemo, 'demo'));
     return s;
   }
@@ -122,9 +123,9 @@ const Home = (() => {
     })));
     s.className = 'first'; return s;
   }
-  function ways() {                                            // the lists that are not a kitchen
-    const own = Records.recipes().length;
-    return section(S.t.waysmore, list('lines ways', ['breakfast', 'rice', 'curries', 'teatime', 'under15', 'alldishes', own && 'yourrecipes'].filter(Boolean).map(k => {
+  function ways() {                                            // the lists without a photograph above
+    const own = Records.recipes().length, rest = Kitchens.LIST.map(k => k.key).filter(k => !FRONT.includes(k));
+    return section(S.t.waysmore, list('lines ways', ['breakfast', 'rice', 'curries', 'teatime', ...rest, 'under15', 'alldishes', own && 'yourrecipes'].filter(Boolean).map(k => {
       const b = button('line', '', () => view('group', k), 'group-' + k);
       b.append(el('span', '', label(k)), el('span', 'mist', String(GROUPS[k] ? GROUPS[k]().length : own)));
       return b;
