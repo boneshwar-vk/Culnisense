@@ -121,6 +121,12 @@ def home():
     return FileResponse(config.ROOT / "static" / "index.html")
 
 
+@app.get("/showcase/paneer-butter-masala")
+def showcase():
+    """A scroll-through page for one dish, with pictures rendered in Blender."""
+    return FileResponse(config.ROOT / "static" / "showcase" / "paneer-butter-masala" / "index.html")
+
+
 @app.get("/api/config")
 def app_config():
     return {"ready": config.HAS_KEY, "languages": {k: v[0] for k, v in config.LANGUAGES.items()},

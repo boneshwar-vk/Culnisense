@@ -154,6 +154,26 @@ a circle); `credit`; `videos`, each `{id, title}` for YouTube or `{src, label}` 
 `CREDITS_START` with its date in `CREDITS_DATE`; the app takes off what it uses, at the prices in `app/prices.json`, and says "at
 most". Calls without a known price are counted and shown as such. `OWNER_CODE` lets you see the balance; `SHOW_BALANCE=1` shows it to everyone.
 
+## Dish showcase
+
+[`/showcase/paneer-butter-masala`](static/showcase/paneer-butter-masala/index.html) is a scroll-through page for one dish. Every
+pan, paneer cube and tomato on it was modelled and rendered in Blender, nothing was generated or photographed.
+
+| Part | What happens |
+|---|---|
+| Opening | A short loader, then the dish with ingredients drifting on three depths that lean with the pointer |
+| What goes in | The recipe's ingredients, from `app/recipes_data.py` |
+| Spoon | Scrolling dips a spoon into the kadhai and lifts out a paneer cube; the dish under it is rendered without that cube |
+| Five steps | 121 frames drawn on a canvas as you scroll, one stretch per step of the real recipe; scrolling up takes the steps apart again |
+| Gravy | A wave rises up the screen into the next part |
+| Make your own bowl | Tap gravy, paneer, butter, cashew, chilli or cream and it flies into the kadhai. A toy, not an order |
+| End | The ingredients circle the dish and close in; "Start cooking" opens the app on this dish |
+
+Plain HTML, CSS and JavaScript, with GSAP and Lenis from a CDN; without them the page still scrolls and every scroll-driven part
+still works. Reduced motion turns off the loader, the drifting and the smooth scroll.
+
+The Blender file and scripts are in [`blender/`](blender/README.md).
+
 ## Recipes and prompts
 
 - **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for

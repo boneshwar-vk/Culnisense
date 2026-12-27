@@ -320,3 +320,14 @@ class Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Showcase(unittest.TestCase):
+    def test_page_and_frames(self):
+        page = TestClient(app).get("/showcase/paneer-butter-masala")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Five steps in one kadhai", page.text)
+        root = config.ROOT / "static" / "showcase" / "paneer-butter-masala"
+        self.assertEqual(len(list((root / "frames").glob("f_*.webp"))), 121)       # showcase.js draws exactly this many
+        for src in __import__("re").findall(r'/static/showcase/paneer-butter-masala/([\w/.-]+)', page.text):
+            self.assertTrue((root / src).exists(), src)
