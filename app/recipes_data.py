@@ -15,223 +15,234 @@ SMOKE = "heavy smoke or food turning black"
 BOILOVER = "liquid rising to the rim and about to spill"
 
 RECIPES = [
-    R("tomato-rice", "Tomato rice", "South", ["1 cup rice, cooked", "3 tomatoes", "1 onion", "2 tbsp oil", "1 tsp mustard seeds", "curry leaves", "1 tsp chilli powder", "half tsp turmeric", "salt"], [
-        ("Heat the oil and add the mustard seeds.", "mustard seeds popping or visibly crackled", SMOKE, 2),
-        ("Add curry leaves and chopped onion. Stir now and then.", "onion evenly light golden brown", SMOKE, 6),
-        ("Add the chopped tomatoes, turmeric, chilli powder and salt.", "tomatoes soft, broken down and mushy", SMOKE, 7),
-        ("Cook until the oil separates from the masala.", "thick paste with oil visible at the edges", SMOKE, 3),
-        ("Add the cooked rice and mix gently. Turn off the stove.", "rice evenly coated in the red masala", SMOKE, 3)]),
-    R("onion-sambar", "Onion sambar", "South", ["half cup toor dal, cooked", "10 small onions", "1 tomato", "tamarind water", "2 tsp sambar powder", "tempering spices", "salt"], [
-        ("Heat oil and fry the peeled onions.", "onions glossy and lightly golden", SMOKE, 5),
-        ("Add tomato, tamarind water, sambar powder and salt.", "liquid boiling steadily", BOILOVER, 3),
-        ("Let it simmer until the raw smell goes.", "liquid slightly reduced with onions tender", BOILOVER, 8),
-        ("Add the cooked dal and stir.", "uniform sambar just starting to froth", BOILOVER, 5)]),
+    R("tomato-rice", "Tomato rice", "South", ["1 cup rice, cooked and cooled (about 3 cups cooked)", "3 tomatoes", "1 onion", "2 tbsp oil", "1 tsp mustard seeds", "1 tsp urad dal", "1 tsp chana dal", "10 curry leaves", "1 tsp chilli powder", "half tsp turmeric", "1 tsp salt"], [
+        ("Heat the oil on medium flame and add the mustard seeds. When they pop, add the urad dal and chana dal and fry until golden.", "mustard seeds popped and dal light golden", SMOKE, 3),
+        ("Add the curry leaves and the chopped onion. Stir now and then.", "onion evenly light golden brown", SMOKE, 6),
+        ("Add the chopped tomatoes, turmeric, chilli powder and salt. Stir and mash them as they soften.", "tomatoes soft, broken down and mushy", SMOKE, 7),
+        ("Cook on low until the oil separates from the masala.", "thick paste with oil visible at the edges", SMOKE, 3),
+        ("Add the cooked rice and mix gently on low until it is steaming hot. Turn off the stove.", "rice evenly coated in the red masala", SMOKE, 3)]),
+    R("onion-sambar", "Onion sambar", "South", ["half cup toor dal, cooked very soft and mashed", "20 small onions, peeled", "1 tomato", "half tbsp tamarind, soaked in half cup hot water", "1 and a half cups water", "2 tsp sambar powder", "1 tsp salt", "1 tbsp oil", "1 tbsp ghee", "1 tsp mustard seeds", "2 dried red chillies", "10 curry leaves", "a pinch of hing"], [
+        ("Heat the oil in a deep pot and fry the peeled onions on medium flame.", "onions glossy and lightly golden", SMOKE, 5),
+        ("Add the chopped tomato and cook until soft. Squeeze the tamarind, strain its water into the pot, and add the sambar powder, salt and 1 and a half cups water.", "liquid boiling steadily", BOILOVER, 5),
+        ("Let it simmer on low until the raw tamarind smell goes and the onions are tender.", "liquid slightly reduced with onions tender", BOILOVER, 8),
+        ("Add the mashed dal and stir well. Let it simmer until it just starts to froth, then turn off the stove.", "uniform sambar just starting to froth", BOILOVER, 5),
+        ("Heat the ghee in a small pan and add the mustard seeds. When they pop, add the red chillies, curry leaves and hing, turn off the stove and pour it over the sambar.", "mustard seeds and curry leaves floating on top", SMOKE, 2)]),
     R("tea", "Tea", "All India", ["1 cup water", "half cup milk", "2 tsp tea leaves", "2 tsp sugar"], [
         ("Boil the water.", "water at a rolling boil", BOILOVER, 3),
         ("Add tea leaves and sugar.", "water turned deep brown", BOILOVER, 2),
         ("Add milk and watch closely.", "tea rising up with froth", BOILOVER, 3),
         ("Lower the flame, simmer briefly, turn off and strain.", "even light brown colour", BOILOVER, 2)]),
-    R("masala-chai", "Masala chai", "All India", ["1 cup water", "1 cup milk", "2 tsp tea leaves", "sugar", "ginger", "1 cardamom"], [
-        ("Boil water with crushed ginger and cardamom.", "water at a rolling boil", BOILOVER, 4),
-        ("Add tea leaves and sugar.", "water turned deep brown", BOILOVER, 2),
-        ("Add milk and watch closely.", "tea rising up with froth", BOILOVER, 3),
-        ("Lower the flame and simmer, then strain.", "even rich caramel brown colour", BOILOVER, 2)]),
-    R("lemon-rice", "Lemon rice", "South", ["cooked rice", "1 lemon", "peanuts", "mustard seeds", "turmeric", "green chilli", "salt"], [
-        ("Heat oil, add mustard seeds.", "mustard seeds popping", SMOKE, 2),
-        ("Fry peanuts, chilli and curry leaves.", "peanuts golden", SMOKE, 3),
-        ("Turn off the stove, add turmeric, salt and lemon juice.", "", SMOKE, 1),
-        ("Mix in the rice gently.", "rice evenly yellow", SMOKE, 3)]),
-    R("jeera-rice", "Jeera rice", "North", ["1 cup basmati rice", "2 cups water", "2 tsp cumin", "ghee", "salt"], [
-        ("Heat ghee and add cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
-        ("Add soaked rice, water and salt. Bring to a boil.", "water boiling around the rice", BOILOVER, 6),
-        ("Cover and cook on low.", "", BOILOVER, 12),
-        ("Rest it, then fluff with a fork.", "", SMOKE, 5)]),
-    R("upma", "Rava upma", "South", ["1 cup rava", "2.5 cups water", "1 onion", "mustard seeds", "urad dal", "ginger", "salt"], [
-        ("Dry roast the rava and set it aside.", "rava fragrant-looking and slightly off-white, not brown", SMOKE, 5),
-        ("Temper mustard seeds and urad dal in oil.", "dal golden", SMOKE, 3),
-        ("Add onion and ginger.", "onion translucent", SMOKE, 4),
-        ("Add water and salt, bring to a boil.", "water at a rolling boil", BOILOVER, 4),
-        ("Pour the rava slowly while stirring, then cover on low.", "thick upma that holds its shape", SMOKE, 4)]),
-    R("poha", "Kanda poha", "West", ["2 cups poha", "1 onion", "peanuts", "mustard seeds", "turmeric", "lemon"], [
-        ("Rinse the poha and let it drain.", "poha soft and fluffy, not mushy", "", 5),
-        ("Heat oil, fry peanuts and mustard seeds.", "peanuts golden and seeds popped", SMOKE, 4),
-        ("Add onion and turmeric.", "onion soft and translucent", SMOKE, 5),
-        ("Add poha and salt, toss and cover briefly.", "poha evenly yellow", SMOKE, 4)]),
-    R("omelette", "Masala omelette", "All India", ["2 eggs", "1 small onion", "green chilli", "coriander", "salt", "oil"], [
-        ("Beat eggs with onion, chilli, coriander and salt.", "mixture uniform and slightly frothy", "", 3),
-        ("Heat oil in the pan and pour the mixture.", "edges set and lifting", SMOKE, 3),
-        ("Flip it gently.", "both sides set with golden patches, no runny egg", SMOKE, 2)], diet="egg"),
-    R("plain-dosa", "Plain dosa", "South", ["dosa batter", "oil or ghee"], [
-        ("Heat the pan, then spread a ladle of batter in circles.", "batter spread thin and round", SMOKE, 1),
-        ("Drizzle oil and wait.", "edges brown and lifting from the pan", SMOKE, 3),
-        ("Fold and take it off.", "dosa removed from the pan", SMOKE, 1)]),
-    R("aloo-jeera", "Aloo jeera", "North", ["3 boiled potatoes", "cumin", "turmeric", "chilli powder", "coriander", "oil", "salt"], [
-        ("Heat oil and add cumin.", "cumin darkened and sizzling", SMOKE, 2),
-        ("Add cubed potatoes and spices.", "potatoes evenly coated", SMOKE, 3),
-        ("Fry, turning now and then.", "potatoes with golden crisp edges", SMOKE, 8)]),
-    R("dal-tadka", "Dal tadka", "North", ["1 cup cooked toor dal", "cumin", "garlic", "1 onion", "1 tomato", "ghee", "turmeric", "salt"], [
-        ("Simmer the cooked dal with turmeric and salt.", "dal gently bubbling and smooth", BOILOVER, 5),
-        ("In another pan heat ghee, add cumin and garlic.", "garlic light golden", SMOKE, 3),
-        ("Add onion and tomato.", "tomato soft and masala thick", SMOKE, 7),
-        ("Pour the tempering over the dal.", "tempering floating on the dal", SMOKE, 1)]),
-    R("bhindi-fry", "Bhindi fry", "North", ["250 g okra", "1 onion", "turmeric", "chilli powder", "amchur", "oil", "salt"], [
-        ("Heat oil and add dry, sliced okra.", "okra spread in the pan and sizzling", SMOKE, 2),
-        ("Cook uncovered, stirring now and then.", "okra darker green, shrunk and no longer sticky", SMOKE, 10),
-        ("Add onion and spices.", "onion soft and okra lightly browned", SMOKE, 6)]),
-    R("semiya-payasam", "Semiya payasam", "South", ["half cup vermicelli", "3 cups milk", "sugar", "ghee", "cashews", "cardamom"], [
-        ("Roast cashews and vermicelli in ghee.", "vermicelli golden brown", SMOKE, 4),
-        ("Add milk and bring to a boil.", "milk rising and bubbling", BOILOVER, 7),
-        ("Simmer and stir.", "vermicelli plump and milk slightly thick", BOILOVER, 8),
-        ("Add sugar and cardamom.", "sugar dissolved and payasam creamy", BOILOVER, 3)]),
-    R("vegetable-pulao", "Vegetable pulao", "North", ["1 cup rice", "mixed vegetables", "whole spices", "1 onion", "2 cups water", "salt"], [
-        ("Fry whole spices and onion in oil.", "onion golden", SMOKE, 6),
-        ("Add vegetables.", "vegetables glossy and bright", SMOKE, 4),
-        ("Add rice, water and salt and bring to a boil.", "water boiling", BOILOVER, 5),
-        ("Cover and cook on low.", "", SMOKE, 14)]),
-    R("rasam", "Tomato rasam", "South", ["2 tomatoes", "tamarind water", "rasam powder", "cooked dal water", "mustard seeds", "curry leaves", "salt"], [
-        ("Boil mashed tomatoes with tamarind water, rasam powder and salt.", "liquid boiling and tomato broken down", BOILOVER, 8),
-        ("Add dal water and watch.", "froth forming on top, not yet at a full boil", BOILOVER, 4),
-        ("Turn off and add a mustard tempering.", "tempering floating on top", SMOKE, 2)]),
-    R("khichdi", "Moong dal khichdi", "North", ["half cup rice", "half cup moong dal", "cumin", "turmeric", "ghee", "salt", "3 cups water"], [
-        ("Heat ghee and add cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
-        ("Add washed rice and dal, turmeric, salt and water. Bring to a boil.", "water boiling steadily", BOILOVER, 6),
-        ("Cover and cook on low.", "", BOILOVER, 20),
-        ("Stir and mash lightly.", "soft porridge with no separate water", SMOKE, 2)]),
-    R("egg-bhurji", "Egg bhurji", "All India", ["3 eggs", "1 onion", "1 tomato", "1 green chilli", "oil", "salt"], [
-        ("Heat oil and fry the onion and chilli.", "onion soft and light golden", SMOKE, 4),
-        ("Add tomato and salt.", "tomato soft and mushy", SMOKE, 3),
-        ("Pour in the beaten eggs and keep scrambling.", "eggs set into soft curds with no liquid", SMOKE, 3)], diet="egg"),
-    R("aloo-gobi", "Aloo gobi", "North", ["2 potatoes", "1 cauliflower", "cumin", "turmeric", "chilli powder", "oil", "salt"], [
-        ("Heat oil and add cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
-        ("Add potato pieces and fry.", "potato edges lightly golden", SMOKE, 6),
-        ("Add cauliflower, spices and salt.", "florets evenly coated in yellow spice", SMOKE, 3),
-        ("Cover and cook on low, stirring once or twice.", "", SMOKE, 12)]),
-    R("chana-masala", "Chana masala", "North", ["2 cups boiled chickpeas", "1 onion", "2 tomatoes", "ginger garlic paste", "chana masala powder", "oil", "salt"], [
-        ("Heat oil and fry the chopped onion.", "onion evenly golden brown", SMOKE, 7),
-        ("Add ginger garlic paste and tomatoes.", "tomatoes soft, broken down and mushy", SMOKE, 6),
-        ("Add masala powder, salt, chickpeas and a cup of water.", "liquid boiling steadily", BOILOVER, 4),
-        ("Simmer until the gravy thickens.", "thick gravy coating the chickpeas", SMOKE, 8)]),
-    R("paneer-butter-masala", "Paneer butter masala", "North", ["200 g paneer, cubed", "4 tomatoes", "1 onion", "10 cashews", "2 tbsp butter", "1 tsp ginger garlic paste", "1 tsp Kashmiri chilli powder", "half tsp garam masala", "3 tbsp cream", "salt"], [
-        ("Melt half the butter and fry the onion and cashews.", "onion soft and light golden", SMOKE, 5),
-        ("Add ginger garlic paste, tomatoes and salt. Cook until soft.", "tomatoes soft, broken down and mushy", SMOKE, 8),
-        ("Turn off the flame, let it cool, then blend it smooth.", "", "", 5),
-        ("Heat the rest of the butter, add the chilli powder and the blended gravy, and simmer.", "thick gravy with butter visible at the edges", SMOKE, 8),
-        ("Add paneer, garam masala and cream. Stir gently, then turn off the stove.", "paneer evenly coated in smooth orange gravy", SMOKE, 3)]),
-    R("paneer-bhurji", "Paneer bhurji", "North", ["200 g paneer, crumbled", "1 onion", "1 tomato", "turmeric", "chilli powder", "oil", "salt"], [
-        ("Heat oil and fry the onion.", "onion soft and light golden", SMOKE, 4),
-        ("Add tomato, turmeric, chilli powder and salt.", "tomato soft and mushy", SMOKE, 4),
-        ("Add the paneer and stir gently.", "paneer evenly coloured", SMOKE, 3)]),
-    R("curd-rice", "Curd rice", "South", ["1 cup cooked rice", "1 cup curd", "mustard seeds", "curry leaves", "green chilli", "salt"], [
-        ("Mash the rice and mix in curd and salt.", "creamy white mixture", "", 3),
-        ("Heat a little oil and add the mustard seeds.", "mustard seeds popping", SMOKE, 2),
-        ("Add curry leaves and chilli, then pour over the rice.", "tempering spread on top of the rice", SMOKE, 1)]),
-    R("rava-kesari", "Rava kesari", "South", ["half cup rava", "half cup sugar", "1 and a half cups water", "ghee", "cardamom", "cashews", "raisins", "a few strands of saffron"], [
-        ("Fry the cashews and raisins in ghee and set aside.", "cashews golden", SMOKE, 2),
-        ("Roast the rava in ghee on low.", "rava slightly off-white, not brown", SMOKE, 5),
-        ("Carefully add hot water and stir.", "rava swollen with no water left", SMOKE, 3),
-        ("Add sugar, saffron, cardamom, cashews and raisins.", "glossy mass leaving the sides of the pan", SMOKE, 5)]),
-    R("cabbage-poriyal", "Cabbage poriyal", "South", ["half cabbage, shredded", "mustard seeds", "urad dal", "green chilli", "grated coconut", "oil", "salt"], [
-        ("Heat oil, add mustard seeds and urad dal.", "urad dal golden", SMOKE, 2),
-        ("Add cabbage, chilli, salt and a splash of water.", "cabbage evenly mixed and starting to wilt", SMOKE, 3),
-        ("Cover and cook on low.", "cabbage soft and translucent", SMOKE, 8),
-        ("Add coconut and mix.", "coconut spread through the cabbage", SMOKE, 1)]),
-    R("besan-chilla", "Besan chilla", "North", ["1 cup besan", "water", "1 onion", "1 green chilli", "coriander", "salt", "oil"], [
-        ("Whisk besan, water, salt and the chopped vegetables.", "smooth batter without lumps", "", 3),
-        ("Spread a ladle of batter on a hot oiled pan.", "top surface turned matte with tiny holes", SMOKE, 3),
-        ("Flip and cook the other side.", "golden brown spots", SMOKE, 2)]),
-    R("vegetable-maggi", "Vegetable maggi", "All India", ["2 packets instant noodles", "1 onion", "1 tomato", "peas", "2 cups water", "oil"], [
-        ("Heat oil and fry the onion, tomato and peas.", "vegetables soft", SMOKE, 4),
-        ("Add water and the masala sachets.", "water at a rolling boil", BOILOVER, 3),
-        ("Add the noodles and stir.", "noodles separated and soft with little water left", BOILOVER, 3)]),
-    R("filter-coffee", "Filter coffee", "South", ["coffee powder", "hot water", "1 cup milk", "sugar"], [
-        ("Put coffee powder in the filter, pour hot water and wait.", "", "", 10),
-        ("Boil the milk.", "milk rising up with froth", BOILOVER, 4),
-        ("Mix decoction, sugar and milk.", "even light brown colour", "", 1)]),
-    R("sweet-pongal", "Sweet pongal", "South", ["half cup rice", "2 tbsp moong dal", "three quarters cup jaggery", "ghee", "cashews", "cardamom"], [
-        ("Cook the rice and dal until very soft.", "", BOILOVER, 20),
-        ("Melt the jaggery with a little water.", "jaggery fully dissolved and bubbling", BOILOVER, 4),
-        ("Add the syrup to the rice and stir.", "uniform brown mixture thickening", SMOKE, 6),
-        ("Add ghee-fried cashews and cardamom.", "glossy and leaving the sides of the pan", SMOKE, 3)]),
-    R("veg-biryani", "Vegetable biryani", "South", ["1 and a half cups basmati or seeraga samba rice, soaked for 20 minutes", "2 cups mixed vegetables: carrot, beans, peas, potato, cauliflower", "100 g paneer, cubed", "2 onions, sliced", "2 tomatoes", "1 tbsp ginger garlic paste", "a handful of mint and coriander leaves", "quarter cup curd", "1 tbsp biryani masala", "bay leaf, cinnamon, cloves and cardamom", "10 cashews", "1 tbsp raisins", "3 tbsp ghee", "2 and a quarter cups water", "salt"], [
-        ("Fry the paneer, cashews and raisins in the ghee. Set them aside.", "paneer and cashews golden in places", SMOKE, 4),
-        ("Fry the whole spices and onions in the same ghee. Keep a spoon of the onions for the top.", "onion evenly golden brown", SMOKE, 9),
-        ("Add the ginger garlic paste, tomatoes, biryani masala, salt and half of the leaves.", "tomatoes soft, broken down and mushy", SMOKE, 6),
-        ("Add the vegetables and curd and stir.", "vegetables evenly coated in the masala", SMOKE, 4),
-        ("Add the drained rice and the water. Bring it to a boil.", "water boiling around the rice", BOILOVER, 5),
-        ("Cover tightly and cook on the lowest flame.", "", SMOKE, 14),
-        ("Turn off the stove and leave it covered.", "", SMOKE, 5),
-        ("Loosen the rice gently. Add the paneer, cashews, raisins, onions and the rest of the leaves.", "rice grains separate, with paneer and cashews on top", "", 1)]),
+    R("masala-chai", "Masala chai", "All India", ["1 cup water", "1 cup milk", "2 tsp tea leaves", "2 tsp sugar", "1 inch ginger, crushed", "2 cardamoms, crushed"], [
+        ("Boil the water with the crushed ginger and cardamom.", "water at a rolling boil", BOILOVER, 4),
+        ("Add the tea leaves and sugar.", "water turned deep brown", BOILOVER, 2),
+        ("Add the milk and watch closely.", "tea rising up with froth", BOILOVER, 3),
+        ("Lower the flame and simmer. Turn off the stove, then strain.", "even rich caramel brown colour", BOILOVER, 2)]),
+    R("lemon-rice", "Lemon rice", "South", ["2 cups cooked rice, freshly made and cooled", "1 lemon", "2 tbsp oil", "quarter cup peanuts", "1 tsp mustard seeds", "1 tsp urad dal", "1 tsp chana dal", "2 green chillies, slit", "10 curry leaves", "half tsp turmeric", "a pinch of hing", "1 tsp salt"], [
+        ("Heat the oil on medium flame and add the mustard seeds.", "mustard seeds popping", SMOKE, 2),
+        ("Lower the flame and fry the peanuts for two minutes. Add the urad dal and chana dal, and when they turn golden add the chillies and curry leaves. Stand back, the leaves splutter.", "peanuts and dal golden", SMOKE, 4),
+        ("Turn off the stove. Stir in the turmeric, hing, salt and lemon juice.", "bright yellow oil around the peanuts", SMOKE, 1),
+        ("Add the rice and mix gently. Cover it for five minutes so the rice takes in the taste.", "rice evenly yellow", SMOKE, 5)]),
+    R("jeera-rice", "Jeera rice", "North", ["1 cup basmati rice, soaked for 20 minutes and drained", "2 cups water", "2 tsp cumin", "2 tbsp ghee", "1 tsp salt"], [
+        ("Heat the ghee on a medium flame and add the cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Add the drained rice and stir gently for one minute. Add the water and salt and bring it to a boil.", "water boiling around the rice", BOILOVER, 6),
+        ("Put the lid on and cook on the lowest flame. Do not stir.", "", BOILOVER, 12),
+        ("Turn off the stove. Leave the lid on for five minutes, then loosen the rice with a fork.", "separate fluffy grains with no water left", "", 5)]),
+    R("upma", "Rava upma", "South", ["1 cup rava", "2 and a half cups water", "1 onion", "2 tbsp oil", "1 tsp mustard seeds", "1 tsp urad dal", "1 tsp chana dal", "1 tsp grated ginger", "2 green chillies, slit", "10 curry leaves", "1 tsp salt"], [
+        ("Dry roast the rava on low, stirring all the time. Pour it onto a plate.", "rava dry and loose, still pale, not brown", SMOKE, 5),
+        ("Heat the oil in the same pan and add the mustard seeds. When they pop, add the urad dal and chana dal and fry until golden.", "dal golden", SMOKE, 3),
+        ("Add the chopped onion, ginger, chillies and curry leaves.", "onion translucent", SMOKE, 4),
+        ("Carefully pour in the water, add the salt and bring it to a boil.", "water at a rolling boil", BOILOVER, 4),
+        ("Turn the flame to low. Pour in the rava little by little while stirring, cover for three minutes, then turn off the stove.", "thick upma that holds its shape", SMOKE, 5)]),
+    R("poha", "Kanda poha", "West", ["2 cups thick poha", "2 onions, chopped", "3 tbsp peanuts", "half tsp mustard seeds", "2 green chillies, chopped", "8 curry leaves", "half tsp turmeric", "1 tsp sugar", "three quarters tsp salt", "2 tbsp oil", "half a lemon", "coriander leaves"], [
+        ("Rinse the poha quickly in a sieve and let it drain. Do not soak it.", "poha soft and fluffy, not mushy", "", 5),
+        ("Heat the oil and fry the peanuts on medium. When they are nearly golden, add the mustard seeds.", "peanuts golden and seeds popped", SMOKE, 4),
+        ("Add the onions, green chillies and curry leaves; the leaves will spit. When the onions are soft, stir in the turmeric.", "onion soft and translucent", SMOKE, 5),
+        ("Add the poha, salt and sugar and mix gently. Cover on low for two minutes. Turn off the stove and mix in the lemon juice and coriander leaves.", "poha evenly yellow and fluffy with green coriander leaves", SMOKE, 4)]),
+    R("omelette", "Masala omelette", "All India", ["2 eggs", "half onion, finely chopped", "1 green chilli, finely chopped", "1 tbsp chopped coriander leaves", "a pinch of turmeric", "quarter tsp chilli powder", "quarter tsp salt", "2 tsp oil"], [
+        ("Beat the eggs with the onion, green chilli, coriander, turmeric, chilli powder and salt.", "mixture uniform and slightly frothy", "", 3),
+        ("Heat the oil on medium and pour in the mixture. Let it set without stirring.", "edges set and lifting", SMOKE, 3),
+        ("Flip it gently and cook the other side. Turn off the stove.", "both sides set with golden patches, no runny egg", SMOKE, 2)], diet="egg"),
+    R("plain-dosa", "Plain dosa", "South", ["2 cups dosa batter", "2 tbsp oil or ghee"], [
+        ("Heat the pan on medium until drops of water sizzle, then wipe it with a little oil. Lower the flame, pour a ladle of batter in the middle and spread it outwards in circles.", "batter spread thin and round", SMOKE, 3),
+        ("Turn the flame to medium. Drizzle one teaspoon of oil round the edges and wait.", "edges brown and lifting from the pan", SMOKE, 3),
+        ("Fold the dosa and take it off. Make the next one the same way, and turn off the stove after the last.", "dosa removed from the pan", SMOKE, 1)]),
+    R("aloo-jeera", "Aloo jeera", "North", ["3 boiled potatoes, cooled and cubed", "2 tbsp oil", "2 tsp cumin", "a pinch of hing", "1 tsp ginger, finely chopped", "1 green chilli, chopped", "half tsp turmeric", "half tsp chilli powder", "1 tsp coriander powder", "half tsp amchur", "1 tsp salt", "coriander leaves"], [
+        ("Heat the oil on a medium flame and add the cumin. When it sizzles, add the hing, ginger and green chilli.", "cumin darkened a shade and sizzling", SMOKE, 2),
+        ("Lower the flame. Add the potatoes, turmeric, chilli powder, coriander powder and salt, and mix gently.", "potatoes evenly coated in yellow spice", SMOKE, 3),
+        ("Fry on a low to medium flame, turning now and then. When the edges are crisp, turn off the stove and mix in the amchur and coriander leaves.", "potatoes with golden crisp edges", SMOKE, 8)]),
+    R("dal-tadka", "Dal tadka", "North", ["2 cups cooked toor dal, boiled until soft (about three quarters cup dry)", "half cup water", "half tsp turmeric", "1 tsp salt", "2 tbsp ghee", "1 onion, chopped", "1 tomato, chopped", "1 tsp ginger, finely chopped", "half tsp chilli powder", "half tsp cumin", "5 cloves garlic, sliced", "2 dried red chillies", "a pinch of hing"], [
+        ("Mix the cooked dal, water, turmeric and salt in a pot and simmer. Then turn off the stove.", "dal gently bubbling and smooth", BOILOVER, 5),
+        ("In another pan, heat half the ghee and fry the onion.", "onion golden", SMOKE, 6),
+        ("Add the ginger, tomato and chilli powder and cook until soft.", "tomato soft and masala thick", SMOKE, 5),
+        ("Mix this masala into the dal. Light the flame under the dal, simmer it gently, then turn off the stove.", "dal gently bubbling with onion and tomato through it", BOILOVER, 4),
+        ("In a small pan, heat the rest of the ghee on a low flame. Add the cumin, garlic, red chillies and hing. When the garlic is light golden, turn off the stove.", "garlic light golden", SMOKE, 2),
+        ("Pour it over the dal at once, holding the pan away from you because it spits. Cover for two minutes.", "tempering floating on the dal", "", 2)]),
+    R("bhindi-fry", "Bhindi fry", "North", ["250 g okra, washed, dried fully and sliced", "3 tbsp oil", "1 onion, sliced", "half tsp turmeric", "half tsp chilli powder", "half tsp coriander powder", "half tsp amchur", "half tsp salt"], [
+        ("Heat the oil on a medium flame and add the dry, sliced okra.", "okra spread in the pan and sizzling", SMOKE, 2),
+        ("Cook without a lid. Stir only now and then, and do not add salt yet.", "okra darker green, shrunk and no longer sticky", SMOKE, 10),
+        ("Add the onion and cook until it is soft.", "onion soft and okra lightly browned", SMOKE, 5),
+        ("Lower the flame. Add the turmeric, chilli powder, coriander powder and salt and fry for a minute. Turn off the stove and mix in the amchur.", "okra evenly coated in the spices", SMOKE, 2)]),
+    R("semiya-payasam", "Semiya payasam", "South", ["half cup vermicelli", "3 cups milk", "one third cup sugar", "2 tbsp ghee", "10 cashews", "1 tbsp raisins", "quarter tsp cardamom powder"], [
+        ("Heat the ghee on low. Fry the cashews until golden and the raisins until they puff, and take them out. Roast the vermicelli in the same ghee.", "vermicelli golden brown", SMOKE, 5),
+        ("Add the milk and bring it to a boil on medium flame. Stir often and stay close.", "bubbles all over the milk", BOILOVER, 7),
+        ("Turn the flame to low and simmer, stirring so the bottom does not catch.", "vermicelli plump and milk slightly thick", BOILOVER, 8),
+        ("Add the sugar and cardamom and cook until the sugar melts. Turn off the stove and add the cashews and raisins.", "payasam creamy with cashews and raisins on top", BOILOVER, 3)]),
+    R("vegetable-pulao", "Vegetable pulao", "North", ["1 cup basmati rice, soaked for 20 minutes and drained", "1 cup mixed vegetables: carrot, beans, peas", "2 tbsp oil or ghee", "1 bay leaf", "1 small piece cinnamon", "2 green cardamoms", "3 cloves", "half tsp cumin", "1 onion, sliced", "1 tsp ginger garlic paste", "2 cups water", "1 tsp salt"], [
+        ("Heat the oil and add the bay leaf, cinnamon, cardamoms, cloves and cumin. When they sizzle, add the onion and fry it.", "onion golden", SMOKE, 7),
+        ("Add the ginger garlic paste and stir for a few seconds. Add the vegetables and fry.", "vegetables glossy and bright", SMOKE, 4),
+        ("Add the drained rice and stir gently for one minute. Add the water and salt and bring it to a boil.", "water boiling", BOILOVER, 6),
+        ("Put the lid on and cook on the lowest flame. Do not stir.", "", BOILOVER, 12),
+        ("Turn off the stove. Leave the lid on for five minutes, then loosen the rice with a fork.", "separate fluffy grains with no water left", "", 5)]),
+    R("rasam", "Tomato rasam", "South", ["2 tomatoes, mashed", "half tbsp tamarind, soaked in 1 cup hot water", "1 and a half tsp rasam powder", "1 tsp salt", "2 tbsp cooked toor dal, mashed into 1 and a half cups water", "2 tsp ghee", "half tsp mustard seeds", "half tsp cumin", "10 curry leaves", "a pinch of hing", "coriander leaves"], [
+        ("Squeeze the tamarind and strain its water into a pot. Add the mashed tomatoes, rasam powder and salt, and boil on medium flame until the raw smell goes.", "liquid boiling and tomato broken down", BOILOVER, 8),
+        ("Lower the flame and add the dal water. Do not let it boil: as soon as froth covers the top, turn off the stove.", "froth forming on top, not yet at a full boil", BOILOVER, 4),
+        ("Heat the ghee in a small pan and add the mustard seeds. When they pop, add the cumin, curry leaves and hing, turn off the stove, pour it over the rasam and add coriander leaves.", "mustard seeds and curry leaves floating on top", SMOKE, 2)]),
+    R("khichdi", "Moong dal khichdi", "North", ["half cup rice, soaked for 30 minutes with the dal and drained", "half cup moong dal", "4 cups water, and a little extra hot water", "2 tbsp ghee", "half tsp cumin", "a pinch of hing", "quarter tsp turmeric", "1 tsp salt"], [
+        ("Heat the ghee on a medium flame and add the cumin and hing.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Add the drained rice and dal, turmeric, salt and four cups of water. Bring it to a boil.", "water boiling steadily", BOILOVER, 7),
+        ("Cook on a low flame with the lid a little open. Stir every five minutes and add a little hot water if it looks dry.", "", BOILOVER, 25),
+        ("When the dal is fully soft, mash lightly and loosen it with hot water if it is thick. Turn off the stove.", "soft porridge with no separate water", SMOKE, 2)]),
+    R("egg-bhurji", "Egg bhurji", "All India", ["4 eggs, beaten", "1 onion, chopped", "1 tomato, chopped", "1 green chilli, chopped", "1 tsp ginger garlic paste", "quarter tsp turmeric", "half tsp chilli powder", "half tsp garam masala", "2 tbsp oil", "half tsp salt", "coriander leaves"], [
+        ("Heat the oil and fry the onion and chilli. Add the ginger garlic paste for the last minute.", "onion soft and light golden", SMOKE, 6),
+        ("Add the tomato, turmeric, chilli powder, garam masala and salt.", "tomato soft and mushy", SMOKE, 4),
+        ("Lower the flame, pour in the beaten eggs and keep stirring. When no liquid is left, turn off the stove and add the coriander leaves.", "eggs set into soft curds with no liquid", SMOKE, 3)], diet="egg"),
+    R("aloo-gobi", "Aloo gobi", "North", ["2 potatoes, in 2 cm cubes", "1 small cauliflower (about 300 g), in florets, washed and dried", "3 tbsp oil", "1 tsp cumin", "1 tsp ginger, finely chopped", "1 green chilli, chopped", "half tsp turmeric", "half tsp chilli powder", "1 tsp coriander powder", "1 tsp salt", "1 tbsp water", "quarter tsp garam masala", "half tsp amchur", "coriander leaves"], [
+        ("Heat the oil on a medium flame and add the cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Add the potatoes and fry, turning now and then.", "potato edges lightly golden", SMOKE, 7),
+        ("Add the ginger, green chilli, cauliflower, turmeric, chilli powder, coriander powder and salt. Mix well.", "florets evenly coated in yellow spice", SMOKE, 3),
+        ("Add the spoon of water, cover and cook on a low flame. Stir gently once or twice.", "", SMOKE, 12),
+        ("Take off the lid and let any water dry. When a knife goes in easily, add the garam masala, amchur and coriander leaves and turn off the stove.", "dry florets with light brown spots and no water in the pan", SMOKE, 2)]),
+    R("chana-masala", "Chana masala", "North", ["2 cups boiled chickpeas, soaked overnight and boiled until soft (about three quarters cup dry)", "3 tbsp oil", "1 tsp cumin", "1 onion, finely chopped", "1 tbsp ginger garlic paste", "2 tomatoes, finely chopped", "quarter tsp turmeric", "1 tsp chilli powder", "2 tsp chana masala powder", "1 tsp salt", "1 cup water", "half tsp amchur", "coriander leaves"], [
+        ("Heat the oil, add the cumin, then fry the chopped onion on a medium flame.", "onion evenly golden brown", SMOKE, 8),
+        ("Add the ginger garlic paste and stir for half a minute. Add the tomatoes, turmeric and chilli powder and cook.", "tomatoes soft, broken down and mushy", SMOKE, 7),
+        ("Add the chana masala powder and salt and stir for a minute. Add the chickpeas and the water and bring it to a boil.", "liquid boiling steadily", BOILOVER, 5),
+        ("Crush a few chickpeas with the spoon and simmer on a low flame. When it is thick, add the amchur and coriander leaves and turn off the stove.", "thick gravy coating the chickpeas", SMOKE, 10)]),
+    R("paneer-butter-masala", "Paneer butter masala", "North", ["200 g paneer, cubed", "4 ripe tomatoes, chopped", "1 onion, chopped", "15 cashews", "2 tbsp butter", "1 tbsp oil", "1 tbsp ginger garlic paste", "2 green cardamoms", "1 bay leaf", "1 tsp Kashmiri chilli powder", "half tsp garam masala", "1 tsp kasuri methi, crushed", "1 tsp sugar", "3 tbsp cream", "1 cup water", "1 tsp salt"], [
+        ("On medium flame heat the oil and half the butter. Fry the onion, cashews and cardamoms.", "onion soft and light golden", SMOKE, 6),
+        ("Add the ginger garlic paste and stir for one minute. Add the tomatoes and salt, cover, and cook until soft.", "tomatoes soft, broken down and mushy", SMOKE, 10),
+        ("Turn off the stove. Spread the mixture on a wide plate until it is no longer hot. Keep the paneer in warm water meanwhile. Then blend the mixture with the water until smooth.", "", "", 20),
+        ("Light the flame again on low. Melt the rest of the butter with the bay leaf, add the chilli powder and pour in the gravy at once. Add the sugar and simmer, half covered, because it spits.", "thick smooth gravy with butter visible at the edges", SMOKE, 10),
+        ("Drain the paneer. Add it with the garam masala and kasuri methi, and simmer on low for three minutes. Stir in the cream and turn off the stove.", "paneer in creamy light orange gravy", SMOKE, 4)]),
+    R("paneer-bhurji", "Paneer bhurji", "North", ["200 g paneer, crumbled", "2 tbsp oil", "half tsp cumin", "1 onion, finely chopped", "1 green chilli, chopped", "1 tsp ginger garlic paste", "1 tomato, finely chopped", "quarter tsp turmeric", "half tsp chilli powder", "half tsp salt", "quarter tsp garam masala", "1 tsp kasuri methi", "coriander leaves"], [
+        ("Heat the oil, add the cumin, then fry the onion and green chilli on a medium flame.", "onion soft and light golden", SMOKE, 5),
+        ("Add the ginger garlic paste and stir for half a minute. Add the tomato, turmeric, chilli powder and salt and cook.", "tomato soft and mushy", SMOKE, 5),
+        ("Lower the flame. Add the paneer, garam masala and crushed kasuri methi and stir gently for two minutes. Turn off the stove and add the coriander leaves.", "paneer evenly coloured", SMOKE, 2)]),
+    R("curd-rice", "Curd rice", "South", ["1 cup soft cooked rice", "1 cup fresh curd", "quarter cup milk, boiled and cooled", "half tsp salt", "1 tbsp oil", "half tsp mustard seeds", "half tsp urad dal", "1 green chilli, chopped", "10 curry leaves", "a pinch of hing"], [
+        ("Let the rice cool until it is only slightly warm, then mash it. Mix in the milk, curd and salt.", "creamy white mixture", "", 4),
+        ("Heat the oil in a small pan and add the mustard seeds. When they pop, add the urad dal and fry until golden.", "mustard seeds popped and dal golden", SMOKE, 2),
+        ("Add the chilli, curry leaves and hing, and turn off the stove. Pour it over the rice.", "tempering spread on top of the rice", SMOKE, 1)]),
+    R("rava-kesari", "Rava kesari", "South", ["half cup rava", "half cup sugar", "1 and a half cups hot water", "4 tbsp ghee", "10 cashews", "1 tbsp raisins", "quarter tsp cardamom powder", "a few strands of saffron"], [
+        ("Heat 2 tbsp of the ghee on low. Fry the cashews until golden, add the raisins until they puff, and set both aside.", "cashews golden and raisins puffed", SMOKE, 3),
+        ("Roast the rava in the same ghee on low, stirring all the time.", "rava slightly off-white, not brown", SMOKE, 5),
+        ("Keep the flame low and pour in the hot water slowly while stirring. Stand back, it splutters. Cover for two minutes.", "rava swollen with no water left", SMOKE, 4),
+        ("Add the sugar, saffron, cardamom and the rest of the ghee, and keep stirring. When it leaves the sides, add the cashews and raisins and turn off the stove.", "glossy mass leaving the sides of the pan", SMOKE, 5)]),
+    R("cabbage-poriyal", "Cabbage poriyal", "South", ["3 cups cabbage, finely shredded", "1 tbsp oil", "1 tsp mustard seeds", "1 tsp urad dal", "2 green chillies, slit", "10 curry leaves", "half tsp salt", "3 tbsp water", "4 tbsp grated coconut"], [
+        ("Heat the oil and add the mustard seeds. When they pop, add the urad dal and fry until golden.", "urad dal golden", SMOKE, 2),
+        ("Add the chillies and curry leaves, then the cabbage, salt and 3 tbsp water. Mix well.", "cabbage evenly mixed and starting to wilt", SMOKE, 3),
+        ("Cover and cook on low. Stir now and then, and take the lid off at the end if there is water left.", "cabbage soft and translucent, no water in the pan", SMOKE, 7),
+        ("Add the coconut, mix and turn off the stove.", "coconut spread through the cabbage", SMOKE, 1)]),
+    R("besan-chilla", "Besan chilla", "North", ["1 cup besan", "three quarters cup water", "half tsp ajwain", "quarter tsp turmeric", "half tsp salt", "1 small onion, finely chopped", "1 green chilli, finely chopped", "2 tbsp coriander leaves, chopped", "2 tbsp oil"], [
+        ("Mix the besan, ajwain, turmeric and salt. Add the water bit by bit and whisk until you can pour it.", "smooth pourable batter without lumps", "", 4),
+        ("Leave the batter for ten minutes. Then mix in the onion, green chilli and coriander leaves.", "chopped onion and green leaves spread through the batter", "", 11),
+        ("Heat a little oil in a flat pan on a medium flame. Pour in a ladle of batter, spread it thin and put a few drops of oil round the edge.", "top surface turned matte with tiny holes", SMOKE, 3),
+        ("Flip it and cook the other side. Make the rest the same way, then turn off the stove.", "golden brown spots", SMOKE, 2)]),
+    R("vegetable-maggi", "Vegetable maggi", "All India", ["2 packets instant noodles, with their masala sachets", "1 onion, chopped", "1 tomato, chopped", "quarter cup green peas, boiled or thawed", "2 cups water", "1 tbsp oil"], [
+        ("Heat the oil and fry the onion until soft. Add the tomato and peas.", "vegetables soft", SMOKE, 5),
+        ("Add the water and the masala sachets.", "water at a rolling boil", BOILOVER, 3),
+        ("Add the noodles and stir now and then. Turn off the stove.", "noodles separated and soft with little water left", BOILOVER, 3)]),
+    R("filter-coffee", "Filter coffee", "South", ["3 tbsp filter coffee powder", "three quarters cup hot water", "1 cup milk", "2 tsp sugar"], [
+        ("Put the coffee powder in the top part of the filter and press it lightly. Pour in the hot water, close the lid and wait until the coffee has dripped down.", "", "", 15),
+        ("Boil the milk and stay close. Turn off the stove as soon as it rises.", "milk frothing and starting to rise", BOILOVER, 4),
+        ("Put the sugar and about 3 tbsp of the coffee from the filter in each cup and pour in the hot milk. Pour it from cup to cup to make froth.", "even light brown colour", "", 2)]),
+    R("sweet-pongal", "Sweet pongal", "South", ["half cup rice", "2 tbsp moong dal", "2 and a half cups water", "three quarters cup jaggery", "quarter cup water for the jaggery", "3 tbsp ghee", "10 cashews", "1 tbsp raisins", "quarter tsp cardamom powder"], [
+        ("Dry roast the moong dal in the pressure cooker for two minutes. Add the washed rice and 2 and a half cups water, close it and cook for four whistles. Turn off the stove, open it only when the pressure has dropped by itself, and mash.", "", BOILOVER, 25),
+        ("Melt the jaggery with quarter cup water on low. Do not touch the syrup, it is very hot.", "jaggery fully dissolved and bubbling", BOILOVER, 4),
+        ("Strain the syrup into the mashed rice and stir on low. Add 1 tbsp of the ghee.", "uniform brown mixture thickening", SMOKE, 6),
+        ("In a small pan fry the cashews and raisins in the rest of the ghee until golden. Mix them in with the cardamom and turn off the stove.", "glossy and leaving the sides of the pan", SMOKE, 3)]),
+    R("veg-biryani", "Vegetable biryani", "South", ["1 and a half cups aged basmati rice, washed, soaked for 30 minutes and drained", "2 cups mixed vegetables in 2 cm pieces: carrot, beans, peas, potato, cauliflower", "100 g paneer, cubed and patted dry", "2 onions, thinly sliced", "2 tomatoes, chopped", "2 green chillies, slit", "1 tbsp ginger garlic paste", "a handful of mint and coriander leaves", "quarter cup curd, whisked", "1 tbsp biryani masala", "1 bay leaf, 1 small cinnamon stick, 4 cloves, 4 green cardamoms and 1 star anise", "10 cashews", "1 tbsp raisins", "3 tbsp ghee", "2 and three quarter cups water", "1 and a half tsp salt"], [
+        ("Heat the ghee on medium and fry the paneer until golden, then the cashews. Add the raisins only for the last half minute. Set everything aside.", "paneer and cashews golden in places, raisins swollen", SMOKE, 5),
+        ("In the same ghee fry the whole spices for a few seconds, then the onions. Keep a third of the golden onions for the top.", "onion evenly golden brown", SMOKE, 12),
+        ("Stir in the ginger garlic paste for one minute. Add the tomatoes, green chillies, biryani masala, half of the salt and half of the leaves.", "tomatoes soft, broken down and mushy", SMOKE, 7),
+        ("Turn the flame to the lowest and stir in the whisked curd. Add the vegetables and stir on medium.", "vegetables evenly coated in the masala", SMOKE, 4),
+        ("Spread the drained rice on top and do not stir. Mix the rest of the salt into the water and pour it in gently at the side. Boil on medium, uncovered, until the rice shows at the top.", "rice showing at the top with water bubbling around it", BOILOVER, 7),
+        ("Lay the paneer on the rice. Cover tightly and cook on the lowest flame for fifteen minutes. Then push a spoon down the side. If you see water, cover and cook three minutes more.", "", SMOKE, 15),
+        ("Turn off the stove. Leave it covered, and do not open the lid.", "", "", 10),
+        ("Loosen the rice gently from the side. Add the cashews, raisins, fried onions and the rest of the leaves on top.", "rice grains separate, with paneer and cashews on top", "", 1)]),
     # Jain: no onion, garlic, ginger, potato or any other root. Keep it so (tests/test_kitchens.py checks it).
-    R("sev-tameta", "Sev tameta", "West", ["4 ripe tomatoes, chopped", "1 cup plain thick sev", "2 tbsp oil", "half tsp mustard seeds", "half tsp cumin", "a pinch of hing", "1 green chilli, slit", "half tsp turmeric", "1 tsp chilli powder", "1 tsp coriander powder", "1 tbsp jaggery", "salt", "coriander leaves"], [
-        ("Heat the oil and add the mustard seeds. When they pop, add the cumin and hing.", "mustard seeds popped and cumin a shade darker", SMOKE, 2),
-        ("Add the green chilli, chopped tomatoes and salt. Stir now and then.", "tomatoes soft, broken down and mushy", SMOKE, 7),
-        ("Add the turmeric, chilli powder, coriander powder and jaggery.", "thick paste with oil visible at the edges", SMOKE, 3),
-        ("Pour in one cup of water and bring it to a boil.", "gravy boiling steadily", BOILOVER, 3),
-        ("Lower the flame and simmer.", "red gravy slightly thick, not watery", BOILOVER, 4),
-        ("Turn off the stove. Just before eating, add the sev and coriander leaves.", "sev spread over the gravy", SMOKE, 1)]),
-    R("misal-pav", "Misal pav", "West", ["2 cups sprouted moth beans (matki)", "1 onion, chopped", "1 tomato, chopped", "1 tbsp ginger garlic paste", "3 tbsp dry coconut, grated", "1 tbsp misal masala or goda masala", "2 tsp Kashmiri chilli powder", "half tsp turmeric", "half tsp mustard seeds", "4 tbsp oil", "salt", "1 cup farsan", "8 pav", "raw onion, coriander leaves and lemon, to serve"], [
+    R("sev-tameta", "Sev tameta", "West", ["4 ripe tomatoes, 2 finely chopped and 2 cut in large pieces", "1 cup plain thick besan sev, marked Jain on the packet", "2 tbsp oil", "half tsp mustard seeds", "half tsp cumin", "quarter tsp hing", "2 green chillies, slit and dry", "half tsp turmeric powder", "1 tsp chilli powder", "1 tsp coriander powder", "1 tbsp jaggery", "1 cup water", "half tsp salt", "2 tbsp coriander leaves, chopped"], [
+        ("Heat the oil on medium and add the mustard seeds. When they pop, add the cumin, hing and green chillies.", "mustard seeds popped and cumin a shade darker", SMOKE, 2),
+        ("Add the finely chopped tomatoes and the salt. Stir now and then.", "tomatoes soft, broken down and mushy", SMOKE, 6),
+        ("Lower the flame. Stir in the turmeric, chilli powder and coriander powder. Add a spoon of water if they stick.", "thick paste with oil visible at the edges", SMOKE, 2),
+        ("Pour in the water, and add the jaggery and the large tomato pieces. Bring it to a boil on medium.", "gravy boiling steadily", BOILOVER, 4),
+        ("Lower the flame and simmer. Stir gently, so that the tomato pieces stay whole.", "large tomato pieces soft but still whole in red gravy", BOILOVER, 5),
+        ("Turn off the stove. Just before eating, add the sev and coriander leaves.", "sev spread over the gravy", "", 1)]),
+    R("misal-pav", "Misal pav", "West", ["2 cups sprouted moth beans (matki)", "1 onion, chopped", "1 tomato, chopped", "8 curry leaves", "1 tbsp ginger garlic paste", "3 tbsp dry coconut, grated", "2 tbsp goda masala or 1 tbsp misal masala", "2 tsp Kashmiri chilli powder", "half tsp turmeric", "half tsp mustard seeds", "4 tbsp oil", "1 and a half tsp salt", "1 cup farsan", "8 pav", "raw onion, coriander leaves and lemon, to serve"], [
         ("Boil the sprouts with the turmeric, salt and four cups of water.", "water boiling steadily", BOILOVER, 6),
-        ("Simmer until a bean presses soft between your fingers.", "", BOILOVER, 12),
-        ("Turn off the flame under the sprouts. In another pan heat the oil, pop the mustard seeds and fry the onion.", "onion evenly golden brown", SMOKE, 7),
-        ("Add the coconut and ginger garlic paste. Keep stirring.", "coconut light brown", SMOKE, 2),
-        ("Add the tomato, misal masala and chilli powder.", "thick red paste with oil visible at the edges", SMOKE, 5),
+        ("Simmer until a bean presses soft between your fingers but still holds its shape. Let the bean cool before you press it.", "", BOILOVER, 9),
+        ("Turn off the flame under the sprouts. In another pan heat the oil, pop the mustard seeds and fry the onion with the curry leaves.", "onion evenly golden brown", SMOKE, 7),
+        ("Lower the flame. Add the coconut and ginger garlic paste. Keep stirring.", "coconut light brown", SMOKE, 2),
+        ("Add the tomato, goda or misal masala and chilli powder. Stir often.", "thick red paste with oil visible at the edges", SMOKE, 5),
         ("Pour in the sprouts with their water and boil it.", "thin red gravy with oil floating on top", BOILOVER, 8),
         ("Turn off the stove. Serve in bowls with farsan, onion, coriander, lemon and pav.", "farsan spread over the misal", "", 2)]),
-    R("pav-bhaji", "Pav bhaji", "West", ["3 boiled potatoes", "half cup boiled peas", "1 onion", "1 capsicum", "3 tomatoes", "1 tbsp ginger garlic paste", "1 tbsp pav bhaji masala", "1 tsp Kashmiri chilli powder", "4 tbsp butter", "salt", "1 lemon", "coriander leaves", "8 pav"], [
-        ("Melt half the butter and fry the finely chopped onion.", "onion soft and light golden", SMOKE, 5),
-        ("Add the ginger garlic paste and the finely chopped capsicum.", "capsicum soft and shrunk", SMOKE, 4),
-        ("Add the chopped tomatoes, pav bhaji masala, chilli powder and salt.", "tomatoes soft, broken down and mushy", SMOKE, 7),
-        ("Add the potatoes, peas and one cup of water. Mash everything in the pan.", "even mash with no large pieces", SMOKE, 6),
-        ("Simmer on low. Stir often, so that it does not stick.", "thick red bhaji bubbling slowly", SMOKE, 6),
-        ("Turn off the flame under the bhaji and add lemon juice and coriander. Toast the slit pav on a flat pan in the rest of the butter.", "cut sides of the pav golden brown", SMOKE, 3)]),
-    R("veg-thukpa", "Vegetable thukpa", "Northeast", ["150 g plain noodles", "1 onion, sliced", "1 tbsp ginger, finely chopped", "1 tbsp garlic, finely chopped", "1 carrot, in thin strips", "1 cup cabbage, shredded", "1 capsicum, in thin strips", "2 tbsp soy sauce", "half tsp black pepper, crushed", "2 spring onions, chopped", "1 green chilli, sliced", "1 lemon", "2 tbsp oil", "5 cups water", "salt"], [
-        ("Heat the oil in a deep pot and fry the onion, ginger and garlic.", "onion soft and translucent", SMOKE, 4),
-        ("Turn the flame to high. Add the carrot, cabbage and capsicum and keep stirring.", "vegetables glossy and bright", SMOKE, 3),
-        ("Carefully pour in the water. Add the soy sauce, black pepper and a little salt, and bring it to a boil.", "broth at a rolling boil", BOILOVER, 7),
-        ("Add the noodles and cook until they are soft. Stir, so that they do not stick.", "noodles separated and soft in the broth", BOILOVER, 5),
-        ("Turn off the stove. Add the spring onions, green chilli and lemon juice.", "green spring onions spread over the soup", SMOKE, 1)]),
-    R("aloo-chaat", "Aloo chaat", "All India", ["4 boiled potatoes, peeled and cubed", "3 tbsp oil", "1 tsp chaat masala", "1 tsp roasted cumin powder", "half tsp chilli powder", "salt", "1 onion, finely chopped", "1 tomato, finely chopped", "2 tbsp green chutney", "2 tbsp tamarind chutney", "half cup curd, whisked", "half cup fine sev", "quarter cup pomegranate seeds"], [
-        ("Heat the oil on medium. Gently slide in the potato cubes, which must be dry, or the oil spits. Turn them now and then.", "potato cubes golden brown on most sides", SMOKE, 12),
-        ("Turn off the stove. Toss the potatoes with the chaat masala, roasted cumin powder, chilli powder and salt.", "potato cubes evenly coated in spice", SMOKE, 1),
-        ("Let the potatoes cool for two minutes. Then mix in the onion and tomato.", "onion and tomato spread among the potatoes", "", 3),
-        ("Spoon the green chutney and the tamarind chutney over the top.", "green and brown chutney spread over the potatoes", "", 1),
-        ("Pour the curd over it, then scatter the sev and pomegranate. Serve at once, while the sev is crisp.", "sev and red pomegranate seeds on white curd", "", 1)]),
-    R("alur-dom", "Alur dom", "East", ["12 small potatoes, boiled and peeled", "3 tomatoes, finely chopped", "1 tsp grated ginger", "2 green chillies, slit", "1 bay leaf", "half tsp cumin", "a pinch of hing", "half tsp turmeric", "1 tsp Kashmiri chilli powder", "1 tsp cumin powder", "1 tsp sugar", "half tsp garam masala", "3 tbsp mustard oil", "salt", "coriander leaves"], [
+    R("pav-bhaji", "Pav bhaji", "West", ["3 boiled potatoes, peeled", "1 cup cauliflower, boiled soft", "half cup boiled peas", "2 onions, finely chopped, one of them to serve raw", "1 capsicum, finely chopped", "3 tomatoes, finely chopped", "1 tbsp ginger garlic paste", "2 tbsp pav bhaji masala", "1 and a half tsp Kashmiri chilli powder", "6 tbsp butter", "1 tbsp oil", "1 and a half cups water", "1 tsp salt", "1 lemon", "coriander leaves, chopped", "8 pav"], [
+        ("Heat the oil and 2 tablespoons of butter on medium. Fry half of the chopped onion, and keep the other half to serve raw.", "onion soft and light golden", SMOKE, 5),
+        ("Add the ginger garlic paste and stir for half a minute. Add the capsicum and cook until it is soft.", "capsicum soft and shrunk", SMOKE, 5),
+        ("Add the tomatoes, salt, chilli powder and pav bhaji masala, but keep a pinch of the masala for the pav. Stir and press the tomatoes until they break down.", "tomatoes soft, broken down and mushy", SMOKE, 8),
+        ("Add the potatoes, cauliflower, peas and one and a half cups of water. Mash everything in the pan.", "even mash with no large pieces", SMOKE, 6),
+        ("Simmer on low and stir often, because thick bhaji sticks and spits. If it gets stiff, add a little hot water.", "thick red bhaji bubbling slowly", SMOKE, 9),
+        ("Turn off the flame under the bhaji. Stir in 1 tablespoon of butter, the juice of half the lemon and the coriander.", "glossy red bhaji with green leaves mixed in", SMOKE, 1),
+        ("Slit the pav. Heat a flat pan on low. For each batch, melt a little of the butter with a little masala, and toast the pav in it. When all are done, turn off the stove, and serve with the raw onion and pieces of lemon.", "", SMOKE, 9)]),
+    R("veg-thukpa", "Vegetable thukpa", "Northeast", ["150 g plain noodles", "1 onion, sliced", "1 tbsp ginger, finely chopped", "1 tbsp garlic, finely chopped", "1 green chilli, chopped", "2 tomatoes, finely chopped", "1 carrot, in thin strips", "1 cup cabbage, shredded", "half cup French beans, thinly sliced", "1 tsp cumin powder", "quarter tsp turmeric", "half tsp crushed black pepper, or timur", "1 tbsp soy sauce", "2 spring onions, chopped", "coriander leaves, chopped", "1 lemon", "2 tbsp oil", "5 cups water, and more to boil the noodles", "1 tsp salt"], [
+        ("Heat the oil in a deep pot on medium. Fry the onion, ginger, garlic and green chilli.", "onion soft and translucent", SMOKE, 4),
+        ("Add the tomatoes, cumin powder, turmeric and salt. Cook until the tomatoes break down.", "tomatoes soft, broken down and mushy", SMOKE, 5),
+        ("Turn the flame to high. Add the carrot, cabbage and beans and keep stirring.", "vegetables glossy and bright", SMOKE, 2),
+        ("Carefully pour in 5 cups of water. Add the soy sauce and black pepper, and bring it to a boil.", "golden orange broth boiling around the vegetables", BOILOVER, 6),
+        ("Turn off the flame under the soup and cover it. In another pot, boil plenty of water and cook the noodles until they are just soft.", "noodles soft and separate in boiling water", BOILOVER, 13),
+        ("Turn off the flame under the noodles. Drain them in the sink, tipping the pot away from you. Add them to the soup, light the flame under it on medium, and heat until it steams.", "noodles in the soup with steam rising", BOILOVER, 3),
+        ("Turn off the stove. Add the spring onions, coriander and the juice of half the lemon, and serve at once, before the noodles swell.", "green spring onions spread over the soup", SMOKE, 1)]),
+    R("aloo-chaat", "Aloo chaat", "All India", ["4 boiled potatoes, just tender, cooled, peeled and cubed", "4 tbsp oil", "1 tsp chaat masala", "1 tsp roasted cumin powder", "half tsp chilli powder", "half tsp black salt", "1 small onion, finely chopped", "1 green chilli, finely chopped", "2 tbsp coriander leaves, chopped", "2 tbsp green chutney", "2 tbsp tamarind chutney", "1 tbsp lemon juice", "quarter cup fine sev", "quarter cup pomegranate seeds"], [
+        ("Pat the potato cubes dry with a cloth, or the oil spits. Heat the oil in a wide pan on medium.", "oil shimmering and moving easily in the pan", SMOKE, 3),
+        ("Gently slide in the cubes in one layer. Leave them alone for four minutes, then turn them now and then until they are crisp.", "potato cubes golden brown on most sides", SMOKE, 15),
+        ("Turn off the stove. Lift the potatoes into a bowl and leave the extra oil in the pan.", "golden potato cubes in a bowl", SMOKE, 2),
+        ("While they are hot, toss them with the chaat masala, roasted cumin powder, chilli powder and black salt.", "potato cubes evenly coated in spice", "", 1),
+        ("Add the onion, green chilli, coriander, both chutneys and the lemon juice. Toss gently, so that the cubes stay whole.", "potato cubes shiny with chutney, with onion and green leaves among them", "", 2),
+        ("Scatter the sev and pomegranate seeds on top. Serve at once, while the sev is crisp.", "yellow sev and red pomegranate seeds on top", "", 1)]),
+    R("alur-dom", "Alur dom", "East", ["12 small potatoes (about 500 g), boiled until just done and peeled", "2 tomatoes, finely chopped", "1 tsp grated ginger", "2 green chillies, slit", "1 bay leaf", "half tsp cumin", "a pinch of hing", "half tsp turmeric", "1 tsp Kashmiri chilli powder", "1 tsp cumin powder", "1 tsp coriander powder", "1 tsp sugar", "half tsp garam masala", "3 tbsp mustard oil", "1 tsp ghee", "1 tsp salt", "coriander leaves"], [
         ("Heat the mustard oil on medium until it looks thin and pale.", "oil shimmering and moving easily in the pan", SMOKE, 2),
-        ("Fry the potatoes, turning them now and then. Set them aside.", "potatoes golden in patches", SMOKE, 6),
-        ("Add the bay leaf, cumin and hing to the same oil.", "cumin darkened a shade and sizzling", SMOKE, 1),
-        ("Add the tomatoes, ginger, turmeric, chilli powder, cumin powder, sugar and salt.", "thick paste with oil visible at the edges", SMOKE, 8),
-        ("Add the potatoes, green chillies, garam masala and one cup of water. Simmer, then add the coriander leaves.", "thick gravy coating the potatoes", SMOKE, 8)]),
-    R("cholar-dal", "Cholar dal", "East", ["1 cup chana dal, soaked for one hour", "3 cups water", "2 tbsp coconut, in small pieces", "1 tbsp raisins", "half tsp cumin", "1 bay leaf", "1 dry red chilli", "1 tsp grated ginger", "half tsp turmeric", "2 tsp sugar", "a pinch of garam masala", "2 tbsp ghee", "salt"], [
+        ("Pat the potatoes dry and fry them, turning them now and then. Set them aside.", "potatoes golden in patches", SMOKE, 6),
+        ("Lower the flame. Add the bay leaf, cumin and hing to the same oil.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Add the tomatoes, ginger, turmeric, chilli powder, cumin powder, coriander powder, sugar and salt. Cook on medium and stir often.", "thick paste with oil visible at the edges", SMOKE, 8),
+        ("Add the potatoes, green chillies and one cup of water. Simmer until the gravy is thick, then stir in the garam masala, ghee and coriander leaves. Turn off the stove.", "thick gravy coating the potatoes", SMOKE, 10)]),
+    R("cholar-dal", "Cholar dal", "East", ["1 cup chana dal, soaked for two hours", "4 cups water", "2 tbsp coconut, in small thin pieces", "1 tbsp raisins", "half tsp cumin", "1 bay leaf", "1 dry red chilli", "1 tsp grated ginger", "half tsp turmeric", "2 tsp sugar", "quarter tsp garam masala (cinnamon, clove and cardamom)", "2 tbsp ghee", "1 tsp salt"], [
         ("Boil the drained dal with the water, turmeric and salt. Lift off the froth with a spoon.", "water boiling with most of the froth gone", BOILOVER, 8),
-        ("Cover partly and cook on low until a grain presses flat between your fingers. Add hot water if it looks dry.", "", BOILOVER, 35),
-        ("Turn off the flame under the dal. In a small pan heat the ghee and fry the coconut pieces and raisins.", "coconut light golden and raisins puffed up", SMOKE, 3),
-        ("Add the cumin, bay leaf, red chilli and ginger to the same ghee, then turn off that flame.", "cumin darkened a shade and sizzling", SMOKE, 1),
-        ("Carefully pour this into the dal. Add the sugar and garam masala, light the flame again and simmer.", "thick dal bubbling gently, grains still whole", BOILOVER, 5)]),
-    R("begun-bhaja", "Begun bhaja", "East", ["1 large brinjal", "half tsp turmeric", "half tsp chilli powder", "half tsp sugar", "salt", "4 tbsp mustard oil"], [
-        ("Cut the brinjal into rounds as thick as a finger. Rub in the turmeric, chilli powder, sugar and salt, and leave them.", "slices evenly yellow with spice", "", 10),
+        ("Cover partly and cook on low until a grain presses flat between your fingers. Let the grain cool before you press it. Add hot water if it looks dry.", "", BOILOVER, 35),
+        ("Turn off the flame under the dal. In a small pan heat the ghee and fry the coconut pieces. Add the raisins for the last half minute, then lift both out.", "coconut light golden and raisins puffed up", SMOKE, 3),
+        ("Add the cumin, bay leaf and red chilli to the same ghee, then the ginger. Stir for a few seconds, then turn off that flame.", "cumin darkened a shade and sizzling", SMOKE, 1),
+        ("Carefully pour this into the dal; it may splash. Add the sugar, garam masala, coconut and raisins. Light the flame again, simmer, then turn off the stove.", "thick dal with most grains still whole, coconut and raisins on top", BOILOVER, 5)]),
+    R("begun-bhaja", "Begun bhaja", "East", ["1 large brinjal", "half tsp turmeric", "half tsp chilli powder", "1 tsp sugar", "three quarters tsp salt", "4 tbsp mustard oil"], [
+        ("Cut the brinjal into rounds about 2 cm thick. Rub in the turmeric, chilli powder, sugar and salt, and leave them.", "slices evenly yellow with spice", "", 15),
         ("Heat the mustard oil on medium until it looks thin and pale.", "oil shimmering and moving easily in the pan", SMOKE, 2),
-        ("Lay the slices in one layer. Fry on medium without moving them.", "edges of the slices brown", SMOKE, 5),
-        ("Turn each slice and fry the other side.", "slices deep brown on top with no pale patches", SMOKE, 5),
+        ("Pat the slices dry and lay them in one layer, in two rounds if needed. Fry on medium low without moving them.", "edges of the slices brown", SMOKE, 5),
+        ("Turn each slice and fry the other side until the middle feels soft.", "slices deep brown on top with no pale patches", SMOKE, 5),
         ("Turn off the stove. Lift the slices out and let the oil drain.", "pan empty of slices", SMOKE, 1)]),
     # The next three can be eaten on a fast (vrat): sendha namak, and no grain, dal, onion, garlic or turmeric.
-    R("vrat-aloo", "Vrat wale aloo", "North", ["4 boiled potatoes, broken into pieces", "3 tomatoes, chopped", "2 tbsp ghee or peanut oil", "1 tsp cumin", "2 green chillies, chopped", "half tsp crushed black pepper", "sendha namak", "coriander leaves"], [
-        ("Heat the ghee and add the cumin, then the green chillies.", "cumin darkened a shade and sizzling", SMOKE, 2),
+    R("vrat-aloo", "Vrat wale aloo", "North", ["4 boiled potatoes, broken into pieces", "3 tomatoes, chopped", "2 tbsp ghee or peanut oil", "1 tsp cumin", "1 tsp ginger, finely chopped", "2 green chillies, chopped", "half tsp crushed black pepper", "1 tsp sendha namak", "1 and a half cups hot water", "coriander leaves, if your family eats them on a fast"], [
+        ("Heat the ghee and add the cumin, then the ginger and green chillies.", "cumin darkened a shade and sizzling", SMOKE, 2),
         ("Add the tomatoes, black pepper and sendha namak. Stir now and then.", "tomatoes soft, broken down and mushy", SMOKE, 7),
-        ("Add the potatoes and one and a half cups of water. Bring it to a boil.", "gravy boiling steadily", BOILOVER, 4),
-        ("Mash a few pieces into the gravy and simmer on low.", "thick gravy coating the potatoes", SMOKE, 6),
-        ("Turn off the stove and add the coriander leaves.", "green leaves spread over the potatoes", SMOKE, 1)]),
-    R("sabudana-khichdi", "Sabudana khichdi", "West", ["1 cup sabudana, soaked for four hours and drained", "half cup roasted peanuts, coarsely crushed", "2 tbsp ghee", "1 tsp cumin", "2 green chillies, chopped", "1 tsp sugar", "sendha namak", "1 lemon", "coriander leaves"], [
-        ("Mix the drained sabudana with the crushed peanuts, sugar and sendha namak.", "pearls separate and coated in crushed peanuts", "", 3),
+        ("Add the potatoes and the hot water. Bring it to a boil.", "gravy boiling steadily", BOILOVER, 4),
+        ("Mash a few pieces into the gravy and simmer on low.", "thick gravy coating the potatoes", SMOKE, 8),
+        ("Turn off the stove and add the coriander leaves.", "green leaves spread over the potatoes", "", 1)]),
+    R("sabudana-khichdi", "Sabudana khichdi", "West", ["1 cup sabudana, rinsed, soaked for five hours or overnight in three quarters cup water, then drained", "half cup roasted peanuts, coarsely crushed", "2 tbsp ghee", "1 tsp cumin", "2 green chillies, chopped", "1 tsp sugar", "half tsp sendha namak", "half a lemon", "coriander leaves, if your fast allows them"], [
+        ("Press one pearl: it should squash flat with no hard middle. Then mix the drained sabudana with the crushed peanuts, sugar and sendha namak.", "pearls separate and coated in crushed peanuts", "", 3),
         ("Heat the ghee and add the cumin, then the green chillies.", "cumin darkened a shade and sizzling", SMOKE, 2),
-        ("Add the sabudana. Turn it gently on a low flame.", "most pearls turned from white to clear", SMOKE, 6),
+        ("Add the sabudana. Turn it gently on a low flame, and not too often.", "most pearls turned from white to clear", SMOKE, 6),
         ("Cover and leave it on low.", "", SMOKE, 2),
         ("Turn off the stove. Mix in the lemon juice and coriander leaves.", "pearls clear and separate, not one lump", SMOKE, 1)]),
     R("makhana-kheer", "Makhana kheer", "All India", ["2 cups makhana", "4 cups full cream milk", "quarter cup sugar", "1 tbsp ghee", "8 cashews", "2 cardamoms, crushed", "a few strands of saffron"], [
-        ("Fry the cashews in the ghee and set them aside.", "cashews golden", SMOKE, 2),
-        ("Roast the makhana in the same ghee on low. Keep stirring.", "makhana light golden in places", SMOKE, 6),
-        ("Turn off the flame and take the makhana out. Crush half of it coarsely.", "", SMOKE, 2),
+        ("Fry the cashews in the ghee on low and set them aside.", "cashews golden", SMOKE, 2),
+        ("Roast the makhana in the same ghee on low. Keep stirring.", "makhana light golden in places", SMOKE, 8),
+        ("Turn off the flame and take the makhana out. Let it cool a little, then crush half of it coarsely.", "", SMOKE, 2),
         ("Light the flame again and boil the milk in a heavy pan. Stir it often.", "milk rising and bubbling", BOILOVER, 8),
         ("Add all the makhana and simmer on low. Stir now and then.", "makhana swollen and milk slightly thick", BOILOVER, 12),
-        ("Add the sugar, cardamom, saffron and cashews.", "sugar dissolved and kheer creamy", BOILOVER, 4)]),
+        ("Add the sugar, cardamom, saffron and cashews and simmer for a few minutes. Turn off the stove while it is still a little thin; it thickens as it cools.", "creamy kheer with soft makhana and cashews in it", BOILOVER, 4)]),
 ]

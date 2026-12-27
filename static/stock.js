@@ -775,18 +775,17 @@ const Stock = (() => {
   // The same lines as the recipes in app/recipes_data.py (the tests compare them), so that the example has used what these dishes need.
   const COOKED_DISHES = {
     "tea": ["1 cup water", "half cup milk", "2 tsp tea leaves", "2 tsp sugar"],
-    "poha": ["2 cups poha", "1 onion", "peanuts", "mustard seeds", "turmeric", "lemon"],
-    "upma": ["1 cup rava", "2.5 cups water", "1 onion", "mustard seeds", "urad dal", "ginger", "salt"],
-    "jeera-rice": ["1 cup basmati rice", "2 cups water", "2 tsp cumin", "ghee", "salt"],
-    "dal-tadka": ["1 cup cooked toor dal", "cumin", "garlic", "1 onion", "1 tomato", "ghee", "turmeric", "salt"],
-    "aloo-gobi": ["2 potatoes", "1 cauliflower", "cumin", "turmeric", "chilli powder", "oil", "salt"],
-    "bhindi-fry": ["250 g okra", "1 onion", "turmeric", "chilli powder", "amchur", "oil", "salt"],
-    "khichdi": ["half cup rice", "half cup moong dal", "cumin", "turmeric", "ghee", "salt", "3 cups water"],
-    "chana-masala": ["2 cups boiled chickpeas", "1 onion", "2 tomatoes", "ginger garlic paste", "chana masala powder", "oil", "salt"],
-    "paneer-butter-masala": ["200 g paneer, cubed", "4 tomatoes", "1 onion", "10 cashews", "2 tbsp butter", "1 tsp ginger garlic paste", "1 tsp Kashmiri chilli powder",
-      "half tsp garam masala", "3 tbsp cream", "salt"],
-    "curd-rice": ["1 cup cooked rice", "1 cup curd", "mustard seeds", "curry leaves", "green chilli", "salt"],
-    "vegetable-maggi": ["2 packets instant noodles", "1 onion", "1 tomato", "peas", "2 cups water", "oil"]
+    "poha": ["2 cups thick poha", "2 onions, chopped", "3 tbsp peanuts", "half tsp mustard seeds", "2 green chillies, chopped", "8 curry leaves", "half tsp turmeric", "1 tsp sugar", "three quarters tsp salt", "2 tbsp oil", "half a lemon", "coriander leaves"],
+    "upma": ["1 cup rava", "2 and a half cups water", "1 onion", "2 tbsp oil", "1 tsp mustard seeds", "1 tsp urad dal", "1 tsp chana dal", "1 tsp grated ginger", "2 green chillies, slit", "10 curry leaves", "1 tsp salt"],
+    "jeera-rice": ["1 cup basmati rice, soaked for 20 minutes and drained", "2 cups water", "2 tsp cumin", "2 tbsp ghee", "1 tsp salt"],
+    "dal-tadka": ["2 cups cooked toor dal, boiled until soft (about three quarters cup dry)", "half cup water", "half tsp turmeric", "1 tsp salt", "2 tbsp ghee", "1 onion, chopped", "1 tomato, chopped", "1 tsp ginger, finely chopped", "half tsp chilli powder", "half tsp cumin", "5 cloves garlic, sliced", "2 dried red chillies", "a pinch of hing"],
+    "aloo-gobi": ["2 potatoes, in 2 cm cubes", "1 small cauliflower (about 300 g), in florets, washed and dried", "3 tbsp oil", "1 tsp cumin", "1 tsp ginger, finely chopped", "1 green chilli, chopped", "half tsp turmeric", "half tsp chilli powder", "1 tsp coriander powder", "1 tsp salt", "1 tbsp water", "quarter tsp garam masala", "half tsp amchur", "coriander leaves"],
+    "bhindi-fry": ["250 g okra, washed, dried fully and sliced", "3 tbsp oil", "1 onion, sliced", "half tsp turmeric", "half tsp chilli powder", "half tsp coriander powder", "half tsp amchur", "half tsp salt"],
+    "khichdi": ["half cup rice, soaked for 30 minutes with the dal and drained", "half cup moong dal", "4 cups water, and a little extra hot water", "2 tbsp ghee", "half tsp cumin", "a pinch of hing", "quarter tsp turmeric", "1 tsp salt"],
+    "chana-masala": ["2 cups boiled chickpeas, soaked overnight and boiled until soft (about three quarters cup dry)", "3 tbsp oil", "1 tsp cumin", "1 onion, finely chopped", "1 tbsp ginger garlic paste", "2 tomatoes, finely chopped", "quarter tsp turmeric", "1 tsp chilli powder", "2 tsp chana masala powder", "1 tsp salt", "1 cup water", "half tsp amchur", "coriander leaves"],
+    "paneer-butter-masala": ["200 g paneer, cubed", "4 ripe tomatoes, chopped", "1 onion, chopped", "15 cashews", "2 tbsp butter", "1 tbsp oil", "1 tbsp ginger garlic paste", "2 green cardamoms", "1 bay leaf", "1 tsp Kashmiri chilli powder", "half tsp garam masala", "1 tsp kasuri methi, crushed", "1 tsp sugar", "3 tbsp cream", "1 cup water", "1 tsp salt"],
+    "curd-rice": ["1 cup soft cooked rice", "1 cup fresh curd", "quarter cup milk, boiled and cooled", "half tsp salt", "1 tbsp oil", "half tsp mustard seeds", "half tsp urad dal", "1 green chilli, chopped", "10 curry leaves", "a pinch of hing"],
+    "vegetable-maggi": ["2 packets instant noodles, with their masala sachets", "1 onion, chopped", "1 tomato, chopped", "quarter cup green peas, boiled or thawed", "2 cups water", "1 tbsp oil"]
   };
   // days ago: dishes, morning first
   const DIARY = { 1: ['tea', 'poha', 'dal-tadka'], 2: ['tea', 'curd-rice'], 3: ['tea', 'aloo-gobi'], 4: ['tea', 'upma', 'jeera-rice', 'paneer-butter-masala'], 5: ['tea', 'bhindi-fry'],

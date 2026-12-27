@@ -11,7 +11,10 @@ HERE = ROOT / "static" / "landing"
 HOME = (HERE / "index.html").read_text(encoding="utf-8")
 RECIPE = {r["id"]: r for r in RECIPES}
 DISHES = pages.dishes()
-TOGETHER = {"veg-biryani": [[0], [1], [2], [3], [4, 5, 6], [7]]}      # recipe steps that share one step of the page
+TOGETHER = {"veg-biryani": [[0], [1], [2], [3], [4, 5, 6], [7]],
+            "pav-bhaji": [[0], [1], [2], [3], [4, 5], [6]],
+            "veg-thukpa": [[0], [1], [2, 3], [4, 5], [6]],
+            "aloo-chaat": [[0, 1], [2, 3], [4], [5]]}      # recipe steps that share one step of the page
 
 
 class Landing(unittest.TestCase):

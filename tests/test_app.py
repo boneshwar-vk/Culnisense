@@ -194,7 +194,7 @@ class Tests(unittest.TestCase):
                 "eyes_age": 3, "talk": "Cook: how much salt?\nYou: Half a teaspoon."}
         post = lambda **more: c.post("/api/listen", data={**form, **more}, files={"audio": ("a.wav", b"RIFF", "audio/wav")})
         post()
-        for line in ("Step now: Add curry leaves and chopped onion.", "Done when: onion evenly light golden brown.",
+        for line in ("Step now: Add the curry leaves and the chopped onion.", "Done when: onion evenly light golden brown.",
                      "Step after it: Add the chopped tomatoes", "Eyes, 3 seconds ago: Onions are light golden.",
                      "Talk so far: Cook: how much salt? / You: Half a teaspoon."):
             self.assertIn(line, self.asked())
@@ -214,7 +214,7 @@ class Tests(unittest.TestCase):
         ask()
         self.assertEqual(len(SEEN), 1)               # the same step is not made twice
         ask(eyes="The onions are golden.")
-        self.assertIn("Just finished: Add curry leaves", self.asked())
+        self.assertIn("Just finished: Add the curry leaves", self.asked())
         self.assertIn("Eyes, 0 seconds ago: The onions are golden.", self.asked())
         with mock.patch.dict(SAY, {"say": ""}):      # the app then reads the recipe's own words
             quiet = TestClient(app, raise_server_exceptions=False)

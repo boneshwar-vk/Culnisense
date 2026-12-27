@@ -184,8 +184,8 @@ def plain(text):
 
 
 NAMES = {plain(n): name for name, p in PRODUCTS.items() for n in [name, *p["also"]]}
-AMOUNT = re.compile(r"^(?P<n>\d+ and a half|\d+ and a quarter|three quarters|half|quarter|\d+(?:\.\d+)?|a few|a)?\s*(?P<unit>cups?|tbsp|tsp|g|pinch|handful|strands|packets)?\b\s*(?:of )?(?P<rest>.*)$")
-NUMBER = {"half": .5, "quarter": .25, "three quarters": .75, "a": 1, "a few": 3}
+AMOUNT = re.compile(r"^(?P<n>\d+ and (?:a half|a quarter|three quarters?)|three quarters?|one third|two thirds|half|quarter|\d+(?:\.\d+)?|a few|a)?\s*(?P<unit>cups?|tbsp|tsp|g|pinch|handful|strands|packets)?\b\s*(?:of )?(?P<rest>.*)$")
+NUMBER = {"half": .5, "quarter": .25, "three quarters": .75, "three quarter": .75, "one third": 1 / 3, "two thirds": 2 / 3, "a": 1, "a few": 3}
 
 
 def named(words):
@@ -200,9 +200,9 @@ def line_products(line):
     line = re.sub(r"\([^)]*\)", "", line)
     m = AMOUNT.match(line)
     rest, said = m["rest"], m["n"] or ""
-    if rest in WATER or rest.split(":")[0] in GROUPS:
+    if rest.split(",")[0] in WATER or rest.split(":")[0] in GROUPS:
         return []
-    n = int(said.split()[0]) + (.5 if "half" in said else .25) if " and " in said else NUMBER.get(said) or float(said or 0)
+    n = int(said.split()[0]) + (.5 if "half" in said else .75 if "three" in said else .25) if " and " in said else NUMBER.get(said) or float(said or 0)
     parts = [p for part in re.split(r",| and ", rest) if (p := next((x for alt in part.split(" or ") if (x := named(alt))), None))]
     if not parts:
         return [(None, 0)]
