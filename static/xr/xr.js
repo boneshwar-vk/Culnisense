@@ -1,13 +1,13 @@
-// Cook a dish in mixed reality (Meta Quest 3, in its own browser), or look at it in 3D on any screen.
-// Table: a 3D pan on your table. Real pan: your own pan, with the ingredients floating behind it and the headset's cameras watching it.
+// Cook paneer butter masala with the food floating round the pan. One page for every device: a headset that can do AR (Meta Quest 3)
+// shows your own room; any other screen shows the same thing as a headset would, in a kitchen rendered in Blender.
+// Table: a 3D pan on your table. Real pan: your own pan, watched by the headset's cameras.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createStage, RIM } from './stage.js';
 
 const RECIPE = 'paneer-butter-masala', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
 const { lerp, clamp, damp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const GOLD = 0xffc04a, RED = 0xff2a14, GREEN = 0x9be36a;
+const GOLD = 0xfff0cf, RED = 0xff2a14, GREEN = 0x9be36a;
 
 // The five steps of the recipe, cut into moments. add: it drops in. stir: turns of the spoon. look: the pan is judged.
 const BEATS = [
@@ -26,10 +26,10 @@ const X = window.culnisenseXR = { real: false, phase: 'preview', beat: 0, recipe
 // ---- the scene ----
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-renderer.xr.enabled = true; renderer.xr.setFramebufferScaleFactor(1.15); $('#stage').append(renderer.domElement);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.01, 30), pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.75;
-const key = new THREE.DirectionalLight(0xffe0b0, 2.2); key.position.set(-1, 2.2, 1.2); const rim = new THREE.DirectionalLight(0xffa060, 1.4); rim.position.set(1.2, 1, -1.6); scene.add(key, rim);
+renderer.xr.enabled = true; renderer.xr.setFramebufferScaleFactor(1); $('#stage').append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.01, 30), pmrem = new THREE.PMREMGenerator(renderer);
+
+const key = new THREE.DirectionalLight(0xffdcae, 1.9); key.position.set(-1.6, 1.5, 0.5); const rim = new THREE.DirectionalLight(0xffb070, 0.8); rim.position.set(0.9, 1.6, -0.4); scene.add(key, rim);
 const root = new THREE.Group(), unit = new THREE.Group(); root.add(unit); scene.add(root);       // root: metres, at the foot of the pan. unit: pan radii
 let stage;
 
@@ -44,7 +44,7 @@ const comet = Array.from({ length: 14 }, (_, i) => { const s = dot(GOLD, 0.2 * (
 const halo = dot(GOLD, 1.2); halo.material.opacity = 0; unit.add(halo);
 
 // ---- words in the air ----
-const FONT = '"Laila","Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
+const FONT = 'Laila,"Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Kannada",sans-serif';
 function sign(w, h, px) {
   const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.renderOrder = 5;
@@ -56,14 +56,14 @@ const card = sign(0.5, 0.25, 1280), tag = sign(0.24, 0.05, 640); root.add(card, 
 const button = (name, text, w) => { const b = sign(w, 0.052, Math.round(w * 2600)); b.userData.name = name; b.userData.text = text; b.userData.hot = 0; root.add(b); return b; };
 const buttons = [button('back', 'Back', 0.095), button('next', 'Next', 0.17), button('exit', 'Close', 0.095)];
 function paintButton(b, text, main) {
-  b.userData.draw([text, main, b.userData.hot > 0.5].join(), (g, w, h) => {
-    round(g, 4, 4, w - 8, h - 8, h / 2); g.fillStyle = main ? (b.userData.hot > 0.5 ? '#ffd67a' : '#e3a93b') : b.userData.hot > 0.5 ? 'rgba(80,58,42,.96)' : 'rgba(30,22,17,.88)'; g.fill(); if (!main) { g.strokeStyle = 'rgba(243,230,211,.4)'; g.lineWidth = 3; g.stroke(); }
-    g.fillStyle = main ? '#241507' : '#f3e6d3'; g.font = `600 ${h * 0.42}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2);
+  const hot = b.userData.hot > 0.5; b.userData.draw([text, main, hot].join(), (g, w, h) => {
+    round(g, 4, 4, w - 8, h - 8, h * 0.3); g.fillStyle = main ? (hot ? '#ffffff' : '#FBF5E4') : hot ? '#2F424D' : 'rgba(16,27,35,.94)'; g.fill();
+    g.fillStyle = main ? '#101B23' : '#FBF5E4'; g.font = `600 ${h * 0.42}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2);
   });
 }
 function paintCard() {
   const b = BEATS[X.beat], step = X.recipe && X.recipe.steps[b.s], place = X.phase === 'place' || X.phase === 'size';
-  let small = '', big = '', low = '', color = '#e3a93b';
+  let small = '', big = '', low = '', color = '#C3CFD4';
   if (X.phase === 'place') { small = X.real ? 'Your pan' : 'Your table'; big = X.real ? 'Point at the middle of your pan and pinch' : 'Point at a clear spot on the table and pinch'; }
   else if (X.phase === 'size') { small = 'Your pan'; big = 'Now point at the rim of the pan and pinch'; }
   else if (X.near) { small = 'Too close'; big = 'Lean back from the pan'; color = '#ff6a4d'; }
@@ -72,21 +72,20 @@ function paintCard() {
   else if (b.end) { small = X.recipe ? X.recipe.name : ''; big = 'Dinner is ready'; low = X.real ? 'Check that the stove is off.' : ''; }
   else {
     small = `Step ${b.s + 1} of 5`; big = step ? step.say : '';
-    low = b.add ? (X.real ? `Add: ${b.label}` : renderer.xr.isPresenting ? 'Pinch it to drop it in' : 'Click it to drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : renderer.xr.isPresenting ? 'Move your hand round the pan to stir' : 'Drag in circles over the pan to stir') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
+    low = b.add ? (X.real ? `Add: ${b.label}` : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
   }
   const status = X.real && !place && !b.end ? X.watching : '';
   card.userData.draw([small, big, low, color, status, X.beat].join('|'), (g, w, h) => {
-    round(g, 6, 6, w - 12, h - 12, 54); g.fillStyle = 'rgba(23,17,13,.86)'; g.fill(); g.strokeStyle = X.warn || X.near ? '#ff4a2e' : 'rgba(227,169,59,.35)'; g.lineWidth = X.warn || X.near ? 10 : 4; g.stroke();
+    round(g, 6, 6, w - 12, h - 12, 54); g.fillStyle = 'rgba(16,27,35,.93)'; g.fill(); if (X.warn || X.near) { g.strokeStyle = '#ff4a2e'; g.lineWidth = 12; g.stroke(); }
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = color; g.font = `600 40px ${FONT}`; g.fillText(small, 64, 88);
     let size = 74, lines; do { g.font = `700 ${size}px ${FONT}`; lines = wrap(g, big, w - 128); size -= 6; } while (lines.length > 3 && size > 40);
-    g.fillStyle = '#f7ead8'; lines.forEach((l, i) => g.fillText(l, 64, 170 + i * (size + 12))); let y = 170 + lines.length * (size + 12) + 6;
-    g.font = `500 42px ${FONT}`; g.fillStyle = '#ffd38a'; wrap(g, low, w - 128).slice(0, 2).forEach(l => { g.fillText(l, 64, y); y += 52; });
-    if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#c3b29c'; g.fillText(status, 64, h - 74, w - 128); }
-    if (!place) for (let i = 0; i < 5; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i < b.s || b.end ? '#e3a93b' : i === b.s ? '#ffd38a' : 'rgba(243,230,211,.2)'; g.fill(); }
+    g.fillStyle = '#FBF5E4'; lines.forEach((l, i) => g.fillText(l, 64, 170 + i * (size + 12))); let y = 170 + lines.length * (size + 12) + 6;
+    g.font = `500 42px ${FONT}`; g.fillStyle = '#C3CFD4'; wrap(g, low, w - 128).slice(0, 2).forEach(l => { g.fillText(l, 64, y); y += 52; });
+    if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#C3CFD4'; g.fillText(status, 64, h - 74, w - 128); }
+    if (!place) for (let i = 0; i < 5; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
   });
   paintButton(buttons[0], 'Back'); paintButton(buttons[2], 'Close');
   paintButton(buttons[1], X.warn ? 'It is fine now' : X.paused ? 'Resume' : b.end ? 'Again' : b.add ? (X.real ? 'Added' : 'Drop it in') : b.stir ? (X.real ? 'Stirred' : 'Stir for me') : 'Next', true);
-  const t = $('#say2d'); if (t) { t.querySelector('small').textContent = small; t.querySelector('b').textContent = big; t.querySelector('span').textContent = low; $('#next').textContent = buttons[1].userData.key.split(',')[0]; }
 }
 
 // ---- small sounds, made here ----
@@ -110,12 +109,18 @@ async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, signal: AbortSignal.timeout(opts.wait || 20000), headers: { ...opts.headers, 'X-Session': SESSION } }), data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'No answer'), { status: res.status }); return data;
 }
-let voiceOn = false, turnOf = 0, saidLast = '';
-async function say(text, { urgent = false, english = true } = {}) {      // english: app words, which the server translates
-  if (!voiceOn || !text) return;
-  const mine = ++turnOf; saidLast = text;
-  try { const out = await api('/api/speak', { wait: urgent ? 6000 : 20000, json: { lang: X.lang, text, translate: english } }); if (mine !== turnOf) return; Voice.stop(); await Voice.play(out.audio); }
-  catch (_) { if (urgent) Voice.alarm(); }                               // a warning is heard even when speech fails
+let voiceOn = false, soundOn = false, turnOf = 0, saidLast = ['', {}]; const spokenBefore = new Map(), speaker = new Audio();
+const hush = () => { turnOf++; Voice.stop(); speaker.pause(); window.speechSynthesis?.cancel(); };
+async function say(text, opts = {}) {                                      // english: app words, which the server translates
+  if (!text) return; const { urgent = false, english = true } = opts, mine = ++turnOf; saidLast = [text, opts];
+  const c = $('#caption'); c.textContent = text; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new');
+  if (!voiceOn && !soundOn) return;
+  try {
+    const key = X.lang + english + text; let clips = spokenBefore.get(key);        // what was said once is not paid for again
+    if (!clips) { clips = (await api('/api/speak', { wait: urgent ? 6000 : 20000, json: { lang: X.lang, text, translate: english } })).audio; spokenBefore.set(key, clips); }
+    if (mine !== turnOf) return; Voice.stop(); speaker.pause(); if (voiceOn) return void await Voice.play(clips);
+    for (const clip of clips) { if (mine !== turnOf) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
+  } catch (_) { if (mine !== turnOf) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-IN' })); } }
 }
 async function speakLanguage(code) {
   X.want = code; if (code === X.lang && X.recipe) return;
@@ -137,7 +142,7 @@ async function heard(wav, whileSpeaking) {
 }
 
 // ---- the moments of the recipe ----
-let floating = [], active = null, held = null, falling = null, beatAt = 0, auto = false, lastStir = 0, handAngle = null, spoken = -1;
+let autoTurn = 0, floating = [], active = null, held = null, falling = null, beatAt = 0, auto = false, lastStir = 0, handAngle = null, spoken = -1;
 const T = () => performance.now() / 1000;
 function setFloating() {                                                  // everything still to come floats; the one that is due comes forward
   const due = BEATS.map((b, i) => ({ ...b, i })).filter(b => b.add && b.i >= X.beat);
@@ -153,6 +158,7 @@ function enter(i, quick) {
     Sound.fry(b.s === 2 || b.end ? 0 : X.beat < 1 ? 0 : 0.012);
   }
   if (b.end) { Sound.good(); }
+  taking = null;
   if (!quick) speakBeat();
 }
 function speakBeat(again) {
@@ -167,7 +173,7 @@ function next() {
   if (X.warn) { X.warn = null; lastStir = T(); if (X.real) return; }
   if (X.paused) { X.paused = false; return; }
   if (b.end) { start(); return; }
-  if (b.add && !falling) return X.real ? enter(X.beat + 1) : letGo();
+  if (b.add && !falling) return pick();
   if (b.stir) { if (X.real) return enter(X.beat + 1); auto = true; return; }
   if (!X.real && b.then && !b.blend) stage.happen(b.then);
   enter(X.beat + 1);
@@ -178,15 +184,15 @@ function back() {
   spoken = -1; X.paused = false; enter(Math.max(0, i));
 }
 function start() { stage.reset(); floating.forEach(f => f.g.removeFromParent()); floating = []; spoken = -1; X.paused = false; enter(0); }
-function letGo() { if (!active || falling) return; falling = active; falling.t = 0; falling.from = active.g.position.clone(); held = null; Sound.tick(); }
+function letGo() { if (!active || falling) return; falling = active; falling.t = 0; falling.from = active.g.position.clone(); held = null; Sound.tick(); buzz(); }
 
 function moveFloating(dt, t) {
   const m = 1 / X.R, far = X.real ? 1.1 + 0.13 * m : 1.75, high = X.real ? RIM + 0.14 * m : 0.95;
   const waiting = floating.filter(f => f !== active && f !== falling);
   waiting.forEach((f, n) => {
     // With a real pan they stay behind it, so nothing floats between the cook's hands and the food.
-    const a = X.real ? -Math.PI / 2 + (waiting.length > 1 ? n / (waiting.length - 1) - 0.5 : 0) * 2.5 + Math.sin(t * 0.25) * 0.1 : n / waiting.length * 6.283 + t * 0.12;
-    place(f, V(Math.cos(a) * far, high + Math.sin(t * 1.1 + f.a) * 0.06, Math.sin(a) * far), X.real ? 0.8 : 0.85, dt, t);
+    const a = X.real ? -Math.PI / 2 + (waiting.length > 1 ? n / (waiting.length - 1) - 0.5 : 0) * 2.5 + Math.sin(t * 0.25) * 0.1 : -Math.PI / 2 + (waiting.length > 1 ? n / (waiting.length - 1) - 0.5 : 0) * 4.1 + Math.sin(t * 0.3) * 0.12;
+    place(f, V(Math.cos(a) * far, high + (X.real ? 0 : Math.max(0, -Math.sin(a)) * 0.35) + Math.sin(t * 1.1 + f.a) * 0.06, Math.sin(a) * far * (X.real ? 1 : 0.85)), X.real ? 0.8 : 0.85, dt, t);
   });
   if (active && active !== falling) {
     const hover = X.real ? V(0, high + 0.05 * m + Math.sin(t * 1.4) * 0.05, -1.15) : V(0, 1.45 + Math.sin(t * 1.4) * 0.06, 0.12);
@@ -209,6 +215,11 @@ function moveFloating(dt, t) {
   }
   function done() { f_remove(falling); falling = null; enter(X.beat + 1); }
 }
+const shadeOf = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 2, 32, 32, 31); k.addColorStop(0, 'rgba(0,0,0,.55)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64);
+  const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); return Array.from({ length: 11 }, () => { const o = new THREE.Mesh(flat, m); unit.add(o); return o; }); })();
+function shadows() {                                                       // on your table, or on the stove and counter of the kitchen
+  const inAR = renderer.xr.isPresenting; shadeOf.forEach((o, i) => { const f = floating[i], p = f?.g.position, r = p ? Math.hypot(p.x, p.z) : 0; o.visible = !!f && !X.real && f !== falling && r > 1.15; if (o.visible) { o.position.set(p.x, inAR ? 0.006 : Math.abs(p.x) > 1.4 && p.x < 0 || p.z < -1.3 ? -0.6 : -0.15, p.z); o.scale.setScalar(0.55 * f.g.scale.x); } });
+}
 const f_remove = f => { f.g.removeFromParent(); floating = floating.filter(x => x !== f); };
 function place(f, to, size, dt, t) {
   const grow = clamp((t - f.born) * 1.6, 0, 1); f.g.position.set(damp(f.g.position.x, to.x, 5, dt), damp(f.g.position.y, to.y, 5, dt), damp(f.g.position.z, to.z, 5, dt));
@@ -223,16 +234,16 @@ function stirring(dt, t) {
   const b = BEATS[X.beat], on = b.stir && !X.paused && !X.near; let moved = 0;
   if (on) {
     const p = stirrer(); if (p) { const r = Math.hypot(p.x, p.z); if (r > 0.12 && r < 1.5 && p.y > -0.2 && p.y < 2.6) { const a = Math.atan2(p.z, p.x); if (handAngle !== null) { moved = Math.atan2(Math.sin(a - handAngle), Math.cos(a - handAngle)); if (Math.abs(moved) > 1.2) moved = 0; } handAngle = a; } else handAngle = null; } else handAngle = null;
-    if (auto) moved = dt * 6;
+    if (auto) { moved = dt * 3.6; autoTurn += moved; }
     if (Math.abs(moved) > 0.004) { X.turned += Math.abs(moved) / 6.283; lastStir = t; if (X.warn?.stir) X.warn = null; }
     if (!X.real) stage.stir(moved / Math.max(dt, 0.008));
-    if (!X.warn && t - lastStir > (X.real ? 14 : 9)) { X.warn = { stir: true, text: 'Stir now, it can catch at the bottom' }; say('Stir now, or it will catch at the bottom.', { urgent: true }); }
+    if (!X.warn && t - lastStir > (X.real ? 14 : demo ? 4 : 9)) { X.warn = { stir: true, text: 'Stir now, it is catching at the bottom' }; buzz(1, 200); say('Stir now, or it will burn at the bottom.', { urgent: true }); }
     if (X.turned >= b.stir) { Sound.good(); if (b.then && !X.real) stage.happen(b.then); enter(X.beat + 1); return; }
   }
   // the light that leads the way round
   const a0 = handAngle !== null && !auto ? handAngle + 0.5 : t * 2.4;
   comet.forEach((s, i) => { s.visible = !!on; const a = a0 - i * 0.07, r = X.real ? 1.12 : 0.62; s.position.set(Math.cos(a) * r, X.real ? RIM + 0.08 : stage.level + 0.1, Math.sin(a) * r); });
-  const sp = stage.spoon; sp.visible = !!on && !X.real; if (sp.visible) { const a = auto ? t * 6 : handAngle !== null ? handAngle : t * 2.4, r = 0.45; sp.position.set(Math.cos(a) * r, stage.level + 0.03, Math.sin(a) * r); sp.rotation.set(Math.sin(a) * 0.35, -a, -Math.cos(a) * 0.35); sp.material.opacity = handAngle !== null || auto ? 1 : 0.45; }
+  const sp = stage.spoon; sp.visible = !!on && !X.real; if (sp.visible) { const a = auto ? autoTurn : handAngle !== null ? handAngle : t * 2.4, r = 0.45; sp.position.set(Math.cos(a) * r, stage.level + 0.03, Math.sin(a) * r); sp.rotation.set(Math.sin(a) * 0.35, -a, -Math.cos(a) * 0.35); sp.material.opacity = handAngle !== null || auto ? 1 : 0.45; }
   const part = on ? clamp(X.turned / b.stir, 0, 1) : 0; rimDone.geometry.setDrawRange(0, Math.floor(rimTotal * part / 48) * 48); rimDone.visible = part > 0;
   const bad = X.warn || X.near, pulse = 0.5 + 0.5 * Math.sin(t * 7); rimLine.material.color.set(bad ? RED : X.good && t - X.good < 1.5 ? GREEN : GOLD); rimLine.material.opacity = bad ? 0.35 + 0.65 * pulse : b.look ? 0.4 + 0.3 * Math.sin(t * 2.2) : 0.35; rimLine.scale.setScalar(1.03 + (bad ? 0.05 * pulse : 0));
   stage.goal.smoke = X.warn && !X.real ? 0.8 : 0;
@@ -281,8 +292,8 @@ function press(p) {
   Sound.start(); aim(p);
   if (X.phase === 'place') return p.hit && placeAt(p.hit);
   if (X.phase === 'size') return p.hit && sizeAt(p.hit);
-  const b = ray.intersectObjects(buttons, false)[0]; if (b) return tap(b.object.userData.name);
-  if (X.phase === 'cook' && !X.real && BEATS[X.beat].add && (hitsBall(ray) || (p.grip && active && p.grip.distanceTo(active.g.getWorldPosition(ballAt)) < 0.1))) { if (p.mouse) return letGo(); active.g.getWorldPosition(ballAt); const near = p.grip && p.grip.distanceTo(ballAt) < 0.1; held = { p, t: T(), at: active.g.position.clone(), far: near ? 0 : ray.ray.origin.distanceTo(ballAt) }; p.busy = true; }
+  const b = ray.intersectObjects(buttons, false)[0]; if (b) { setDemo(false); return tap(b.object.userData.name); }
+  if (X.phase === 'cook' && !X.real && BEATS[X.beat].add && (hitsBall(ray) || (p.grip && active && p.grip.distanceTo(active.g.getWorldPosition(ballAt)) < 0.1))) { if (p.mouse) { setDemo(false); return pick(); } active.g.getWorldPosition(ballAt); const near = p.grip && p.grip.distanceTo(ballAt) < 0.1; held = { p, t: T(), at: active.g.position.clone(), far: near ? 0 : ray.ray.origin.distanceTo(ballAt) }; p.busy = true; }
 }
 function release(p) {
   if (!held || held.p !== p) return; const at = held.at, quick = T() - held.t < 0.6; p.busy = false; held = null; if (quick || (Math.hypot(at.x, at.z) < 1.2 && at.y > 0.3)) letGo();
@@ -324,7 +335,7 @@ function readHands(frame) {
     p.beam.visible = !!(b || ball || (place && p.hit)); p.beam.scale.z = b ? b.distance : ball ? ray.ray.origin.distanceTo(ballAt) : p.hit ? ray.ray.origin.distanceTo(p.hit.at) : 1;
   }
   // taken near the hand it sticks to the hand; taken from afar, to the beam
-  if (held) { const p = held.p, u = !held.far && p.grip ? p.grip.clone() : (aim(p), ray.ray.at(held.far || 0.12, V())); held.at.copy(inUnit(u)); }
+  if (held?.p.c) { const p = held.p, u = !held.far && p.grip ? p.grip.clone() : (aim(p), ray.ray.at(held.far || 0.12, V())); held.at.copy(inUnit(u)); }
 }
 const reticle = new THREE.Group(); { const m = line(0.006, GOLD, 1); m.scale.setScalar(1); const g = dot(GOLD, 0.35); reticle.add(m, g); reticle.visible = false; scene.add(reticle); }
 
@@ -333,7 +344,7 @@ let anchor = null;
 function turnTo(at) { const head = renderer.xr.getCamera().position; root.rotation.set(0, Math.atan2(head.x - at.x, head.z - at.z), 0); }
 function placeAt(hit) {
   root.position.copy(hit.at); turnTo(hit.at); anchor = null; Sound.good();
-  if (X.real) { X.phase = 'size'; root.visible = true; stage.real(true); stage.orb.visible = stage.spoon.visible = false; floating.forEach(f => f.g.removeFromParent()); floating = []; active = null; halo.material.opacity = 0; comet.forEach(s => { s.visible = false; }); rimDone.visible = false; return; }
+  if (X.real) { X.phase = 'size'; root.visible = true; stage.real(true); stage.orb.visible = stage.spoon.visible = false; floating.forEach(f => f.g.removeFromParent()); floating = []; active = null; halo.material.opacity = 0; comet.forEach(s => { s.visible = false; }); rimDone.visible = false; shadeOf.forEach(o => { o.visible = false; }); return; }
   X.R = 0.16; begin(); hold(hit);
 }
 function sizeAt(hit) {
@@ -341,6 +352,7 @@ function sizeAt(hit) {
   X.R = r; root.position.y = Math.max(hit.at.y, root.position.y) - RIM * r; begin();
 }
 function hold(hit) { hit.result?.createAnchor?.().then(a => { anchor = a; }, () => {}); }              // it stays there when the headset corrects itself
+const buzz = (strength = 0.5, ms = 60) => pointers.forEach(p => { p.src?.gamepad?.hapticActuators?.[0]?.pulse?.(strength, ms); });      // controllers only; bare hands feel nothing
 function begin() { unit.scale.setScalar(X.R); root.visible = true; X.phase = 'cook'; stage.real(X.real); born = T(); start(); }
 let born = 0;
 
@@ -348,9 +360,8 @@ async function enterXR(real) {
   Sound.start(); X.real = real; $('#notice').textContent = '';
   try {
     const sessionP = navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['hit-test', 'anchors', 'hand-tracking'] });
-    const session = await sessionP; await renderer.xr.setSession(session); X.phase = 'place'; root.visible = false; pointers.forEach(p => { if (p.src) hitSource(p); });
-    session.addEventListener('end', () => { X.phase = 'cook'; X.real = false; X.warn = null; X.paused = false; anchor = null; stream?.getTracks().forEach(t => t.stop()); stream = null; Voice.stop(); root.visible = true; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); X.R = 0.16; begin(); size(); document.body.classList.remove('in'); });
-    document.body.classList.add('in');
+    const session = await sessionP; setDemo(false); taking = held = null; await renderer.xr.setSession(session); session.updateTargetFrameRate?.(72)?.catch?.(() => {}); hand.visible = false; scene.background = null; stage.shade.visible = !real; X.phase = 'place'; root.visible = false; pointers.forEach(p => { if (p.src) hitSource(p); });
+    session.addEventListener('end', () => { X.phase = 'cook'; X.real = false; X.warn = null; X.paused = false; anchor = null; stream?.getTracks().forEach(t => t.stop()); stream = null; hush(); stepIntoKitchen(); });
   } catch (e) { X.real = false; $('#notice').textContent = e.name === 'SecurityError' || e.name === 'NotAllowedError' ? 'Ready. Press the button once more to go in.' : 'The headset did not open mixed reality: ' + e.message; }      // the permission questions can use up the first press
 }
 async function permissions(real) {                                        // asked on the page, before the headset view opens
@@ -359,7 +370,7 @@ async function permissions(real) {                                        // ask
 }
 
 // ---- every frame ----
-const mouse = { down: false, x: 0, y: 0, yaw: 0.35, pitch: 0.55, stir: null }, clock = new THREE.Clock(), look = V();
+const view = { yaw: 0, pitch: -0.2 }, mouse = { down: false, x: 0, y: 0, yaw: 0, pitch: -0.6, stir: null }, clock = new THREE.Clock(), look = V();
 function frame(_, xrFrame) {
   const dt = Math.min(0.05, clock.getDelta()), t = T(), xr = renderer.xr.isPresenting; if (!stage) return;
   buttons.forEach(b => { b.userData.want = 0; });
@@ -372,7 +383,7 @@ function frame(_, xrFrame) {
 
   const cooking = X.phase === 'cook'; unit.visible = cooking || X.phase === 'size'; const grow = cooking ? 1 - (1 - clamp((t - born) / 0.9, 0, 1)) ** 4 : 1; if (cooking) unit.scale.setScalar(X.R * Math.max(0.01, grow));
   if (cooking) {
-    if (!X.paused) { moveFloating(dt, t); stirring(dt, t); }
+    if (!X.paused) { moveFloating(dt, t); shadows(); stirring(dt, t); }
     const b = BEATS[X.beat];
     if (b.blend && !X.real) { const u = t - beatAt, o = stage.orb; o.position.set(0, 1.45 + Math.sin(t * 1.5) * 0.04, 0.05); stage.stir(6 * Math.exp(-Math.max(0, u - 4))); o.rotation.y = u * 9; if (u > 5) { enter(X.beat + 1); } }
     else { const g = floating.find(f => f.b.add === 'gravy'); if (g) { stage.orb.position.copy(g.g.position); stage.goal.orb = X.real && (X.warn || X.near) ? 0 : falling === g ? 0.3 : g === active ? 0.26 : 0.17; stage.goal.orbCol.set(0xb93c0a); } else if (X.real) stage.goal.orb = 0; }
@@ -383,38 +394,97 @@ function frame(_, xrFrame) {
   // the card stands behind the pan and leans to the cook; while placing it hangs in front of the eyes
   const head = xr ? renderer.xr.getCamera() : camera; look.setFromMatrixPosition(head.matrixWorld);
   const placing = xr && !cooking; if (placing) { const at = V(0, -0.02, -0.75).applyMatrix4(head.matrixWorld); if (card.parent !== scene) { scene.add(card); card.position.copy(at); } card.position.lerp(at, 1 - Math.exp(-dt * 4)); card.quaternion.slerp(head.getWorldQuaternion(new THREE.Quaternion()), 1 - Math.exp(-dt * 6)); }
-  else { if (card.parent !== root) root.add(card); const y = X.R * RIM + (X.real ? 0.34 : 0.33), z = -X.R - (X.real ? 0.2 : 0.16); card.position.set(0, y, z); card.lookAt(look); }
-  card.visible = xr; buttons.forEach((b, i) => { b.visible = xr && cooking; b.position.set([-0.145, 0, 0.145][i], card.position.y - 0.165, card.position.z + 0.035); b.lookAt(look); b.userData.hot = damp(b.userData.hot, b.userData.want, 18, dt); });
-  const show = active && !falling && !X.warn && !X.near && cooking; tag.visible = !!show; if (show) { tag.position.copy(active.g.position).multiplyScalar(X.R); tag.position.y -= 0.075; tag.lookAt(look); tag.userData.draw(active.b.label, (g, w, h) => { g.font = `600 ${h * 0.46}px ${FONT}`; const tw = Math.min(w - 20, g.measureText(active.b.label).width + 60); round(g, (w - tw) / 2, 8, tw, h - 16, h / 2); g.fillStyle = 'rgba(23,17,13,.8)'; g.fill(); g.fillStyle = '#ffd38a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(active.b.label, w / 2, h / 2 + 2, w - 50); }); }
+  else { if (card.parent !== root) root.add(card); const y = X.R * RIM + (X.real ? 0.36 : 0.345), z = -X.R - (X.real ? 0.2 : 0.16); card.position.set(0, y, z); card.lookAt(look); }
+  card.visible = true; buttons.forEach((b, i) => { b.visible = cooking && (xr || i < 2);  b.position.set((xr ? [-0.145, 0, 0.145] : [-0.075, 0.065, 0])[i], card.position.y - 0.165, card.position.z + 0.035); b.lookAt(look); b.userData.hot = damp(b.userData.hot, b.userData.want, 18, dt); });
+  const show = active && !falling && !X.warn && !X.near && cooking; tag.visible = !!show; if (show) { tag.position.copy(active.g.position).multiplyScalar(X.R); tag.position.y -= 0.075; tag.lookAt(look); tag.userData.draw(active.b.label, (g, w, h) => { g.font = `600 ${h * 0.46}px ${FONT}`; const tw = Math.min(w - 20, g.measureText(active.b.label).width + 60); round(g, (w - tw) / 2, 8, tw, h - 16, h / 2); g.fillStyle = 'rgba(16,27,35,.9)'; g.fill(); g.fillStyle = '#FBF5E4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(active.b.label, w / 2, h / 2 + 2, w - 50); }); }
   paintCard();
-  if (!xr) { const d = innerWidth < 700 ? 1.15 : 1.12; camera.position.set(Math.sin(mouse.yaw) * Math.cos(mouse.pitch) * d, 0.13 + Math.sin(mouse.pitch) * d, Math.cos(mouse.yaw) * Math.cos(mouse.pitch) * d); camera.lookAt(0, 0.13, 0); }
+  view.yaw = damp(view.yaw, mouse.yaw, 7, dt); view.pitch = damp(view.pitch, mouse.pitch, 7, dt); const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1;
+  camera.rotation.set(view.pitch + Math.sin(t * 0.7) * 0.006 * calm, view.yaw + Math.sin(t * 0.43) * 0.011 * calm, Math.sin(t * 0.5) * 0.003 * calm, 'YXZ'); moveHand(dt, t); play(t);
   renderer.render(scene, camera);
 }
 
 // ---- on a normal screen: turn it, click the ingredient, stir by drawing circles over the pan ----
 const canvas = renderer.domElement, ground = new THREE.Plane(V(0, 1, 0), 0);
 const at = e => { const r = canvas.getBoundingClientRect(); return new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); };
-canvas.addEventListener('pointerdown', e => { mouse.at = at(e); const n = BEATS[X.beat].stir; press({ mouse: mouse.at }); mouse.down = n ? 'stir' : 'turn'; mouse.x = e.clientX; mouse.y = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerdown', e => { mouse.at = at(e); const n = BEATS[X.beat].stir; press({ mouse: mouse.at }); let over = false; if (n) { ray.setFromCamera(mouse.at, camera); ground.constant = -(root.position.y + X.R * 0.5); const q = ray.ray.intersectPlane(ground, V()), u = q && inUnit(q); over = u && Math.hypot(u.x, u.z) < 1.3; if (over) setDemo(false); } mouse.down = over ? 'stir' : 'turn'; mouse.x = e.clientX; mouse.y = e.clientY; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
   mouse.at = at(e); if (!mouse.down) return;
-  if (mouse.down === 'stir') { ray.setFromCamera(mouse.at, camera); ground.constant = -X.R * 0.4; const p = ray.ray.intersectPlane(ground, V()); mouse.stir = p ? inUnit(p) : null; }
-  else { mouse.yaw -= (e.clientX - mouse.x) * 0.006; mouse.pitch = clamp(mouse.pitch + (e.clientY - mouse.y) * 0.004, 0.15, 1.35); } mouse.x = e.clientX; mouse.y = e.clientY;
+  if (mouse.down === 'stir') { ray.setFromCamera(mouse.at, camera); ground.constant = -(root.position.y + X.R * 0.5); const p = ray.ray.intersectPlane(ground, V()); mouse.stir = p ? inUnit(p) : null; }
+  else { mouse.yaw += (e.clientX - mouse.x) * 0.0032; mouse.pitch = clamp(mouse.pitch + (e.clientY - mouse.y) * 0.0032, -1.3, 0.9); } mouse.x = e.clientX; mouse.y = e.clientY;
 });
 addEventListener('pointerup', () => { mouse.down = false; mouse.stir = null; });
-$('#next').onclick = () => { Sound.start(); next(); }; $('#prev').onclick = back;
-function size() { if (renderer.xr.isPresenting) return; const b = $('#stage').getBoundingClientRect(); renderer.setSize(b.width, b.height); camera.aspect = b.width / b.height; camera.updateProjectionMatrix(); }
+function size() { if (renderer.xr.isPresenting) return; const b = $('#stage').getBoundingClientRect(); renderer.setSize(b.width, b.height); camera.aspect = b.width / b.height; camera.fov = camera.aspect < 0.8 ? 88 : 72; camera.updateProjectionMatrix(); }
 addEventListener('resize', size);
 
-$('#table').onclick = async () => { await permissions(false); enterXR(false); };
-$('#real').onclick = () => { $('#safe').hidden = false; $('#safe button').focus(); };
-$('#safe-go').onclick = async () => { $('#safe').hidden = true; await permissions(true); enterXR(true); };
-$('#safe-no').onclick = () => { $('#safe').hidden = true; };
+
+// ---- your right hand: 25 joints, a thumb and first finger that can pinch ----
+const hand = new THREE.Group(), PINCH = V(-0.036, -0.056, -0.008), bones = {}, FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
+let grip = 0, gripGoal = 0, taking = null, handTo = V(0.34, 1.02, -0.2), demo = true, endAt = 0; hand.position.copy(handTo); scene.add(hand);
+function buildHand(g) {
+  g.scene.traverse(o => { if (o.isBone || /finger|thumb|wrist/.test(o.name)) bones[o.name] = { o, p: o.position.clone(), q: o.quaternion.clone() }; if (o.isMesh) { o.frustumCulled = false; o.material = new THREE.MeshStandardMaterial({ color: 0x855640, roughness: 0.62 }); } });
+  const arm = new THREE.Mesh(new THREE.LatheGeometry([[0.0285, 0], [0.031, 0.03], [0.036, 0.1], [0.037, 0.2], [0.04, 0.42]].map(p => new THREE.Vector2(...p)), 28), new THREE.MeshStandardMaterial({ color: 0x855640, roughness: 0.62 })); arm.scale.x = 0.8;
+  const sleeve = new THREE.Mesh(new THREE.LatheGeometry([[0.038, 0.1], [0.041, 0.098], [0.044, 0.105], [0.046, 0.2], [0.052, 0.45]].map(p => new THREE.Vector2(...p)), 28), new THREE.MeshStandardMaterial({ color: 0x27405c, roughness: 0.95, side: THREE.DoubleSide }));
+  const inner = new THREE.Group(); arm.position.set(0.036, 0.045, 0.01); sleeve.position.copy(arm.position); inner.add(g.scene, arm, sleeve); inner.position.copy(PINCH).negate(); hand.add(inner);
+}
+const Q = new THREE.Quaternion(), Zax = V(0, 0, 1), thumbTurn = new THREE.Quaternion(), noTurn = new THREE.Quaternion();
+function bend(k) {                                                         // k: 0 relaxed, 1 pinching
+  FINGERS.forEach((f, n) => {
+    const names = ['-phalanx-proximal', '-phalanx-intermediate', '-phalanx-distal', '-tip'].map(x => bones[f + x]); if (!names[0]) return;
+    const a = n ? [lerp(0.25, 0.75, k) + n * 0.07, lerp(0.35, 0.8, k), lerp(0.2, 0.5, k)] : [lerp(0.15, 0.78, k), lerp(0.25, 0.78, k), lerp(0.12, 0.42, k)];
+    const at = names[0].p.clone(), turn = new THREE.Quaternion(); names.forEach((b, i) => { if (i) at.add(b.p.clone().sub(names[i - 1].p).applyQuaternion(turn)); if (i < 3) turn.premultiply(Q.setFromAxisAngle(Zax, -a[i])); b.o.position.copy(at); b.o.quaternion.copy(turn).multiply(b.q); });
+  });
+  const root = bones['thumb-metacarpal']; if (!root) return; const tip = bones['thumb-tip'].p.clone().sub(root.p).normalize(), goal = PINCH.clone().sub(root.p).normalize();
+  thumbTurn.setFromUnitVectors(tip, goal); Q.slerpQuaternions(noTurn, thumbTurn, 0.15 + 0.85 * k); const turn = Q.clone();
+  ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'].forEach(x => { const b = bones[x]; b.o.position.copy(b.p).sub(root.p).applyQuaternion(turn).add(root.p); b.o.quaternion.copy(turn).multiply(b.q); });
+}
+const basis = new THREE.Matrix4(), handTurn = new THREE.Quaternion();
+function pick() { if (!active || falling || taking) return; if (renderer.xr.isPresenting) return letGo(); taking = { t: T(), step: 0 }; }
+function moveHand(dt, t) {
+  const b = BEATS[X.beat], toWorld = v => unit.localToWorld(v); let speed = 7;
+  if (taking && active) {                                                   // reach, pinch, carry it over the pan, let go
+    const u = t - taking.t, item = active.g.getWorldPosition(V());
+    if (taking.step === 0) { handTo.copy(item).add(V(0.012, 0.012, 0.012)); gripGoal = 0; if (u > 0.55 && hand.position.distanceTo(handTo) < 0.03 || u > 1.3) { taking.step = 1; taking.t = t; gripGoal = 1; Sound.tick(); } }
+    else if (taking.step === 1) { gripGoal = 1; if (u > 0.28) { taking.step = 2; taking.t = t; held = { p: { }, at: active.g.position.clone() }; } }
+    else { const k = Math.min(1, u / 0.7), low = V(0, 1.45, 0.12).lerp(V(0.05, 1.12, 0), k * k * (3 - 2 * k)); held.at.copy(low); handTo.copy(toWorld(low.clone())).add(V(0.012, 0.012, 0.012)); speed = 14; if (k >= 1) { gripGoal = 0; taking = null; letGo(); } }
+  } else if (b.stir && stage.spoon.visible && (auto || mouse.stir)) { stage.spoon.updateWorldMatrix(true, false); handTo.copy(V(0, 1.12, 0).applyMatrix4(stage.spoon.matrixWorld)); gripGoal = 1; speed = 16; }
+  else if (falling && falling.t < 0.35) { gripGoal = 0; }
+  else { handTo.set(0.27 + Math.sin(t * 0.9) * 0.006, 1.13 + Math.sin(t * 1.3) * 0.006, -0.3); gripGoal = 0.12; speed = 4; }
+  hand.position.set(damp(hand.position.x, handTo.x, speed, dt), damp(hand.position.y, handTo.y, speed, dt), damp(hand.position.z, handTo.z, speed, dt)); grip = damp(grip, gripGoal, 13, dt); bend(grip);
+  // the arm comes from the right shoulder, palm down
+  const back = V(0.4, 1.08, 0.1).sub(hand.position).normalize(), up = V(-0.25, 1, 0.1).addScaledVector(back, -V(-0.25, 1, 0.1).dot(back)).normalize(), side = V().crossVectors(up, back);
+  basis.makeBasis(up, back, side); handTurn.setFromRotationMatrix(basis); hand.quaternion.slerp(handTurn, 1 - Math.exp(-dt * 10));
+}
+// ---- it cooks by itself until you take over ----
+function setDemo(on) { if (demo === on) return; demo = on; $('#mode').textContent = on ? 'Let me try' : 'Play it for me'; $('#mode').setAttribute('aria-pressed', String(!on)); if (on) { beatAt = T(); } }
+function play(t) {
+  if (!demo || X.phase !== 'cook') return; const b = BEATS[X.beat], u = t - beatAt;
+  if (b.add && u > (X.beat ? 1.5 : 3.2) && !taking && !falling) pick();
+  if (b.stir && !auto && (X.beat === 8 ? X.warn && t - lastStir > 7 : u > 1)) { X.warn = null; auto = true; }      // once it waits, to show the warning
+  if (b.end && u > 9) start();
+}
+$('#mode').onclick = () => { Sound.start(); setDemo(!demo); };
+$('#sound').onclick = () => { Sound.start(); soundOn = !soundOn; $('#sound').textContent = soundOn ? 'Sound off' : 'Sound on'; if (soundOn) say(...saidLast); else hush(); };
+let kitchen;
+function stepIntoKitchen() {                                               // the view without a headset
+  scene.background = kitchen; camera.position.set(0, 1.55, 0); root.position.set(0, 0.98, -0.45); root.rotation.set(0, 0, 0); X.R = 0.16; stage.shade.visible = false; hand.visible = true; size(); begin();
+}
+// ---- the switch to AR: into the room on a headset, and how to get there on anything else ----
+const sheet = $('#sheet'), show = id => { sheet.querySelectorAll('section').forEach(e => { e.hidden = e.id !== id; }); if (!sheet.open) sheet.showModal(); };
+$('#ar').onclick = () => show(X.ar ? 'choose' : 'elsewhere');
+sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.shut')) sheet.close(); });
+$('#table').onclick = async () => { sheet.close(); await permissions(false); enterXR(false); };
+$('#real').onclick = () => show('safe');
+$('#safe-go').onclick = async () => { sheet.close(); await permissions(true); enterXR(true); };
+$('#quest').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + '/ar'); $('#address').textContent = location.host + '/ar';
 (async () => {
-  const xr = navigator.xr ? await navigator.xr.isSessionSupported('immersive-ar').catch(() => false) : false;
-  document.body.classList.toggle('has-xr', xr); speakLanguage('en-IN');
+  X.ar = navigator.xr ? await navigator.xr.isSessionSupported('immersive-ar').catch(() => false) : false; document.body.classList.toggle('has-ar', X.ar);
+  await speakLanguage('en-IN');
   document.fonts?.load(`700 40px Laila`).then(() => { for (const s of [card, tag, ...buttons]) s.userData.key = ''; }).catch(() => {});
-  const gltf = await new GLTFLoader().loadAsync('/static/xr/kitchen.glb'); stage = createStage(gltf); unit.add(stage.group); let soundAt = 0;
+  const FILES = '/static/xr/', model = f => new GLTFLoader().loadAsync(FILES + f);
+  const [gltf, handGltf, room] = await Promise.all([model('kitchen.glb'), model('hand.glb'), new THREE.TextureLoader().loadAsync(FILES + (innerWidth < 821 ? 'kitchen.jpg' : 'kitchen-large.jpg'))]);
+  room.mapping = THREE.EquirectangularReflectionMapping; room.colorSpace = THREE.SRGBColorSpace; scene.environment = pmrem.fromEquirectangular(room).texture; scene.environmentIntensity = 1.5;
+  scene.backgroundRotation.y = scene.environmentRotation.y = Math.PI / 2; kitchen = room; buildHand(handGltf); stage = createStage(gltf); unit.add(stage.group); let soundAt = 0;
   stage.onLand(() => { if (T() - soundAt > 0.07) { soundAt = T(); Sound.plop(); } });
-  size(); $('#wait').remove(); renderer.setAnimationLoop(frame); X.phase = 'cook'; begin(); X.stage = stage; X.next = next;
+  $('#wait').remove(); document.body.classList.add('on'); stepIntoKitchen(); renderer.setAnimationLoop(frame); X.stage = stage; X.next = next;
   X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray();      // for tests
 })().catch(e => { $('#wait').textContent = 'The 3D view could not start: ' + e.message; });

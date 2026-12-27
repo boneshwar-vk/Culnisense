@@ -145,9 +145,10 @@ def showcase():
     return FileResponse(SHOWCASE / "index.html")
 
 
+@app.get("/ar")
 @app.get("/demo/xr")
-def mixed_reality():
-    """Cook paneer butter masala in mixed reality on a Meta Quest 3, or in 3D on any screen."""
+def ar():
+    """Paneer butter masala in AR on a Meta Quest 3; on any other screen, what it looks like through one."""
     return FileResponse(config.ROOT / "static" / "xr" / "index.html")
 
 

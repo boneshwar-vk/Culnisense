@@ -1,40 +1,55 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cook in mixed reality · Culnisense</title>
-<meta name="description" content="Paneer butter masala in mixed reality on a Meta Quest 3: ingredients float over the pan, drop in when their time comes, and warn you when to stir.">
-<meta name="theme-color" content="#171310">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paneer butter masala in AR: Culnisense</title>
+<meta name="description" content="Cook paneer butter masala in AR on a Meta Quest 3: ingredients float round the pan, drop in when their time comes, and you are told when to stir. On any other screen, see what it looks like.">
+<meta name="theme-color" content="#101B23">
+<link rel="icon" href="/static/pan.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&family=Space+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/static/xr/xr.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
-<header><a class="brand" href="/demo">Culnisense</a><a class="out" href="/demo/paneer-butter-masala">The steps on a screen</a></header>
-<main>
-  <section class="words">
-    <h1>Paneer butter masala, in your kitchen</h1>
-    <p class="lede no-xr">Open this page in the browser of a Meta Quest 3 to stand in it. Here you can turn the pan, drop things in and stir with your mouse or finger.</p>
-    <p class="lede yes-xr">The ingredients float above the pan and drop in when their time comes. Pinch them, stir with your hand, and just talk.</p>
-    <div class="acts yes-xr"><button class="btn" id="table">Cook on my table</button><button class="btn ghost" id="real">Use my real pan</button></div>
-    <p id="notice" role="status"></p>
-    <div id="say2d"><small></small><b></b><span></span><div class="acts"><button class="btn ghost" id="prev">Back</button><button class="btn" id="next">Next</button></div></div>
+<div id="stage" role="img" aria-label="What a headset shows: a kitchen, a copper pan on the stove and the ingredients floating round it"><p id="wait">Heating the pan</p></div>
+<header>
+  <a class="key" href="/dishes/paneer-butter-masala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg><span>Back</span></a>
+  <button class="go" id="ar" type="button">Switch to AR</button>
+</header>
+<footer>
+  <button class="key" id="mode" type="button" aria-pressed="false">Let me try</button>
+  <div class="said"><p id="caption" aria-live="polite"></p><p id="notice" role="status"></p></div>
+  <button class="key" id="sound" type="button">Sound on</button>
+</footer>
+
+<dialog id="sheet" aria-label="Switch to AR">
+  <section id="choose">
+    <h2>Where will you cook?</h2>
+    <p>You will see your own room, with the ingredients floating in it. Pinch them, stir with your hand, and just talk.</p>
+    <button class="go" id="table" type="button">On my table</button>
+    <button class="key" id="real" type="button">With my real pan</button>
+    <button class="shut" type="button">Not now</button>
   </section>
-  <section id="stage" aria-label="A 3D pan"><p id="wait">Heating the kadhai…</p></section>
-</main>
-<section id="safe" role="dialog" aria-modal="true" aria-labelledby="safe-h" hidden><div>
-  <h2 id="safe-h">Before you use a real pan</h2>
-  <ul>
-    <li>The headset shows the room a moment late and can misjudge distance. Meta lists stoves as something to keep away from while wearing it.</li>
-    <li>Use a cold pan, or keep the flame low, tie back sleeves and keep someone beside you.</li>
-    <li>Take the headset off to lift, drain, blend or carry anything hot, and to use a knife.</li>
-    <li>The cameras help you look. They can miss smoke, so never rely on them alone.</li>
-  </ul>
-  <div class="acts"><button class="btn" id="safe-go">I understand, start</button><button class="btn ghost" id="safe-no">Not now</button></div>
-</div></section>
+  <section id="elsewhere" hidden>
+    <h2>AR needs a headset</h2>
+    <p>This device cannot show it in your room. If you have a Meta Quest, send this page to it, or open <b id="address"></b> in its browser.</p>
+    <a class="go" id="quest" target="_blank" rel="noopener">Open on my Quest</a>
+    <button class="shut" type="button">Stay here</button>
+  </section>
+  <section id="safe" hidden>
+    <h2>Before you use a real pan</h2>
+    <ul>
+      <li>The headset shows the room a moment late and can misjudge distance. Meta lists stoves as something to keep away from while wearing it.</li>
+      <li>Use a cold pan, or keep the flame low, tie back sleeves and keep someone beside you.</li>
+      <li>Take the headset off to lift, drain, blend or carry anything hot, and to use a knife.</li>
+      <li>The cameras help you look. They can miss smoke, so never rely on them alone.</li>
+    </ul>
+    <button class="go" id="safe-go" type="button">I understand, start</button>
+    <button class="shut" type="button">Not now</button>
+  </section>
+</dialog>
 <video id="eyes" playsinline muted hidden></video>
 <script src="/static/audio.js"></script>
 <script type="module" src="/static/xr/xr.js"></script>

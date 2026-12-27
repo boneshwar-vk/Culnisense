@@ -230,7 +230,7 @@ export function createStage(gltf) {
   let landed = () => {};
 
   reset();
-  return { group, pan, orb, spoon, mats, reset, happen, update, ingredient, splash, drop, goal, get level() { return now.y; }, get color() { return now.col; },
+  return { group, shade, pan, orb, spoon, mats, reset, happen, update, ingredient, splash, drop, goal, get level() { return now.y; }, get color() { return now.col; },
     stir: v => { speed = clamp(damp(speed, v, 6, 0.016), -5, 5); }, onLand: f => { landed = f; },
     real(on) { pan.visible = !on; for (const o of [liquid, dropMesh, bubbles, ...steam, ...Object.values(pools).map(p => p.mesh)]) o.layers.set(on ? 5 : 0); } };
 }

@@ -333,9 +333,11 @@ class Showcase(unittest.TestCase):
             self.assertTrue((self.ROOT / src).exists(), src)
 
     def test_mixed_reality_page_has_all_its_files(self):
-        page = TestClient(app).get("/demo/xr", follow_redirects=False)
+        page = TestClient(app).get("/ar", follow_redirects=False)
         self.assertEqual(page.status_code, 200)
-        for name in ("xr.js", "stage.js", "xr.css", "kitchen.glb"):
+        self.assertEqual(TestClient(app).get("/demo/xr").text, page.text)           # the first address still works
+        self.assertIn('href="/ar"', TestClient(app).get("/dishes/paneer-butter-masala").text)
+        for name in ("xr.js", "stage.js", "xr.css", "kitchen.glb", "hand.glb", "kitchen.jpg", "kitchen-large.jpg"):
             self.assertTrue((config.ROOT / "static" / "xr" / name).is_file(), name)
         self.assertIn("Take the headset off", page.text)                 # the safety list comes before a real pan
 
