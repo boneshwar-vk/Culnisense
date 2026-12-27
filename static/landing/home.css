@@ -50,7 +50,7 @@ section{padding-block:clamp(44px,7vw,92px)}
    It is a little smaller at the far side, and it stays upright. */
 .ring,.ring i,.ring img{position:absolute}
 .ring{inset:0}.ring.rest *{animation-play-state:paused}
-.ring i{left:50%;top:50%;width:0;height:0;--at:calc(var(--turn)*(var(--n) + var(--o))/-4);animation:side calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) var(--at) infinite alternate}
+.ring i{left:50%;top:50%;width:0;height:0;--at:calc(var(--turn)*(var(--n) + var(--o))/-6);animation:side calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) var(--at) infinite alternate}
 .ring img{width:16cqw;height:16cqw;object-fit:contain;margin:-8cqw;animation:up calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) calc(var(--at) - var(--turn)/4) infinite alternate}
 @keyframes side{from{transform:translateX(-42cqw)}to{transform:translateX(42cqw)}}
 @keyframes up{from{transform:translateY(-33cqw) scale(.86) rotate(-7deg)}to{transform:translateY(31cqw) scale(1.06) rotate(7deg)}}

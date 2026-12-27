@@ -30,8 +30,8 @@ class Landing(unittest.TestCase):
     def test_home_has_six_kitchens_and_the_makers(self):
         self.assertEqual(re.findall(r'<b class="go">(\w+)</b>', HOME), ["North", "South", "Jain", "Northeast", "West", "Chaat"])
         self.assertEqual(re.findall(r'href="/dishes/([^"]+)" aria-label="(\w+):', HOME), [(d, v["kitchen"]) for d, v in DISHES.items()])
-        for ring in re.findall(r'class="ring".*?</span>', HOME, re.S):          # three or four, never more
-            self.assertIn(ring.count("<img"), (3, 4))
+        for ring in re.findall(r'class="ring".*?</span>', HOME, re.S):          # six round every dish
+            self.assertEqual(ring.count("<img"), 6)
         self.assertGreaterEqual(HOME.count("<details>"), 5)
         every = "".join(pages.dish_page(d) for d in DISHES)
         self.assertNotIn("{{", every)
