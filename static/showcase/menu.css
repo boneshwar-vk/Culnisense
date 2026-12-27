@@ -67,3 +67,13 @@ h1{font:700 clamp(2.6rem,6vw,5.4rem)/1 var(--display);letter-spacing:-.02em;marg
   .uses{display:none}
 }
 @media (max-height:700px) and (min-width:821px){.thumbs{display:none}}
+
+/* fingers: nothing to tap is under 44px */
+@media (pointer:coarse){.brand,.bar-link,.btn{min-height:44px;display:inline-flex;align-items:center}.btn[hidden]{display:none}}
+/* a phone on its side: words on the left, the dish on the right */
+@media (max-height:500px) and (orientation:landscape){
+  .stage{grid-template-columns:minmax(0,9fr) minmax(0,11fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"info track" "controls track";padding:3.6rem 1.2rem 1rem;gap:.8rem 1rem}
+  .track{margin:-3.6rem -1.2rem -1rem 0;overflow:hidden}
+  .info{align-self:end} h1{font-size:1.9rem} .facts{display:none} .acts{flex-wrap:nowrap;margin-top:.9rem} .acts .btn{padding:.7em 1em;white-space:nowrap}
+  .controls{justify-content:flex-start} .uses,.thumbs{display:none}
+}
