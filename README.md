@@ -156,7 +156,7 @@ most". Calls without a known price are counted and shown as such. `OWNER_CODE` l
 
 ## Dish showcase
 
-[`/showcase`](static/showcase/index.html) opens with a sideways scroll of 11 dishes. Every dish and every ingredient on these
+[`/showcase`](static/showcase/index.html) opens with an endless circle of 11 dishes. Every dish and every ingredient on these
 pages was modelled and rendered in Blender, nothing was generated or photographed.
 
 - **Pick a dish.** Scroll, drag, swipe, use the arrows or the keyboard, or tap a small picture. The dish in front sets the

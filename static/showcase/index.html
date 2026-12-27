@@ -19,12 +19,10 @@
 </header>
 
 <main class="stage" id="stage">
-  <div class="glow" aria-hidden="true"></div>
+  <div class="ground" id="under" aria-hidden="true"></div>
+  <div class="ground" id="over" aria-hidden="true"></div>
 
-  <section class="track-wrap" aria-label="Dishes">
-    <div class="orbit" id="orbit" aria-hidden="true"></div>
-    <ul class="track" id="track" tabindex="0" aria-roledescription="carousel"></ul>
-  </section>
+  <section class="track" id="track" aria-label="Dishes" aria-roledescription="carousel"></section>
 
   <section class="info" aria-live="polite">
     <p class="facts" id="facts"></p>
@@ -38,7 +36,6 @@
 
   <nav class="controls" aria-label="Move between dishes">
     <button type="button" class="round" id="prev" aria-label="Previous dish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <p class="count" id="count">1 of 11</p>
     <button type="button" class="round" id="next" aria-label="Next dish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </nav>
 
@@ -47,7 +44,6 @@
 
 <div class="wipe" id="wipe" aria-hidden="true"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="/static/showcase/menu.js"></script>
 </body>
 </html>
