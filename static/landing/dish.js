@@ -61,7 +61,7 @@
     carrot: [['carrot', 1, 0, 0, .2, -.1]],
     cabbage: [['cabbage', .96, 0, 0, .2, 0]],
     springonion: [['springonion', .8, 0, 0, .2, .3]],
-    soy: [['tamarindchutney', .78, 0, 0, .2, 0]],
+    soy: [['soy', .78, 0, 0, .2, 0]],
     chaatmasala: [['garampowder', .8, 0, 0, .2, 0]],
     greenchutney: [['greenchutney', .84, 0, 0, .2, 0]],
     tamarind: [['tamarindchutney', .7, .22, -.16, .3, 0], ['tamarind', .84, -.22, .16, 0, .2]],
@@ -242,7 +242,7 @@
   addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) pause(); });
 
   // After a reload or on the way back from the app the film goes on where it was. The browser cannot do it: the page is still short then.
-  const KEY = 'culnisense-place', kept = performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? 0 : +(sessionStorage.getItem(KEY) || 0);
+  const KEY = 'culnisense-place-' + DISH.id, kept = performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? 0 : +(sessionStorage.getItem(KEY) || 0);
   history.scrollRestoration = 'manual';
   addEventListener('pagehide', () => sessionStorage.setItem(KEY, seat));
 

@@ -18,8 +18,8 @@ low vision.
 
 ## Try it in one minute
 
-1. Open https://culnisense.onrender.com and tap **North**: scroll to see what goes into paneer butter masala and how it is
-   cooked, then tap **Start cooking**. Or go straight to https://culnisense.onrender.com/app.
+1. Open https://culnisense.onrender.com and tap one of the six kitchens, such as **North**: scroll to see what goes
+   into the dish and how it is cooked, then tap **Start cooking**. Or go straight to https://culnisense.onrender.com/app.
 2. Tap **No stove? Try it on a sample video of tea**, then **Start cooking**. The real vision model watches a rendered video
    of tea being made, and the app moves through all four steps by itself, speaking each one.
 3. Ask something in your language, such as "पानी कब उबलेगा?". The answer comes back in Hindi, with nothing to select.
