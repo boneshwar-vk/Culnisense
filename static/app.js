@@ -111,7 +111,7 @@ const giveBack = (box, button) => { if (box.contains(document.activeElement) && 
 addEventListener('c-language', title);
 
 // ---- the pages of home ----
-const VIEWS = ['browse', 'new', 'group', 'plan', 'search', 'saved', 'profile', 'chat'];
+const VIEWS = ['browse', 'new', 'inventory', 'group', 'plan', 'search', 'saved', 'profile', 'chat'];
 function setView(name, arg = null) {
   S.view = name; S.arg = arg; document.body.dataset.view = name; document.body.classList.remove('scrolled');
   VIEWS.forEach(v => $('v-' + v).hidden = v !== name);

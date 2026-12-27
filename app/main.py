@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, mcp, meter, sarvam_api as sv, store, trace, voice_agent
+from . import brain, config, labels, mcp, meter, sarvam_api as sv, store, trace, voice_agent
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -117,6 +117,12 @@ class Say(BaseModel):
 
 
 @app.get("/")
+def welcome(dish: str = ""):
+    """The landing page. A dish someone shared (/?dish=...) opens the app itself."""
+    return FileResponse(config.ROOT / "static" / ("index.html" if dish else "landing/index.html"))
+
+
+@app.get("/app")
 def home():
     return FileResponse(config.ROOT / "static" / "index.html")
 
@@ -261,6 +267,33 @@ def look(body: Question):
     r = store.get(body.recipe_id) if body.recipe_id else None
     now = r["steps"][body.step]["do"] if r and 0 <= body.step < len(r["steps"]) else ""
     return {"reply": brain.look(body.question, body.frames[-1], lang_ok(body.lang), now)}
+
+
+class Label(BaseModel):
+    lang: str = "en-IN"
+    images: list[str] = Field(min_length=1, max_length=3)
+
+    @field_validator("images")
+    @classmethod
+    def small_jpegs_only(cls, v):
+        out = []
+        for image in v:
+            code = image.removeprefix("data:image/jpeg;base64,")
+            try:
+                ok = 0 < len(code) <= 1_500_000 and base64.b64decode(code, validate=True).startswith(b"\xff\xd8\xff")
+            except ValueError:
+                ok = False
+            if not ok:
+                raise ValueError("Each image must be a small JPEG in base64")
+            out.append("data:image/jpeg;base64," + code)
+        return out
+
+
+@app.post("/api/inventory/scan")
+def scan_label(body: Label):
+    """What is printed on a pack. The kitchen stock itself is only in the browser; nothing is kept here."""
+    lang_ok(body.lang)
+    return labels.scan(body.images)
 
 
 def document_text(name: str, data: bytes, mime: str) -> str:

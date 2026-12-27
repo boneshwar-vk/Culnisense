@@ -18,7 +18,8 @@ low vision.
 
 ## Try it in one minute
 
-1. Open https://culnisense.onrender.com and tap once.
+1. Open https://culnisense.onrender.com, scroll to see a bowl of paneer butter masala come apart and cook itself, and tap
+   **Try now**. Or go straight to https://culnisense.onrender.com/app.
 2. Tap **No stove? Try it on a sample video of tea**, then **Start cooking**. The real vision model watches a rendered video
    of tea being made, and the app moves through all four steps by itself, speaking each one.
 3. Ask something in your language, such as "पानी कब उबलेगा?". The answer comes back in Hindi, with nothing to select.
@@ -36,6 +37,7 @@ With a real stove: say **"tea"** and point the camera at the pan.
 | **Any Indian language, no setting** | Speak Tamil, and it answers in Tamil. "Next" or "okay" never switch the language |
 | **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait" |
 | **Your own recipes** | Type, paste, speak, or upload a PDF or photo. It becomes a dish with steps |
+| **Knows your kitchen** | **Inventory** is a rack of masalas, dals, milk products, vegetables and more. Photograph a pack, check what was read, and it keeps the amount, the made date and the expiry. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
 | **Remembers** | Every dish keeps its entire conversation, and an unfinished one can be continued. Kept in your browser only |
 | **A recipe site around it** | Browse 40 dishes by kitchen (South, North, East, West, Jain, vrat, street food, sweets), by meal and by time, or follow a week plan with its shopping list. Cooks can rate a dish and leave a tip |
 | **Shows its work** | The **Under the hood** panel lists every model call, with what was sent, what came back and how long it took |

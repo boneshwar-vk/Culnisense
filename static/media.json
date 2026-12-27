@@ -12,5 +12,13 @@
  "plain-dosa": {"credit": "", "videos": [], "image": "/static/dishes/plain-dosa.webp", "cutout": false, "focus": "51% 62%"},
  "upma": {"credit": "", "videos": [], "image": "/static/dishes/upma.webp", "cutout": false, "focus": "59% 65%"},
  "chana-masala": {"credit": "", "videos": [], "image": "/static/dishes/chana-masala.webp", "cutout": false},
- "dal-tadka": {"credit": "", "videos": [], "image": "/static/dishes/dal-tadka.webp", "cutout": false}
+ "dal-tadka": {"credit": "", "videos": [], "image": "/static/dishes/dal-tadka.webp", "cutout": false},
+ "pantry-masala": {"image": "/static/pantry/masala.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-dals": {"image": "/static/pantry/dals.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-grains": {"image": "/static/pantry/grains.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-dairy": {"image": "/static/pantry/dairy.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-vegetables": {"image": "/static/pantry/vegetables.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-fruits": {"image": "/static/pantry/fruits.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-oils": {"image": "/static/pantry/oils.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "pantry-dryfruits": {"image": "/static/pantry/dryfruits.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []}
 }

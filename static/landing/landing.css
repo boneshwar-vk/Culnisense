@@ -1,0 +1,82 @@
+/* The landing page: black ice and ivory like the app. The only colour is the food. */
+:root{color-scheme:dark;--ground:#101B23;--slab:#1C2C36;--line:#2F424D;--frost:#6F8792;--mist:#C3CFD4;--ink:#FBF5E4;--dk:#03070A;--lt:#24363F;
+  --edge:clamp(20px,5vw,84px);--font:Laila,Georgia,serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ground)}
+body{background:var(--ground);color:var(--ink);font:500 clamp(17px,.55vw + 14px,21px)/1.45 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,b{font-weight:600}
+ul,ol{list-style:none}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.skip{position:absolute;left:-999px;z-index:9}
+.skip:focus{left:12px;top:12px;background:var(--ink);color:var(--ground);padding:14px 18px}
+
+/* ---- the film: one screen that stays while the page is scrolled through it ---- */
+.film{position:relative}
+.live .film{height:calc(var(--long,11)*100vh)}
+.pin{position:relative}
+.live .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#stage,#lines{display:none}
+.live #stage,.live #lines{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.live .still{position:absolute;opacity:0;pointer-events:none}
+#lines path{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+.live .say{position:absolute;left:var(--edge);max-width:min(25em,38vw);top:50%;translate:0 -50%;opacity:0;visibility:hidden;will-change:opacity,transform}
+h1{font-size:clamp(46px,6.6vw,104px);line-height:1;letter-spacing:-.02em}
+.hero .big{font-size:clamp(21px,1.75vw,29px);line-height:1.28;margin:.8em 0 .55em}
+.hero p:last-child,.step p,.served p{color:var(--mist)}
+.say h2{font-size:clamp(28px,3.1vw,50px);line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
+.step i{font-style:normal;font-weight:600;font-size:clamp(20px,1.6vw,26px);display:block;margin-bottom:.5em}
+.step i::after{content:"";display:inline-block;width:2.6em;border-top:1px solid var(--frost);vertical-align:.3em;margin-left:.6em}
+.step p,.served p{margin-top:.7em}
+.step .min{color:var(--ink)}
+.live .apart{left:50%;top:clamp(18px,4.5vh,44px);translate:-50% 0;max-width:92vw;text-align:center}
+
+.live .parts li{position:absolute;left:0;top:0;opacity:0;visibility:hidden;white-space:nowrap;line-height:1.2;will-change:transform,opacity}
+.parts b{display:block;font-size:clamp(17px,1.35vw,22px)}
+.parts span{color:var(--mist);font-size:clamp(15px,1vw,17px)}
+.live .parts li.left{text-align:right}
+
+.hint{display:none}
+.live .hint{display:block;position:absolute;right:var(--edge);bottom:max(30px,env(safe-area-inset-bottom));color:var(--mist);font-size:16px}
+.hint::after{content:"";display:block;width:1px;height:34px;background:var(--frost);margin:8px auto 0;transform-origin:top;animation:fall 2.2s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes fall{0%{transform:scaleY(0)}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---- the way into the app: always there ---- */
+.try{position:fixed;z-index:5;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));translate:-50% 0;display:grid;place-items:center;min-height:56px;padding:0 34px;
+  background:var(--ink);color:var(--ground);font-weight:600;font-size:19px;text-decoration:none;border-radius:16px;
+  box-shadow:5px 7px 16px var(--dk),-2px -2px 6px var(--lt),inset 1px 1px 0 #fff;transition:transform .18s,box-shadow .18s}
+.try:hover{transform:translateY(-2px)}
+.try:active{transform:translateY(1px);box-shadow:2px 3px 7px var(--dk),-1px -1px 3px var(--lt)}
+
+/* ---- after the film ---- */
+.more{padding:clamp(56px,9vh,110px) var(--edge) 40px}
+.ruled{border-block:3px double var(--frost);padding:.5em 0;font-size:clamp(23px,2vw,32px);text-align:center;margin-bottom:clamp(22px,2.6vw,36px)}
+#dishes{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,2.6vw,36px)}
+#dishes a{display:block;text-decoration:none}
+#dishes .pic{display:block;overflow:hidden;aspect-ratio:4/3;background:var(--slab)}
+#dishes img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#dishes a:hover img{transform:scale(1.04)}
+#dishes b{display:block;margin-top:10px;text-align:center}
+footer{padding:20px var(--edge) 120px;color:var(--mist);font-size:16px;text-align:center}
+
+/* ---- phones and upright tablets ---- */
+@media (max-aspect-ratio:1/1){
+  .live .say{left:var(--edge);right:var(--edge);max-width:none;top:auto;bottom:112px;translate:none}
+  .live .hero{bottom:104px}
+  .live .hero h1{font-size:clamp(46px,14.5vw,92px)}
+  .live .hero .big{margin:.45em 0 .35em}
+  .live .apart{left:0;right:0;top:20px;bottom:auto}
+  .live .hint{right:22px;bottom:max(24px,env(safe-area-inset-bottom));font-size:15px}
+  #dishes{grid-template-columns:1fr 1fr;gap:20px 16px}
+}
+@media (max-aspect-ratio:1/1) and (max-height:700px){.live .hero p:last-child{display:none}}
+@media (min-aspect-ratio:1/1) and (max-height:520px){.live .say h2{font-size:26px}.live .hero h1{font-size:44px}.live .hero p:last-child{display:none}.try{min-height:48px;bottom:12px}}
+
+/* ---- without WebGL, or for people who asked for less movement: the same page, standing still ---- */
+html:not(.live) .pin{padding:40px var(--edge);display:grid;gap:44px;max-width:980px;margin:auto}
+html:not(.live) .still{width:min(100%,640px);height:auto;justify-self:center}
+html:not(.live) .hero{order:-1;text-align:center}
+html:not(.live) .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+html:not(.live) .steps{display:grid;gap:34px}
+@media (prefers-reduced-motion:reduce){.try,#dishes img{transition:none}.hint::after{animation:none}}

@@ -74,6 +74,9 @@ class Tests(unittest.TestCase):
 
     def test_screens_and_recipes(self):
         self.assertIn("Culnisense", c.get("/").text)
+        self.assertIn('href="/app"', c.get("/").text)                  # the landing page leads to the app
+        for app in ("/app", "/app?dish=tomato-rice", "/?dish=tomato-rice"):
+            self.assertIn("app.js", c.get(app).text)
         self.assertGreaterEqual(len(c.get("/api/recipes").json()), 15)
         self.assertTrue(c.get("/api/recipes/tomato-rice?lang=kn-IN").json()["steps"][0]["say"].startswith("[kn]"))
         for lang in c.get("/api/config").json()["languages"]:

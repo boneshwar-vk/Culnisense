@@ -95,7 +95,7 @@ function chatLines(chat) {
 
   // ---- the panel ----
   const NAV = [                                       // the name above leads home; folded, there is no room for it, so the first picture does
-    ['home', 'home', () => view('browse')], ['newchat', 'plus', () => { Records.close(); view('new'); }],
+    ['home', 'home', () => view('browse')], ['newchat', 'plus', () => { Records.close(); view('new'); }], ['inventory', 'rack', () => view('inventory')],
     ['search', 'find', () => view('search')], ['profile', 'me', () => view('profile')], ['saved', 'save', () => view('saved')],
     ['byom', 'own', () => show('add')]
   ];

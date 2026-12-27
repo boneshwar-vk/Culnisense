@@ -4,9 +4,11 @@ Kept in memory only, per browser session, so one visitor never sees another's wo
 """
 import functools, inspect, time
 from collections import OrderedDict, deque
+from contextlib import contextmanager
 from contextvars import ContextVar
 
 session: ContextVar[str] = ContextVar("session", default="")
+_private: ContextVar[str] = ContextVar("private", default="")
 _logs: "OrderedDict[str, deque]" = OrderedDict()
 _count = 0
 
@@ -37,6 +39,16 @@ def add(product: str, model: str, sent: str, got: str, ms: int | None = None, ok
     log.append({"id": _count, "product": product, "model": model, "sent": sent, "got": got, "ms": ms, "ok": ok})
 
 
+@contextmanager
+def private(what: str):
+    """Calls made in here are recorded with their model and time only, and with these words in place of what went in and came back."""
+    token = _private.set(what)
+    try:
+        yield
+    finally:
+        _private.reset(token)
+
+
 def after(sid: str, last: int) -> list[dict]:
     return [e for e in list(_logs.get(sid, ())) if e["id"] > last]
 
@@ -47,6 +59,9 @@ def traced(product: str, model):
         names = list(inspect.signature(fn).parameters)
 
         def record(args, kwargs, got, start, ok=True):
+            if what := _private.get():
+                add(product, model() if callable(model) else model, what, "Not kept here." if ok else got.split(":")[0], int((time.time() - start) * 1000), ok)
+                return
             sent = "\n".join(f"{n}: {short(v)}" for n, v in [*zip(names, args), *kwargs.items()])
             add(product, model() if callable(model) else model, sent, got, int((time.time() - start) * 1000), ok)
 
