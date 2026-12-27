@@ -18,6 +18,7 @@
     "again": [
       {"key": "butter", "step": 3}
     ],
+    "ar": true,
     "rest": "Also oil, cardamom, bay leaf, sugar, water and salt",
     "steps": [
       {"title": "Fry onion and cashews in butter", "text": "Use half the butter, with the oil and cardamoms. Fry until the onion is soft and light golden.", "minutes": 6},

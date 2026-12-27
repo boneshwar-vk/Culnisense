@@ -23,6 +23,7 @@ def dish_page(dish: str) -> str:
              f'<p class="min">{s["minutes"]} minute{"" if s["minutes"] == 1 else "s"}</p></li>' for i, s in enumerate(d["steps"])]
     fill = {"id": escape(dish), "name": escape(d["name"]), "description": escape(d["description"]),
             "rest": f'<p class="say rest" data-scene="dish">{escape(d["rest"])}</p>' if d["rest"] else "",
+            "ar": '<a class="ar" href="/ar"><span>See it in&nbsp;</span>AR</a>' if d.get("ar") else "",
             "parts": "\n        ".join(parts), "steps": "\n        ".join(steps),
             "data": json.dumps({k: d[k] for k in FILM if k in d}, ensure_ascii=False).replace("<", "\\u003c")}
     return re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m[1]], (HERE / "dish.html").read_text(encoding="utf-8"))

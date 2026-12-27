@@ -1,0 +1,13 @@
+// Four pictures of one pan, rendered in Blender as a Quest 3's left camera would see it from four places. Is the pan found where it stands?
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../../static/xr/panfind.js', import.meta.url), 'utf8'), F = await import('data:text/javascript,' + encodeURIComponent(src));
+const truth = JSON.parse(readFileSync(new URL('truth.json', import.meta.url))), t = truth[0], looks = []; let y = t.p[1] - 0.5, near, best;
+const pictures = truth.map((_, i) => { const g = readFileSync(new URL(i + '.gray', import.meta.url)), px = new Uint8Array(g.length * 4); g.forEach((v, k) => px.fill(v, k * 4, k * 4 + 3)); return F.edges(px, 320, 240); });
+for (let round = 0; round < 3; round++) {
+  looks.length = 0; truth.forEach((h, i) => { const cam = F.cameraOf(h, 320, 240), p = F.find(pictures[i], cam, y, near); if (p) looks.push({ ...p, cam: cam.p }); });
+  best = F.agree(looks, y); if (!best) break; y = best.y; near = best;
+}
+const cam = F.cameraOf(t, 320, 240), back = F.follow(pictures[0], cam, { ...t, x: t.x + 0.03, z: t.z - 0.02 }), none = F.find(F.edges(new Uint8Array(320 * 240 * 4), 320, 240), cam, t.y);
+// a camera that is not where we think: after the cook marks the pan, the error must be gone
+let off = [2, -1.5]; for (let i = 0; i < 2; i++) { const c = F.cameraOf(t, 320, 240, { off }), d = F.correction(c, F.find(pictures[0], c, t.y, t), t); off = [off[0] + d[0], off[1] + d[1]]; }
+console.log(JSON.stringify({ found: best && Math.hypot(best.x - t.x, best.z - t.z), height: best && Math.abs(best.y - t.y), size: best && Math.abs(best.r - t.r), followed: Math.hypot(back.x - t.x, back.z - t.z), learnt: Math.hypot(...off), nothing: none === null }));

@@ -181,6 +181,31 @@ pages was modelled and rendered in Blender, nothing was generated or photographe
 Plain HTML, CSS and JavaScript, with GSAP and Lenis from a CDN; without them the pages still work. Reduced motion turns off the
 loader, the drifting, the circling and the smooth scroll. The Blender file and scripts are in [`blender/`](blender/README.md).
 
+### AR
+
+[`/ar`](static/xr/index.html) is paneer butter masala with the food floating round the pan. "See it in AR" on the dish page and "Cook
+in AR" in the menu lead there. It is one page for every device (WebXR and three.js, nothing to install):
+
+- **On any screen** you see what a headset shows: a kitchen rendered in Blender, a live 3D pan on the stove, the ingredients, the
+  card and a hand that cooks by itself until you press "Let me try". Drag to look round.
+- **"Switch to AR"** on a Meta Quest 3 shows your own room instead. On a device without AR it offers to send the page to a Quest.
+  - *On my table:* a copper kadhai stands on your table. Pinch the ingredient that is due and it drops in. A light leads the
+    stirring, and if you stop too long the rim turns red and you are told to stir.
+  - *With my real pan:* look at your pan and move your head a little; a ring appears on its rim and you say yes. Say no, or pinch, to
+    mark it yourself with two pinches. The ring follows if the pan is moved. Ingredients stay behind it, never over the food, except to show twice how one
+    goes in. The headset's cameras send the same checks as the app (`/api/watch`), only while you look at the pan; two "ready"
+    answers in a row move on, and a warning clears the view and is spoken. The card always says when nobody is watching.
+- **Finding the pan** ([`panfind.js`](static/xr/panfind.js)) runs in the headset, without a model or the network. A rim is a level
+  circle in the room, so it draws that circle into the camera picture and moves it until it lies on edges; looks from several places
+  give the height. The browser does not say where the camera is, so it starts from values others measured on a Quest 3 and corrects
+  them when you mark the pan by hand. On 24 rendered pictures it had not been tuned on, a single look was within 1 cm for 18 and
+  2 cm for 22, one was missed and one wrong; that is why it asks before it starts. Black pans and covered rims are the hard ones.
+- **Voice** works in both: next, back, repeat, stop, "what does it look like", or a question, in the languages of the app.
+
+Tested in an emulated Quest 3. A headset shows the room late and misjudges distance, and Meta advises against using one near a
+stove, so take it off to lift, blend or carry anything hot, and never rely on the cameras alone. The hand model is the generic hand
+of the WebXR input profiles ([licence](static/xr/hand-LICENSE.txt)).
+
 ## Recipes and prompts
 
 - **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for

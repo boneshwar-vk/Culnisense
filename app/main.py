@@ -145,6 +145,13 @@ def showcase():
     return FileResponse(SHOWCASE / "index.html")
 
 
+@app.get("/ar")
+@app.get("/demo/xr")
+def ar():
+    """Paneer butter masala in AR on a Meta Quest 3; on any other screen, what it looks like through one."""
+    return FileResponse(config.ROOT / "static" / "xr" / "index.html")
+
+
 @app.get("/demo/{dish}")
 def showcase_dish(dish: str):
     if dish not in PREVIEWS:
