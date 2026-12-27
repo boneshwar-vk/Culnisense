@@ -49,7 +49,7 @@
       {"key": "nuts", "label": "Cashews, raisins", "amount": "10, 1 tbsp", "step": 0}
     ],
     "again": [
-      {"key": "paneer", "step": 4},
+      {"key": "paneer", "step": 4, "pic": "paneerfried"},
       {"key": "nuts", "step": 5},
       {"key": "herbs", "step": 5}
     ],
