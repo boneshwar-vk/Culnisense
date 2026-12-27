@@ -73,8 +73,8 @@
   let W = 0, H = 0, space = 0, base = 80;
   function measure() {
     W = track.clientWidth; H = track.clientHeight;
-    const phone = innerWidth <= 820, box = phone ? W * 0.8 : Math.min(W * 0.48, 680);
-    space = phone ? W * 0.86 : Math.min(W * 0.47, 820); base = clamp(box * 0.15, 52, 112);
+    const phone = innerWidth <= 820 || innerHeight <= 500, box = phone ? W * 0.8 : Math.min(W * 0.48, 680);
+    space = phone ? W * 0.86 : Math.min(W * 0.47, 820); base = clamp(Math.min(box, H * 1.3) * 0.15, 34, 112);
     slides.forEach(s => {
       const nw = s.im.naturalWidth || 900, nh = s.im.naturalHeight || 520, k = Math.min(box / nw, H * 0.7 / nh, 1.1);
       s.w = nw * k; s.h = nh * k; s.im.style.width = s.w + 'px'; s.im.style.height = s.h + 'px';
