@@ -51,24 +51,25 @@ export function fit(level, cam, c, every = 1) {
   if (n < all * 0.6) return 0; const s = got.subarray(0, n).sort(); let t = 0; const from = Math.floor(n * 0.25); for (let i = from; i < n; i++) t += s[i]; return t / (n - from) * (0.7 + 0.3 * n / all);
 }
 function climb(level, cam, c, step, score = fit(level, cam, c)) {                // walk uphill in x, z and radius with ever smaller steps
-  for (; step > 0.0008; step *= 0.6) for (let again = true, k = 0; again && k < 8; k++) { again = false; for (const [a, b, d] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, 1, 1], [0, -1, -1]]) { const t = { ...c, x: c.x + a * step, z: c.z + b * step, r: c.r + d * step }; if (t.r < 0.09 || t.r > 0.24) continue; const s = fit(level, cam, t); if (s > score) { score = s; c = t; again = true; } } }
+  for (; step > 0.0008; step *= 0.6) for (let again = true, k = 0; again && k < 8; k++) { again = false; for (const [a, b, d] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, 1, 1], [0, -1, -1]]) { const t = { ...c, x: c.x + a * step, z: c.z + b * step, r: c.r + d * step }; if (t.r < 0.06 || t.r > 0.24) continue; const s = fit(level, cam, t); if (s > score) { score = s; c = t; again = true; } } }
   return { ...c, score };
 }
 
+export const KADHAI = [0.1, 0.2], SAUCEPAN = [0.065, 0.13];                      // radius of the rim in metres, smallest and largest
 // Look for a pan near a point (x, z) at the height y. Without a point: near the middle of what the camera sees.
-export function find(levels, cam, y, near, reach = 0.17) {
+export function find(levels, cam, y, near, [least, most] = KADHAI, reach = 0.17) {
   if (!near) { const d = rayOf(cam, cam.w / 2, cam.h * 0.5), k = (y - cam.p[1]) / d[1]; if (!(k > 0.15 && k < 1.6)) return null; near = { x: cam.p[0] + d[0] * k, z: cam.p[2] + d[2] * k }; }
   const best = [], add = c => { best.push(c); best.sort((a, b) => b.score - a.score); if (best.length > 14) best.pop(); };
-  for (let r = 0.1; r <= 0.2; r += 0.01) for (let x = -reach; x <= reach; x += 0.018) for (let z = -reach; z <= reach; z += 0.018) { const c = { x: near.x + x, y, z: near.z + z, r }, s = fit(levels[2], cam, c, 2); if (s > 0.2) add({ ...c, score: s }); }
+  for (let r = least; r <= most; r += 0.01) for (let x = -reach; x <= reach; x += 0.018) for (let z = -reach; z <= reach; z += 0.018) { const c = { x: near.x + x, y, z: near.z + z, r }, s = fit(levels[2], cam, c, 2); if (s > 0.2) add({ ...c, score: s }); }
   let top = null; for (const b of best) { const c = climb(levels[0], cam, climb(levels[1], cam, b, 0.008), 0.004); if (!top || c.score > top.score) top = c; }
   if (!top) return null;
   // The clearest circle can be the food, not the rim. The rim is outside it: take the largest good circle that holds it.
   let rim = null; const inside = top;
-  for (let r = inside.r + 0.012; r <= Math.min(0.22, inside.r + 0.095); r += 0.008) {
+  for (let r = inside.r + 0.012; r <= Math.min(most * 1.1, inside.r + 0.095); r += 0.008) {
     let c = null; const go = Math.min(0.06, (r - inside.r) * 1.3); for (let x = -go; x <= go; x += 0.01) for (let z = -go; z <= go; z += 0.01) { const t = { x: inside.x + x, y, z: inside.z + z, r }, s = fit(levels[1], cam, t, 2); if (!c || s > c.score) c = { ...t, score: s }; }
     if (!c || c.score < 0.42) continue; c = climb(levels[0], cam, climb(levels[1], cam, c, 0.005), 0.003); if (c.r > inside.r + 0.008 && c.score > Math.max(0.7, inside.score * 0.75) && (!rim || c.score > rim.score - 0.06 && c.r > rim.r - 0.004)) rim = c;
   }
-  const pan = rim || top; return pan.r > 0.098 ? pan : null;                              // a burner is smaller than any pan
+  const pan = rim || top; return pan.r > least * 0.98 ? pan : null;                              // a burner is smaller than any pan
 }
 // Follow a pan we know: same size, not far from where it was.
 export function follow(levels, cam, c, reach = 0.05) {

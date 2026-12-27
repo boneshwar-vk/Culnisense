@@ -76,7 +76,8 @@ class Tests(unittest.TestCase):
         self.assertIn("Culnisense", c.get("/").text)
         self.assertIn('href="/app"', c.get("/").text)                  # the landing page leads to the app
         self.assertIn("Vegetable biryani", c.get("/dishes/veg-biryani").text)
-        self.assertEqual(c.get("/dishes/tea", follow_redirects=False).headers["location"], "/app?dish=tea")
+        self.assertEqual(c.get("/dishes/tea", follow_redirects=False).status_code, 200)            # tea has a page of its own
+        self.assertEqual(c.get("/dishes/poha", follow_redirects=False).headers["location"], "/app?dish=poha")
         for app in ("/app", "/app?dish=tomato-rice", "/?dish=tomato-rice"):
             self.assertIn("app.js", c.get(app).text)
         self.assertGreaterEqual(len(c.get("/api/recipes").json()), 15)
@@ -339,9 +340,21 @@ class Showcase(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertEqual(TestClient(app).get("/demo/xr").text, page.text)           # the first address still works
         self.assertIn('href="/ar"', TestClient(app).get("/dishes/paneer-butter-masala").text)
-        for name in ("xr.js", "stage.js", "panfind.js", "panworker.js", "xr.css", "kitchen.glb", "hand.glb", "kitchen.jpg", "kitchen-large.jpg"):
+        for name in ("xr.js", "stage.js", "panfind.js", "panworker.js", "xr.css", "kitchen.glb", "hand.glb", "kitchen.jpg", "kitchen-large.jpg", "kitchen-tea.jpg", "kitchen-tea-large.jpg"):
             self.assertTrue((config.ROOT / "static" / "xr" / name).is_file(), name)
         self.assertIn("Take the headset off", page.text)                 # the safety list comes before a real pan
+
+    def test_ar_adds_what_the_recipe_lists(self):
+        import re
+        from app.recipes_data import RECIPES
+        js = (config.ROOT / "static" / "xr" / "xr.js").read_text(encoding="utf-8")
+        for rid, name, elsewhere in (("paneer-butter-masala", "PANEER", {"2 tbsp butter", "1 cup water"}), ("tea", "CHAI", set())):      # butter goes in twice, the water into the blender
+            beats = js[js.index(f"const {name} = ["):]; beats = beats[:beats.index("\n];")]
+            labels, recipe = [x.lower() for x in re.findall(r"label: '([^']+)'", beats)], next(r for r in RECIPES if r["id"] == rid)
+            self.assertEqual({int(n) for n in re.findall(r"\{ s: (\d)", beats)}, set(range(len(recipe["steps"]))))
+            for line in recipe["ingredients"]:
+                if line not in elsewhere:
+                    self.assertTrue(any(line.lower().split(",")[0] in label for label in labels), f"{rid}: {line} is not in AR")
 
     @unittest.skipUnless(__import__("shutil").which("node"), "needs node")
     def test_the_pan_is_found_and_followed(self):

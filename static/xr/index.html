@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Paneer butter masala in AR: Culnisense</title>
-<meta name="description" content="Cook paneer butter masala in AR on a Meta Quest 3: ingredients float round the pan, drop in when their time comes, and you are told when to stir. On any other screen, see what it looks like.">
+<meta name="description" content="Cook paneer butter masala, or make tea, in AR on a Meta Quest 3: ingredients float round the pan, drop in when their time comes, and you are told when to stir. On any other screen, see what it looks like.">
 <meta name="theme-color" content="#101B23">
 <link rel="icon" href="/static/pan.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,13 +15,14 @@
 <body>
 <div id="stage" role="img" aria-label="What a headset shows: a kitchen, a copper pan on the stove and the ingredients floating round it"><p id="wait">Heating the pan</p></div>
 <header>
-  <a class="key" href="/dishes/paneer-butter-masala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg><span>Back</span></a>
-  <button class="go" id="ar" type="button">Switch to AR</button>
+  <a class="key" id="back" href="/dishes/paneer-butter-masala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg><span>Back</span></a>
+  <div class="right"><button class="go" id="ar" type="button">Switch to AR</button></div>
 </header>
+<aside id="hood" aria-label="Under the hood" hidden></aside>
 <footer>
   <button class="key" id="mode" type="button" aria-pressed="false">Let me try</button>
   <div class="said"><p id="caption" aria-live="polite"></p><p id="notice" role="status"></p></div>
-  <button class="key" id="sound" type="button">Sound on</button>
+  <div class="right"><button class="key" id="hoodbtn" type="button" aria-pressed="false">Under the hood</button><button class="key" id="sound" type="button">Sound on</button></div>
 </footer>
 
 <dialog id="sheet" aria-label="Switch to AR">

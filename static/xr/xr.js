@@ -1,28 +1,36 @@
-// Cook paneer butter masala with the food floating round the pan. One page for every device: a headset that can do AR (Meta Quest 3)
+// Cook paneer butter masala, or make tea (/ar?dish=tea), with the food floating round the pan. One page for every device: a headset that can do AR (Meta Quest 3)
 // shows your own room; any other screen shows the same thing as a headset would, in a kitchen rendered in Blender.
 // Table: a 3D pan on your table. Real pan: your own pan, watched by the headset's cameras.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createStage, RIM } from './stage.js';
-import { QUEST3, LEAST, agree, cameraOf, correction, project } from './panfind.js';
+import { KADHAI, SAUCEPAN, QUEST3, LEAST, agree, cameraOf, correction, project } from './panfind.js';
 
-const RECIPE = 'paneer-butter-masala', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
+const RECIPE = new URLSearchParams(location.search).get('dish') === 'tea' ? 'tea' : 'paneer-butter-masala', TEA = RECIPE === 'tea', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
 const { lerp, clamp, damp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const GOLD = 0xfff0cf, RED = 0xff2a14, GREEN = 0x9be36a;
 
 // The five steps of the recipe, cut into moments. add: it drops in. stir: turns of the spoon. look: the pan is judged.
-const BEATS = [
-  { s: 0, add: 'butter', label: '1 tbsp butter', then: 'butter' }, { s: 0, add: 'onion', label: '1 onion, chopped', then: 'onion' }, { s: 0, add: 'cashew', label: '15 cashews', then: 'cashew' },
-  { s: 0, stir: 2 }, { s: 0, look: 1, then: 'fried' },
-  { s: 1, add: 'paste', label: '1 tbsp ginger garlic paste', then: 'paste' }, { s: 1, add: 'tomato', label: '4 tomatoes', then: 'tomato' }, { s: 1, add: 'salt', label: 'Salt', then: 'salt', pour: 0xffffff },
+const PANEER = [
+  { s: 0, add: 'oil', label: '1 tbsp oil', then: 'oil', pour: 0xe8b23a }, { s: 0, add: 'butter', label: '1 tbsp butter', then: 'butter' }, { s: 0, add: 'onion', label: '1 onion, chopped', then: 'onion' },
+  { s: 0, add: 'cashew', label: '15 cashews', then: 'cashew' }, { s: 0, add: 'cardamom', label: '2 green cardamoms', then: 'cardamom' }, { s: 0, stir: 2 }, { s: 0, look: 1, then: 'fried' },
+  { s: 1, add: 'paste', label: '1 tbsp ginger garlic paste', then: 'paste' }, { s: 1, add: 'tomato', label: '4 ripe tomatoes', then: 'tomato' }, { s: 1, add: 'salt', label: '1 tsp salt', then: 'salt', pour: 0xffffff },
   { s: 1, stir: 2 }, { s: 1, look: 1, then: 'soft' },
   { s: 2, blend: 1, then: 'lift' },
-  { s: 3, add: 'butter2', label: '1 tbsp butter', then: 'butter' }, { s: 3, add: 'powder', label: '1 tsp Kashmiri chilli powder', then: 'powder', pour: 0xb3150a }, { s: 3, add: 'gravy', label: 'The blended gravy', then: 'gravy', pour: 0xb93c0a },
-  { s: 3, stir: 2 }, { s: 3, look: 1, then: 'thick' },
-  { s: 4, add: 'paneer', label: '200 g paneer', then: 'paneer' }, { s: 4, add: 'garam', label: 'Half tsp garam masala', then: 'garam', pour: 0x5a3418 }, { s: 4, add: 'cream', label: '3 tbsp cream', then: 'cream', pour: 0xfff3dc },
-  { s: 4, stir: 1.5, then: 'mixed' }, { s: 4, look: 1 }, { s: 4, end: 1, then: 'serve' }
+  { s: 3, add: 'butter2', label: '1 tbsp butter', then: 'butter' }, { s: 3, add: 'bay', label: '1 bay leaf', then: 'bay' }, { s: 3, add: 'powder', label: '1 tsp Kashmiri chilli powder', then: 'powder', pour: 0xb3150a },
+  { s: 3, add: 'gravy', label: 'The blended gravy', then: 'gravy', pour: 0xb93c0a }, { s: 3, add: 'sweet', label: '1 tsp sugar', then: 'sweet', pour: 0xffffff }, { s: 3, stir: 2 }, { s: 3, look: 1, then: 'thick' },
+  { s: 4, add: 'paneer', label: '200 g paneer', then: 'paneer' }, { s: 4, add: 'garam', label: 'Half tsp garam masala', then: 'garam', pour: 0x5a3418 }, { s: 4, add: 'methi', label: '1 tsp kasuri methi', then: 'methi', pour: 0x5d6b2a },
+  { s: 4, add: 'cream', label: '3 tbsp cream', then: 'cream', pour: 0xfff3dc }, { s: 4, stir: 1.5, then: 'mixed' }, { s: 4, look: 1 }, { s: 4, end: 1, then: 'serve' }
 ];
-const X = window.culnisenseXR = { real: false, phase: 'preview', beat: 0, recipe: null, lang: 'en-IN', want: 'en-IN', paused: false, warn: null, turned: 0, watching: '', R: 0.16 };
+// rise: the milk comes up and must be caught. off: something hot is lifted, so the headset comes off.
+const CHAI = [
+  { s: 0, add: 'water', label: '1 cup water', then: 'water', pour: 0xb9d2d8 }, { s: 0, look: 1, then: 'boil' },
+  { s: 1, add: 'leaves', label: '2 tsp tea leaves', then: 'leaves', pour: 0x2a1006 }, { s: 1, add: 'sugar', label: '2 tsp sugar', then: 'sugar', pour: 0xffffff }, { s: 1, stir: 1.5 }, { s: 1, look: 1, then: 'brew' },
+  { s: 2, add: 'milk', label: 'Half cup milk', then: 'milk', pour: 0xfff6e6 }, { s: 2, look: 1, rise: 1, then: 'rise' },
+  { s: 3, look: 1, then: 'chai' }, { s: 3, off: 1, then: 'glasses' }, { s: 3, end: 1 }
+];
+const BEATS = TEA ? CHAI : PANEER, STEPS = BEATS.at(-1).s + 1, DONE = TEA ? 'Your tea is ready' : 'Dinner is ready', SIZE = TEA ? 0.09 : 0.16, WARNS = TEA ? -1 : PANEER.findIndex(b => b.s === 1 && b.stir);      // WARNS: where the demonstration waits, to show the warning to stir
+const X = window.culnisenseXR = { real: false, phase: 'preview', beat: 0, recipe: null, lang: 'en-IN', want: 'en-IN', paused: false, warn: null, turned: 0, watching: '', R: SIZE, hood: false };
 
 // ---- the scene ----
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -38,7 +46,7 @@ let stage;
 class Circle extends THREE.Curve { getPoint(t, p = V()) { const a = t * 6.28318 + Math.PI / 2; return p.set(Math.cos(a), 0, Math.sin(a)); } }
 const line = (r, color, opacity) => new THREE.Mesh(new THREE.TubeGeometry(new Circle(), 120, r, 8, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
 const rimLine = line(0.007, GOLD, 0.35), rimDone = line(0.017, GOLD, 1), rimTotal = rimDone.geometry.index.count;
-rimLine.position.y = rimDone.position.y = RIM + 0.03; rimDone.scale.setScalar(1.03); unit.add(rimLine, rimDone);
+ rimDone.scale.setScalar(1.03); unit.add(rimLine, rimDone);
 const dot = (color, size) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(size); return s; };
 const comet = Array.from({ length: 14 }, (_, i) => { const s = dot(GOLD, 0.2 * (1 - i / 16)); s.material.opacity = 0.9 * (1 - i / 14); unit.add(s); return s; });
@@ -55,7 +63,7 @@ const round = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r);
 function wrap(g, text, width) { const out = []; let l = ''; for (const w of String(text).split(/\s+/)) { if (l && g.measureText(l + ' ' + w).width > width) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) out.push(l); return out; }
 const card = sign(0.5, 0.25, 1280), tag = sign(0.24, 0.05, 640); root.add(card, tag);
 const button = (name, text, w) => { const b = sign(w, 0.052, Math.round(w * 2600)); b.userData.name = name; b.userData.text = text; b.userData.hot = 0; root.add(b); return b; };
-const buttons = [button('back', 'Back', 0.095), button('next', 'Next', 0.17), button('exit', 'Close', 0.095)];
+const buttons = [button('back', 'Back', 0.095), button('next', 'Next', 0.17), button('exit', 'Close', 0.095), button('hood', 'Under the hood', 0.2)];
 function paintButton(b, text, main) {
   const hot = b.userData.hot > 0.5; b.userData.draw([text, main, hot].join(), (g, w, h) => {
     round(g, 4, 4, w - 8, h - 8, h * 0.3); g.fillStyle = main ? (hot ? '#ffffff' : '#FBF5E4') : hot ? '#2F424D' : 'rgba(16,27,35,.94)'; g.fill();
@@ -72,10 +80,10 @@ function paintCard() {
   else if (X.near) { small = 'Too close'; big = 'Lean back from the pan'; color = '#ff6a4d'; }
   else if (X.warn) { small = 'Careful'; big = X.warn.text; low = X.warn.low || ''; color = '#ff6a4d'; }
   else if (X.paused) { small = 'Paused'; big = X.real ? 'Nobody is watching the pan' : 'Say resume, or press Next'; }
-  else if (b.end) { small = X.recipe ? X.recipe.name : ''; big = 'Dinner is ready'; low = X.real ? 'Check that the stove is off.' : ''; }
+  else if (b.end) { small = X.recipe ? X.recipe.name : ''; big = DONE; low = X.real ? 'Check that the stove is off.' : ''; }
   else {
-    small = `Step ${b.s + 1} of 5`; big = step ? step.say : '';
-    low = b.add ? (X.real ? `Add: ${b.label}` : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
+    small = `Step ${b.s + 1} of ${STEPS}`; big = step ? step.say : '';
+    low = b.add ? (X.real ? `Add: ${b.label}` : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
   }
   const status = X.real && !place && !b.end ? X.watching : '';
   card.userData.draw([small, big, low, color, status, X.beat].join('|'), (g, w, h) => {
@@ -85,11 +93,33 @@ function paintCard() {
     g.fillStyle = '#FBF5E4'; lines.forEach((l, i) => g.fillText(l, 64, 170 + i * (size + 12))); let y = 170 + lines.length * (size + 12) + 6;
     g.font = `500 42px ${FONT}`; g.fillStyle = '#C3CFD4'; wrap(g, low, w - 128).slice(0, 2).forEach(l => { g.fillText(l, 64, y); y += 52; });
     if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#C3CFD4'; g.fillText(status, 64, h - 74, w - 128); }
-    if (!place) for (let i = 0; i < 5; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
+    if (!place) for (let i = 0; i < STEPS; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
   });
-  paintButton(buttons[0], X.phase === 'sure' ? 'No' : 'Back'); paintButton(buttons[2], 'Close');
-  paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.warn ? 'It is fine now' : X.paused ? 'Resume' : b.end ? 'Again' : b.add ? (X.real ? 'Added' : 'Drop it in') : b.stir ? (X.real ? 'Stirred' : 'Stir for me') : 'Next', true);
+  paintButton(buttons[0], X.phase === 'sure' ? 'No' : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood();
+  paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.warn ? (X.warn.rise ? 'Lower the flame' : 'It is fine now') : X.paused ? 'Resume' : b.end ? 'Again' : b.add ? (X.real ? 'Added' : 'Drop it in') : b.stir ? (X.real ? 'Stirred' : 'Stir for me') : 'Next', true);
 }
+
+// ---- under the hood: what the models were sent and what they answered ----
+const hood = sign(0.3, 0.4, 780), hoodLog = []; let hoodShot = null, lastTrace = 0, hoodAt = 0; root.add(hood); hood.visible = false; $('#hood').append(hood.material.map.image);
+const NAMES = [[/^(watch|look)$/, 'Eyes'], [/^listen$/, 'Ears'], [/^speak$/, 'Voice']];
+async function under(what, line, ms, shot) {                               // one line of our own, then what the server wrote down about the calls behind it
+  if (shot) { const i = new Image(); i.onload = () => { hoodShot = i; hoodAt++; }; i.src = shot; }
+  hoodLog.unshift({ who: NAMES.find(([k]) => k.test(what))?.[1] || what, line, ms }); hoodLog.length = Math.min(hoodLog.length, 12); hoodAt++;
+  const calls = X.hood ? await api('/api/trace?after=' + lastTrace).catch(() => []) : [];
+  if (Array.isArray(calls)) for (const e of calls) { lastTrace = e.id; X.models = { ...X.models, [e.product]: `${e.model}${e.ms ? ', ' + (e.ms / 1000).toFixed(1) + ' s' : ''}` }; hoodAt++; }
+}
+function paintHood() {
+  const f = X.sight, pan = !f ? '' : f.score >= LEAST ? `Pan: seen, ${Math.round(f.score * 100)}% sure, ${(f.r * 200).toFixed(0)} cm wide` : 'Pan: not clear';
+  hood.userData.draw([hoodAt, pan, X.watching].join(), (g, w, h) => {
+    round(g, 4, 4, w - 8, h - 8, 40); g.fillStyle = 'rgba(16,27,35,.95)'; g.fill(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#FBF5E4'; g.font = `700 51px ${FONT}`; g.fillText('Under the hood', 40, 70);
+    let y = 96; if (hoodShot) { const W = w - 80, H = W * 0.56; g.save(); round(g, 40, y, W, H, 20); g.clip(); const k = Math.max(W / hoodShot.width, H / hoodShot.height); g.drawImage(hoodShot, 40 + (W - hoodShot.width * k) / 2, y + (H - hoodShot.height * k) / 2, hoodShot.width * k, hoodShot.height * k); g.restore(); y += H + 40; g.fillStyle = '#C3CFD4'; g.font = `500 33px ${FONT}`; g.fillText('The picture the eyes were sent', 40, y); y += 14; }
+    else { g.fillStyle = '#C3CFD4'; g.font = `500 36px ${FONT}`; for (const l of wrap(g, renderer.xr.isPresenting && X.real ? 'No picture sent yet. Look at the pan.' : 'The eyes only work with a real pan, in AR.', w - 80)) { g.fillText(l, 40, y + 38); y += 48; } y += 10; }
+    if (pan) { y += 48; g.fillStyle = '#FBF5E4'; g.font = `600 36px ${FONT}`; g.fillText(pan, 40, y, w - 80); }
+    for (const e of hoodLog) { g.font = `600 38px ${FONT}`; const lines = (g.font = `500 36px ${FONT}`, wrap(g, e.line, w - 290).slice(0, 3)); if (y + 24 + lines.length * 46 > h - 110) break; y += 58; g.fillStyle = '#FBF5E4'; g.font = `600 36px ${FONT}`; g.fillText(e.who, 40, y); g.textAlign = 'right'; g.fillStyle = '#6F8792'; g.font = `500 28px ${FONT}`; if (e.ms) g.fillText((e.ms / 1000).toFixed(1) + ' s', w - 40, y); g.textAlign = 'left'; g.fillStyle = '#C3CFD4'; g.font = `500 36px ${FONT}`; lines.forEach((l, i) => { g.fillText(l, 150, y + i * 46, w - 290); }); y += (lines.length - 1) * 46; }
+    g.fillStyle = '#6F8792'; g.font = `500 28px ${FONT}`; const m = Object.values(X.models || {}).slice(-2); m.forEach((l, i) => g.fillText(l, 40, h - 30 - (m.length - 1 - i) * 36, w - 80));
+  });
+}
+function openHood(on = !X.hood) { X.hood = on; hoodAt++; $('#hoodbtn').setAttribute('aria-pressed', String(on)); $('#hood').hidden = !on; if (on) under('App', 'Listening for what the models are asked', 0).catch(() => {}); }
 
 // ---- small sounds, made here ----
 const Sound = (() => {
@@ -120,7 +150,7 @@ async function say(text, opts = {}) {                                      // en
   if (!voiceOn && !soundOn) return;
   try {
     const key = X.lang + english + text; let clips = spokenBefore.get(key);        // what was said once is not paid for again
-    if (!clips) { clips = (await api('/api/speak', { wait: urgent ? 6000 : 20000, json: { lang: X.lang, text, translate: english } })).audio; spokenBefore.set(key, clips); }
+    if (!clips) { const sentAt = performance.now(); clips = (await api('/api/speak', { wait: urgent ? 6000 : 20000, json: { lang: X.lang, text, translate: english } })).audio; spokenBefore.set(key, clips); under('speak', `“${text}” in ${X.lang}`, performance.now() - sentAt); }
     if (mine !== turnOf) return; Voice.stop(); speaker.pause(); if (voiceOn) return void await Voice.play(clips);
     for (const clip of clips) { if (mine !== turnOf) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
   } catch (_) { if (mine !== turnOf) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-IN' })); } }
@@ -131,7 +161,7 @@ async function speakLanguage(code) {
 }
 async function heard(wav, whileSpeaking) {
   const f = new FormData(); f.append('audio', wav, 'speech.wav'); f.append('lang', X.want); f.append('step', BEATS[X.beat].s); f.append('recipe_id', RECIPE); f.append('eyes', X.eyes || ''); f.append('eyes_age', X.eyesAt ? Math.round((Date.now() - X.eyesAt) / 1000) : 99);
-  const at = X.beat, out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (!out || out.intent === 'ignore') return;
+  const at = X.beat, sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt); if (!out || out.intent === 'ignore') return;
   const i = out.intent; if (whileSpeaking && !['stop', 'wait', 'question'].includes(i)) return;
   if (out.detected) speakLanguage(out.lang);
   if (i === 'stop' || i === 'wait') { Voice.stop(); X.paused = true; return; }
@@ -141,7 +171,7 @@ async function heard(wav, whileSpeaking) {
   if (i === 'previous') return back();
   if (i === 'repeat') return speakBeat(true);
   if (i === 'cue') return say(X.recipe?.steps[BEATS[X.beat].s].cue, { english: false });
-  if (i === 'look') { const frame = grab(true); if (!frame) return say('I cannot see your pan.'); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); return l && say(l.reply, { english: false }); }
+  if (i === 'look') { const frame = grab(true); if (!frame) return say('I cannot see your pan.'); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); return l && say(l.reply, { english: false }), l && under('look', l.reply, 0, frame); }
   if (out.reply) say(out.reply, { english: false });
 }
 
@@ -158,8 +188,8 @@ function enter(i, quick) {
   const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); const b = BEATS[X.beat];
   X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); ready = 0; handAngle = null; first = null; shots = [];
   setFloating(); if (!X.real) {
-    if (b.blend || b.end) stage.happen(b.then);
-    Sound.fry(b.s === 2 || b.end ? 0 : X.beat < 1 ? 0 : 0.012);
+    if (b.blend || b.end || b.off) stage.happen(b.then);
+    Sound.fry(TEA ? (X.beat > 1 && !b.end && !b.off ? 0.004 : 0) : b.s === 2 || b.end ? 0 : X.beat < 2 ? 0 : 0.012);
   }
   if (b.end) { Sound.good(); }
   taking = null;
@@ -167,19 +197,21 @@ function enter(i, quick) {
 }
 function speakBeat(again) {
   const b = BEATS[X.beat], step = X.recipe?.steps[b.s];
-  if (b.end) return say(X.real ? 'Done. Please turn off the stove.' : 'Dinner is ready.');
+  if (b.end) return say(X.real ? 'Done. Please turn off the stove.' : DONE + '.');
+  if (b.off) return say(X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.' : 'Turn off the stove and strain it.');
   if (X.real && b.blend) return say('Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.');
   if (spoken !== b.s || again || !b.add) { const first = spoken !== b.s; spoken = b.s; if (first || again) return say(step?.say, { english: false }); }
   if (b.add) return say(`Add ${b.label[0].toLowerCase() + b.label.slice(1)}.`); if (b.stir) return say('Now stir.'); if (b.look && step?.cue) return say(step.cue, { english: false });
 }
 function next() {
   if (X.phase !== 'cook') return; const b = BEATS[X.beat];
-  if (X.warn) { X.warn = null; lastStir = T(); if (X.real) return; }
+  if (X.warn) { const rise = X.warn.rise; X.warn = null; lastStir = T(); if (X.real || rise) return; }
   if (X.paused) { X.paused = false; return; }
   if (b.end) { start(); return; }
   if (b.add && !falling) return pick();
   if (b.stir) { if (X.real) return enter(X.beat + 1); auto = true; return; }
-  if (!X.real && b.then && !b.blend) stage.happen(b.then);
+  if (!X.real && b.then && !b.blend && !b.off) stage.happen(b.then);
+  if (!X.real && b.rise) stage.happen('fall');
   enter(X.beat + 1);
 }
 function back() {
@@ -191,7 +223,7 @@ function start() { stage.reset(); floating.forEach(f => f.g.removeFromParent());
 function letGo() { if (!active || falling) return; falling = active; falling.t = 0; falling.from = active.g.position.clone(); held = null; Sound.tick(); buzz(); }
 
 function moveFloating(dt, t) {
-  const m = 1 / X.R, far = X.real ? 1.1 + 0.13 * m : 1.75, high = X.real ? RIM + 0.14 * m : 0.95;
+  const m = 1 / X.R, far = X.real ? 1.1 + 0.13 * m : 1 + 0.12 * m, high = RIM + (X.real ? 0.14 : 0.0624) * m;
   const waiting = floating.filter(f => f !== active && f !== falling);
   waiting.forEach((f, n) => {
     // With a real pan they stay behind it, so nothing floats between the cook's hands and the food.
@@ -199,20 +231,20 @@ function moveFloating(dt, t) {
     place(f, V(Math.cos(a) * far, high + (X.real ? 0 : Math.max(0, -Math.sin(a)) * 0.35) + Math.sin(t * 1.1 + f.a) * 0.06, Math.sin(a) * far * (X.real ? 1 : 0.85)), X.real ? 0.8 : 0.85, dt, t);
   });
   if (active && active !== falling) {
-    const hover = X.real ? V(0, high + 0.05 * m + Math.sin(t * 1.4) * 0.05, -1.15) : V(0, 1.45 + Math.sin(t * 1.4) * 0.06, 0.12);
+    const hover = X.real ? V(0, high + 0.05 * m + Math.sin(t * 1.4) * 0.05, -1.15) : V(0, RIM + 0.142 * m + Math.sin(t * 1.4) * 0.06, 0.12);
     place(active, held ? held.at : hover, held ? 1.15 : 1.5, held ? dt * 4 : dt, t);
     if (X.real) {                                                          // twice it shows what to do, then it leaves the pan clear
-      const k = (t - beatAt - 1.2) / 2.2; if (k > 0 && k < 2) { const u = k % 1, g = active.g; g.position.set(0, u < 0.4 ? lerp(hover.y, RIM + 1.1, u / 0.4) : lerp(RIM + 1.1, RIM + 0.05, ((u - 0.4) / 0.6) ** 2), u < 0.4 ? lerp(-1.15, 0, u / 0.4) : 0); g.scale.setScalar(1.3 * (u > 0.92 ? 1 - (u - 0.92) / 0.08 : 1)); }
+      const k = (t - beatAt - 1.2) / 2.2; if (k > 0 && k < 2) { const u = k % 1, g = active.g; g.position.set(0, u < 0.4 ? lerp(hover.y, RIM + 1.1, u / 0.4) : lerp(RIM + 1.1, RIM + 0.05, ((u - 0.4) / 0.6) ** 2), u < 0.4 ? lerp(-1.15, 0, u / 0.4) : 0); g.scale.setScalar(1.3 * 0.16 / X.R * (u > 0.92 ? 1 - (u - 0.92) / 0.08 : 1)); }
     }
   }
-  const h = active && !falling && !X.warn && !X.near; halo.material.opacity = damp(halo.material.opacity, h ? 0.5 + Math.sin(t * 3) * 0.12 : 0, 6, dt); if (h) halo.position.copy(active.g.position);
+  const h = active && !falling && !X.warn && !X.near; halo.material.opacity = damp(halo.material.opacity, h ? 0.5 + Math.sin(t * 3) * 0.12 : 0, 6, dt); if (h) { halo.position.copy(active.g.position); halo.scale.setScalar(0.19 * m); }
   if (falling) {
-    const f = falling; f.t += dt; const over = V(0, 1.35, 0), pour = f.b.pour;
+    const f = falling; f.t += dt; const over = V(0, RIM + 0.126 * m, 0), pour = f.b.pour;
     if (f.t < 0.45) f.g.position.lerpVectors(f.from, over, 1 - (1 - f.t / 0.45) ** 3);
     else if (f.b.add === 'gravy') { f.g.position.y = 1.35 - (f.t - 0.45) ** 2 * 7; if (f.t > 0.8) { stage.happen('gravy'); for (let i = 0; i < 4; i++) stage.splash((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, pour, 10); Sound.plop(); done(); } }
     else if (pour) {
-      const u = f.t - 0.45; f.g.rotation.set(0, 0, Math.min(1.9, u * 5)); f.g.position.set(-0.22, 1.2, 0);
-      if (u > 0.25 && u < 1.15) for (let i = 0; i < 4; i++) stage.drop(0.02 + (Math.random() - 0.5) * 0.2, 1.08, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, -0.6, (Math.random() - 0.5) * 0.25, f.b.add === 'cream' ? 0.022 : 0.009 + Math.random() * 0.006, pour, 1.4);
+      const u = f.t - 0.45; f.g.rotation.set(0, 0, Math.min(1.9, u * 5)); f.g.position.set(-0.035 * m, RIM + 0.102 * m, 0);
+      if (u > 0.25 && u < 1.15) for (let i = 0; i < 4; i++) stage.drop(0.02 + (Math.random() - 0.5) * 0.2, RIM + 0.083 * m, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, -0.6, (Math.random() - 0.5) * 0.25, /cream|milk|water|oil/.test(f.b.add) ? 0.022 : 0.009 + Math.random() * 0.006, pour, 1.4);
       if (u > 0.8 && !f.did) { f.did = true; stage.happen(f.b.then); Sound.plop(); }
       if (u > 1.5) done();
     } else { stage.happen(f.b.then, { at: f.g.position.clone() }); done(); }
@@ -222,14 +254,14 @@ function moveFloating(dt, t) {
 const shadeOf = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 2, 32, 32, 31); k.addColorStop(0, 'rgba(0,0,0,.55)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64);
   const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); return Array.from({ length: 11 }, () => { const o = new THREE.Mesh(flat, m); unit.add(o); return o; }); })();
 function shadows() {                                                       // on your table, or on the stove and counter of the kitchen
-  const inAR = renderer.xr.isPresenting; shadeOf.forEach((o, i) => { const f = floating[i], p = f?.g.position, r = p ? Math.hypot(p.x, p.z) : 0; o.visible = !!f && !X.real && f !== falling && r > 1.15; if (o.visible) { o.position.set(p.x, inAR ? 0.006 : Math.abs(p.x) > 1.4 && p.x < 0 || p.z < -1.3 ? -0.6 : -0.15, p.z); o.scale.setScalar(0.55 * f.g.scale.x); } });
+  const inAR = renderer.xr.isPresenting; shadeOf.forEach((o, i) => { const f = floating[i], p = f?.g.position, r = p ? Math.hypot(p.x, p.z) : 0; o.visible = !!f && !X.real && f !== falling && r > 1.15; if (o.visible) { o.position.set(p.x, inAR ? 0.006 : p.x * X.R < -0.22 || p.z * X.R < -0.21 ? -0.096 / X.R : -0.024 / X.R, p.z); o.scale.setScalar(0.55 * f.g.scale.x); } });
 }
 const f_remove = f => { f.g.removeFromParent(); floating = floating.filter(x => x !== f); };
 function place(f, to, size, dt, t) {
   const grow = clamp((t - f.born) * 1.6, 0, 1); f.g.position.set(damp(f.g.position.x, to.x, 5, dt), damp(f.g.position.y, to.y, 5, dt), damp(f.g.position.z, to.z, 5, dt));
   // hands come first: whatever a hand comes near shrinks out of the way
   const near = X.real ? clamp((hands.reduce((d, h) => Math.min(d, h.distanceTo(f.g.getWorldPosition(tmp))), 9) - 0.08) / 0.1, 0, 1) : 1;
-  f.g.scale.setScalar(damp(f.g.scale.x, size * grow * near * (X.warn || X.near ? 0.001 : 1), 7, dt)); f.g.rotation.set(Math.sin(t * 0.7 + f.a) * 0.2, t * 0.6 + f.a, 0);
+  f.g.scale.setScalar(damp(f.g.scale.x, size * 0.16 / X.R * grow * near * (X.warn || X.near ? 0.001 : 1), 7, dt)); f.g.rotation.set(Math.sin(t * 0.7 + f.a) * 0.2, t * 0.6 + f.a, 0);
 }
 
 // ---- stirring: how far a hand (or the mouse) has gone round the pan ----
@@ -237,11 +269,11 @@ const tmp = V(), hands = [];
 function stirring(dt, t) {
   const b = BEATS[X.beat], on = b.stir && !X.paused && !X.near; let moved = 0;
   if (on) {
-    const p = stirrer(); if (p) { const r = Math.hypot(p.x, p.z); if (r > 0.12 && r < 1.5 && p.y > -0.2 && p.y < 2.6) { const a = Math.atan2(p.z, p.x); if (handAngle !== null) { moved = Math.atan2(Math.sin(a - handAngle), Math.cos(a - handAngle)); if (Math.abs(moved) > 1.2) moved = 0; } handAngle = a; } else handAngle = null; } else handAngle = null;
+    const p = stirrer(); if (p) { const r = Math.hypot(p.x, p.z); if (r > 0.12 && r < 1.5 && p.y > -0.2 && p.y < RIM + 0.33 / X.R) { const a = Math.atan2(p.z, p.x); if (handAngle !== null) { moved = Math.atan2(Math.sin(a - handAngle), Math.cos(a - handAngle)); if (Math.abs(moved) > 1.2) moved = 0; } handAngle = a; } else handAngle = null; } else handAngle = null;
     if (auto) { moved = dt * 3.6; autoTurn += moved; }
     if (Math.abs(moved) > 0.004) { X.turned += Math.abs(moved) / 6.283; lastStir = t; if (X.warn?.stir) X.warn = null; }
     if (!X.real) stage.stir(moved / Math.max(dt, 0.008));
-    if (!X.warn && t - lastStir > (X.real ? 14 : demo ? 4 : 9)) { X.warn = { stir: true, text: 'Stir now, it is catching at the bottom' }; buzz(1, 200); say('Stir now, or it will burn at the bottom.', { urgent: true }); }
+    if (!X.warn && t - lastStir > (X.real ? 14 : demo && !TEA ? 4 : 9)) { X.warn = { stir: true, text: 'Stir now, it is catching at the bottom' }; buzz(1, 200); say('Stir now, or it will burn at the bottom.', { urgent: true }); }
     if (X.turned >= b.stir) { Sound.good(); if (b.then && !X.real) stage.happen(b.then); enter(X.beat + 1); return; }
   }
   // the light that leads the way round
@@ -250,7 +282,7 @@ function stirring(dt, t) {
   const sp = stage.spoon; sp.visible = !!on && !X.real; if (sp.visible) { const a = auto ? autoTurn : handAngle !== null ? handAngle : t * 2.4, r = 0.45; sp.position.set(Math.cos(a) * r, stage.level + 0.03, Math.sin(a) * r); sp.rotation.set(Math.sin(a) * 0.35, -a, -Math.cos(a) * 0.35); sp.material.opacity = handAngle !== null || auto ? 1 : 0.45; }
   const part = on ? clamp(X.turned / b.stir, 0, 1) : 0; rimDone.geometry.setDrawRange(0, Math.floor(rimTotal * part / 48) * 48); rimDone.visible = part > 0;
   const bad = X.warn || X.near, pulse = 0.5 + 0.5 * Math.sin(t * 7); rimLine.material.color.set(bad ? RED : X.good && t - X.good < 1.5 ? GREEN : GOLD); rimLine.material.opacity = bad ? 0.35 + 0.65 * pulse : b.look ? 0.4 + 0.3 * Math.sin(t * 2.2) : 0.35; rimLine.scale.setScalar(1.03 + (bad ? 0.05 * pulse : 0));
-  stage.goal.smoke = X.warn && !X.real ? 0.8 : 0;
+  stage.goal.smoke = X.warn && !X.real && !X.warn.rise ? 0.8 : 0;
 }
 
 // ---- the headset's cameras on a real pan ----
@@ -269,7 +301,7 @@ function facing() {                                                       // is 
 }
 // ---- where the pan is. The browser gives the picture but not where the camera is, so panfind.js reckons it from the head ----
 const small = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), worker = new Worker('/static/xr/panworker.js', { type: 'module' });
-let poses = [], looks = [], asked = 0, answer = null, moved = null, goal = null, lost = 0;
+const SIZES = TEA ? SAUCEPAN : KADHAI; let poses = [], looks = [], asked = 0, answer = null, moved = null, goal = null, lost = 0;
 try { X.off = JSON.parse(localStorage.getItem('culnisense-camera')) || [0, 0]; } catch (_) { X.off = [0, 0]; }
 worker.onmessage = e => { if (e.data.id === asked) answer?.(e.data); }; worker.onerror = () => answer?.({ pan: null });
 const eye = () => /camera 2/i.test(stream?.getVideoTracks()[0]?.label) ? 'right' : 'left';
@@ -280,7 +312,7 @@ function poseThen() {                                                      // wh
 function search(more) {
   const head = poseThen(); if (!head || !stream?.active || !video.videoWidth) return Promise.resolve(null);
   const w = small.canvas.width = 320, h = small.canvas.height = Math.round(320 * video.videoHeight / video.videoWidth); small.drawImage(video, 0, 0, w, h); const { data } = small.getImageData(0, 0, w, h);
-  return new Promise(ok => { const t = setTimeout(() => ok(null), 3000); answer = m => { clearTimeout(t); ok({ ...m, head }); }; worker.postMessage({ id: ++asked, rgba: data.buffer, w, h, head, eye: eye(), off: X.off, ...more }, [data.buffer]); });
+  return new Promise(ok => { const t = setTimeout(() => ok(null), 3000); answer = m => { clearTimeout(t); if (m.pan || !more.pan) X.sight = m.pan || { score: 0, r: 0 }; ok({ ...m, head }); }; worker.postMessage({ id: ++asked, rgba: data.buffer, w, h, head, eye: eye(), off: X.off, ...more }, [data.buffer]); });
 }
 const panNow = () => ({ x: root.position.x, y: root.position.y + RIM * X.R, z: root.position.z, r: X.R });
 let searching = false;
@@ -288,14 +320,14 @@ setInterval(async () => {
   if (searching || !X.real || !renderer.xr.isPresenting) return; searching = true;
   try {
     if (X.phase === 'find') {
-      const y = X.guess ??= (poses.at(-1)?.p[1] ?? 1.5) - 0.5, m = await search({ y, near: X.about }); if (X.phase !== 'find' || !m) return;
+      const y = X.guess ??= (poses.at(-1)?.p[1] ?? 1.5) - 0.5, m = await search({ y, near: X.about, sizes: SIZES }); if (X.phase !== 'find' || !m) return;
       if (m.pan && m.pan.score > LEAST + 0.1) { looks.push({ ...m.pan, cam: m.cam }); if (looks.length > 14) looks.shift(); }
       const c = agree(looks, y), wide = c?.wide ?? 0;
       if (c && wide > 0.02 && Math.abs(c.y - y) > 0.01 && X.rounds++ < 4) { X.guess = c.y; X.about = { x: c.x, z: c.z }; looks = []; return; }      // now that the height is better known, look again X.finding = !looks.length ? 'Look at your pan' : wide > 0.05 ? '' : 'Found something round. Move your head a little to each side';
       if (c && wide > 0.05) { X.R = c.r; root.position.set(c.x, c.y - RIM * c.r, c.z); turnTo(root.position); unit.scale.setScalar(c.r); root.visible = true; onlyRing(); X.phase = 'sure'; Sound.good(); say('Is the ring on the rim of your pan?'); }
     } else if ((X.phase === 'cook' || X.phase === 'sure') && X.follows !== false) {
       const now = panNow(), f = facing(); if (f.angle > 35) return; let m = await search({ pan: now }), p = m?.pan; if (!m) return;
-      if (p.score < LEAST) { if (++lost < 6) return; m = await search({ y: now.y, near: { x: now.x, z: now.z } }); p = m?.pan; if (!p || p.score < 0.75 || Math.abs(p.r - now.r) > 0.015) { moved = null; return; } } else lost = 0;
+      if (p.score < LEAST) { if (++lost < 6) return; m = await search({ y: now.y, near: { x: now.x, z: now.z }, sizes: SIZES }); p = m?.pan; if (!p || p.score < 0.75 || Math.abs(p.r - now.r) > 0.015) { moved = null; return; } } else lost = 0;
       const far = Math.hypot(p.x - now.x, p.z - now.z); if (far < 0.006) { moved = null; return; }
       if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.012) { goal = V(p.x, root.position.y, p.z); lost = 0; }      // two looks agree: the pan was moved
       moved = p;
@@ -307,7 +339,7 @@ function accept() { X.follows = true; goal = null; begin(); }
 function byHand() { X.phase = 'place'; root.visible = false; goal = null; say('Point at the middle of your pan and pinch.'); }
 async function learn() {                                                   // the cook has shown where the pan is: how far off was the camera reckoned to be?
   X.follows = false; goal = null; const now = panNow(), seen = [];
-  for (let i = 0; i < 12 && seen.length < 4; i++) { await new Promise(ok => setTimeout(ok, 500)); if (!X.real || searching) continue; searching = true; const m = await search({ y: now.y, near: { x: now.x, z: now.z } }).finally(() => { searching = false; }); if (m?.pan && m.pan.score > 0.75 && Math.abs(m.pan.r - now.r) < 0.02) seen.push(correction(cameraOf(m.head, 320, 240, { eye: eye(), off: X.off }), m.pan, now)); }
+  for (let i = 0; i < 12 && seen.length < 4; i++) { await new Promise(ok => setTimeout(ok, 500)); if (!X.real || searching) continue; searching = true; const m = await search({ y: now.y, near: { x: now.x, z: now.z }, sizes: SIZES }).finally(() => { searching = false; }); if (m?.pan && m.pan.score > 0.75 && Math.abs(m.pan.r - now.r) < 0.02) seen.push(correction(cameraOf(m.head, 320, 240, { eye: eye(), off: X.off }), m.pan, now)); }
   if (seen.length < 3) return;                                             // not seen well enough: the ring stays where it was put
   const mid = k => seen.map(v => v[k]).sort((a, b) => a - b)[seen.length >> 1]; X.off = [X.off[0] + mid(0), X.off[1] + mid(1)].map(v => clamp(v, -8, 8)); try { localStorage.setItem('culnisense-camera', JSON.stringify(X.off)); } catch (_) {} X.follows = true;
 }
@@ -321,12 +353,14 @@ function grab(any) {                                                       // th
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * H / W); c.getContext('2d').drawImage(video, x, y, W * k, H * k, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
 }
 async function watch() {
-  const b = BEATS[X.beat]; if (!X.real || X.phase !== 'cook' || X.paused || busy || b.blend || b.end) { if (X.real && (b.blend || X.paused)) X.watching = 'Not watching'; return; }
+  const b = BEATS[X.beat]; if (!X.real || X.phase !== 'cook' || X.paused || busy || b.blend || b.off || b.end) { if (X.real && (b.blend || b.off || X.paused)) X.watching = 'Not watching'; return; }
   const frame = grab();
   if (!frame) { ready = 0; X.watching = !stream || !stream.active ? 'Not watching: no headset camera. Say next when it is done.' : 'Not watching: look at the pan'; if (stream && T() - unseen > 40 && b.look) { unseen = T(); say('Look at the pan, so that I can see it.'); } return; }
   busy = true; first = first || frame; shots = [...shots.slice(-1), frame]; const at = X.beat;
+  const sentAt = performance.now();
   try {
     const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, frames: shots.length > 1 ? [first, ...shots] : [frame] } });
+    under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + out.warning : ''}`, performance.now() - sentAt, frame);
     if (at !== X.beat && !out.warning) return;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
     if (out.warning) { ready = 0; if (!X.warn || X.warn.stir || Date.now() - X.warn.at > 15000) { X.warn = { text: out.say || 'Something looks wrong. Turn off the flame.', low: 'Turn the flame off first', at: Date.now() }; say(out.say, { urgent: true, english: out.say_lang === 'en-IN' && X.lang !== 'en-IN' }); } return; }
@@ -339,7 +373,7 @@ setInterval(watch, 2500);
 
 // ---- hands, controllers and the mouse all do the same thing: point and press ----
 const ray = new THREE.Raycaster(), pointers = [], ballAt = V(), poked = { t: 0 };
-function hitsBall(r) { if (!active || falling) return false; active.g.getWorldPosition(ballAt); return r.ray.distanceToPoint(ballAt) < 0.42 * X.R; }
+function hitsBall(r) { if (!active || falling) return false; active.g.getWorldPosition(ballAt); return r.ray.distanceToPoint(ballAt) < 0.067; }
 function press(p) {
   Sound.start(); aim(p);
   if (X.phase === 'find') return byHand();
@@ -349,9 +383,9 @@ function press(p) {
   if (X.phase === 'cook' && !X.real && BEATS[X.beat].add && (hitsBall(ray) || (p.grip && active && p.grip.distanceTo(active.g.getWorldPosition(ballAt)) < 0.1))) { if (p.mouse) { setDemo(false); return pick(); } active.g.getWorldPosition(ballAt); const near = p.grip && p.grip.distanceTo(ballAt) < 0.1; held = { p, t: T(), at: active.g.position.clone(), far: near ? 0 : ray.ray.origin.distanceTo(ballAt) }; p.busy = true; }
 }
 function release(p) {
-  if (!held || held.p !== p) return; const at = held.at, quick = T() - held.t < 0.6; p.busy = false; held = null; if (quick || (Math.hypot(at.x, at.z) < 1.2 && at.y > 0.3)) letGo();
+  if (!held || held.p !== p) return; const at = held.at, quick = T() - held.t < 0.6; p.busy = false; held = null; if (quick || (Math.hypot(at.x, at.z) < 1.2 && at.y > RIM - 0.2)) letGo();
 }
-function tap(name) { Sound.tick(); if (X.phase === 'sure' && name !== 'exit') return name === 'next' ? accept() : byHand(); if (name === 'next') next(); else if (name === 'back') back(); else if (name === 'exit') renderer.xr.getSession()?.end(); }
+function tap(name) { Sound.tick(); if (name === 'hood') return openHood(); if (X.phase === 'sure' && name !== 'exit') return name === 'next' ? accept() : byHand(); if (name === 'next') next(); else if (name === 'back') back(); else if (name === 'exit') renderer.xr.getSession()?.end(); }
 function aim(p) { if (p.mouse) ray.setFromCamera(p.mouse, camera); else { ray.ray.origin.setFromMatrixPosition(p.c.matrixWorld); ray.ray.direction.set(0, 0, -1).transformDirection(p.c.matrixWorld); } }
 for (let i = 0; i < 2; i++) {
   const c = renderer.xr.getController(i), hand = renderer.xr.getHand(i), p = { c, hand, grip: null, hit: null, src: null };
@@ -399,7 +433,7 @@ function onlyRing() { stage.real(true); stage.orb.visible = stage.spoon.visible 
 function placeAt(hit) {
   root.position.copy(hit.at); turnTo(hit.at); anchor = null; Sound.good();
   if (X.real) { X.phase = 'size'; root.visible = true; onlyRing(); return; }
-  X.R = 0.16; begin(); hold(hit);
+  X.R = SIZE; begin(); hold(hit);
 }
 function sizeAt(hit) {
   const r = Math.hypot(hit.at.x - root.position.x, hit.at.z - root.position.z); if (r < 0.06 || r > 0.3) return;
@@ -414,8 +448,8 @@ async function enterXR(real) {
   Sound.start(); X.real = real; $('#notice').textContent = '';
   try {
     const sessionP = navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['hit-test', 'anchors', 'hand-tracking'] });
-    const session = await sessionP; setDemo(false); taking = held = null; await renderer.xr.setSession(session); session.updateTargetFrameRate?.(72)?.catch?.(() => {}); hand.visible = false; scene.background = null; stage.shade.visible = !real; X.phase = real && stream ? 'find' : 'place'; looks = []; X.finding = ''; X.guess = X.about = undefined; X.rounds = 0; poses = []; root.visible = false; pointers.forEach(p => { if (p.src) hitSource(p); });
-    session.addEventListener('end', () => { X.phase = 'cook'; X.real = false; X.warn = null; X.paused = false; anchor = null; stream?.getTracks().forEach(t => t.stop()); stream = null; hush(); stepIntoKitchen(); });
+    const session = await sessionP; setDemo(false); taking = held = null; await renderer.xr.setSession(session); session.updateTargetFrameRate?.(72)?.catch?.(() => {}); hand.visible = false; scene.background = null; stage.shade.visible = !real; openHood(real); X.phase = real && stream ? 'find' : 'place'; looks = []; X.finding = ''; X.guess = X.about = undefined; X.rounds = 0; poses = []; root.visible = false; pointers.forEach(p => { if (p.src) hitSource(p); });
+    session.addEventListener('end', () => { X.phase = 'cook'; X.real = false; X.warn = null; X.paused = false; anchor = null; stream?.getTracks().forEach(t => t.stop()); stream = null; hush(); openHood(false); stepIntoKitchen(); });
   } catch (e) { X.real = false; $('#notice').textContent = e.name === 'SecurityError' || e.name === 'NotAllowedError' ? 'Ready. Press the button once more to go in.' : 'The headset did not open mixed reality: ' + e.message; }      // the permission questions can use up the first press
 }
 async function permissions(real) {                                        // asked on the page, before the headset view opens
@@ -442,7 +476,11 @@ function frame(_, xrFrame) {
     const b = BEATS[X.beat];
     if (b.blend && !X.real) { const u = t - beatAt, o = stage.orb; o.position.set(0, 1.45 + Math.sin(t * 1.5) * 0.04, 0.05); stage.stir(6 * Math.exp(-Math.max(0, u - 4))); o.rotation.y = u * 9; if (u > 5) { enter(X.beat + 1); } }
     else { const g = floating.find(f => f.b.add === 'gravy'); if (g) { stage.orb.position.copy(g.g.position); stage.goal.orb = X.real && (X.warn || X.near) ? 0 : falling === g ? 0.3 : g === active ? 0.26 : 0.17; stage.goal.orbCol.set(0xb93c0a); } else if (X.real) stage.goal.orb = 0; }
-    if (b.look && !X.real && !X.paused) { const u = t - beatAt; if (u > 0.4 && !b.did && b.then) { b.did = true; stage.happen(b.then); } if (u > 5) { b.did = false; X.good = t; Sound.good(); enter(X.beat + 1); } } else b.did = false;
+    if (b.rise && !X.real && !X.paused) {
+      const u = t - beatAt; if (u > 0.4 && !b.did) { b.did = true; stage.happen('rise'); } if (u > 2.2 && !b.told) { b.told = true; X.warn = { rise: true, text: 'The milk is rising. Lower the flame' }; buzz(1, 250); say('The milk is rising. Lower the flame.', { urgent: true }); }
+      if (b.told && (!X.warn || demo && u > 6.5)) { X.warn = null; b.did = b.told = false; stage.happen('fall'); X.good = t; Sound.good(); enter(X.beat + 1); }
+    } else if (b.off && !X.real && !X.paused) { if (t - beatAt > 5) enter(X.beat + 1); }
+    else if (b.look && !X.real && !X.paused) { const u = t - beatAt; if (u > 0.4 && !b.did && b.then) { b.did = true; stage.happen(b.then); } if (u > 5) { b.did = false; X.good = t; Sound.good(); enter(X.beat + 1); } } else b.did = b.told = false;
   }
   stage.update(dt, t); if (X.phase === 'size' || sure) stage.orb.visible = false;
 
@@ -450,7 +488,7 @@ function frame(_, xrFrame) {
   const head = xr ? renderer.xr.getCamera() : camera; look.setFromMatrixPosition(head.matrixWorld);
   const placing = xr && !cooking && !sure; if (placing) { const at = V(0, -0.02, -0.75).applyMatrix4(head.matrixWorld); if (card.parent !== scene) { scene.add(card); card.position.copy(at); } card.position.lerp(at, 1 - Math.exp(-dt * 4)); card.quaternion.slerp(head.getWorldQuaternion(new THREE.Quaternion()), 1 - Math.exp(-dt * 6)); }
   else { if (card.parent !== root) root.add(card); const y = X.R * RIM + (X.real ? 0.36 : 0.345), z = -X.R - (X.real ? 0.2 : 0.16); card.position.set(0, y, z); card.lookAt(look); }
-  card.visible = true; buttons.forEach((b, i) => { b.visible = (cooking || sure) && (xr || i < 2);  b.position.set((xr ? [-0.145, 0, 0.145] : [-0.075, 0.065, 0])[i], card.position.y - 0.165, card.position.z + 0.035); b.lookAt(look); b.userData.hot = damp(b.userData.hot, b.userData.want, 18, dt); });
+  card.visible = true; hood.visible = xr && X.hood && (cooking || sure); if (hood.visible) { hood.position.set(0.44, card.position.y + 0.075, card.position.z + 0.1); hood.lookAt(look); } buttons.forEach((b, i) => { b.visible = (cooking || sure) && (xr || i < 2);  b.position.set((xr ? [-0.145, 0, 0.145, 0.375] : [-0.075, 0.065, 0, 0])[i], card.position.y - 0.165, card.position.z + 0.035); b.lookAt(look); b.userData.hot = damp(b.userData.hot, b.userData.want, 18, dt); });
   const show = active && !falling && !X.warn && !X.near && cooking; tag.visible = !!show; if (show) { tag.position.copy(active.g.position).multiplyScalar(X.R); tag.position.y -= 0.075; tag.lookAt(look); tag.userData.draw(active.b.label, (g, w, h) => { g.font = `600 ${h * 0.46}px ${FONT}`; const tw = Math.min(w - 20, g.measureText(active.b.label).width + 60); round(g, (w - tw) / 2, 8, tw, h - 16, h / 2); g.fillStyle = 'rgba(16,27,35,.9)'; g.fill(); g.fillStyle = '#FBF5E4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(active.b.label, w / 2, h / 2 + 2, w - 50); }); }
   paintCard();
   view.yaw = damp(view.yaw, mouse.yaw, 7, dt); view.pitch = damp(view.pitch, mouse.pitch, 7, dt); const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1;
@@ -500,7 +538,7 @@ function moveHand(dt, t) {
     const u = t - taking.t, item = active.g.getWorldPosition(V());
     if (taking.step === 0) { handTo.copy(item).add(V(0.012, 0.012, 0.012)); gripGoal = 0; if (u > 0.55 && hand.position.distanceTo(handTo) < 0.03 || u > 1.3) { taking.step = 1; taking.t = t; gripGoal = 1; Sound.tick(); } }
     else if (taking.step === 1) { gripGoal = 1; if (u > 0.28) { taking.step = 2; taking.t = t; held = { p: { }, at: active.g.position.clone() }; } }
-    else { const k = Math.min(1, u / 0.7), low = V(0, 1.45, 0.12).lerp(V(0.05, 1.12, 0), k * k * (3 - 2 * k)); held.at.copy(low); handTo.copy(toWorld(low.clone())).add(V(0.012, 0.012, 0.012)); speed = 14; if (k >= 1) { gripGoal = 0; taking = null; letGo(); } }
+    else { const k = Math.min(1, u / 0.7), m = 1 / X.R, low = V(0, RIM + 0.142 * m, 0.12).lerp(V(0.05, RIM + 0.09 * m, 0), k * k * (3 - 2 * k)); held.at.copy(low); handTo.copy(toWorld(low.clone())).add(V(0.012, 0.012, 0.012)); speed = 14; if (k >= 1) { gripGoal = 0; taking = null; letGo(); } }
   } else if (b.stir && stage.spoon.visible && (auto || mouse.stir)) { stage.spoon.updateWorldMatrix(true, false); handTo.copy(V(0, 1.12, 0).applyMatrix4(stage.spoon.matrixWorld)); gripGoal = 1; speed = 16; }
   else if (falling && falling.t < 0.35) { gripGoal = 0; }
   else { handTo.set(0.27 + Math.sin(t * 0.9) * 0.006, 1.13 + Math.sin(t * 1.3) * 0.006, -0.3); gripGoal = 0.12; speed = 4; }
@@ -514,14 +552,15 @@ function setDemo(on) { if (demo === on) return; demo = on; $('#mode').textConten
 function play(t) {
   if (!demo || X.phase !== 'cook') return; const b = BEATS[X.beat], u = t - beatAt;
   if (b.add && u > (X.beat ? 1.5 : 3.2) && !taking && !falling) pick();
-  if (b.stir && !auto && (X.beat === 8 ? X.warn && t - lastStir > 7 : u > 1)) { X.warn = null; auto = true; }      // once it waits, to show the warning
+  if (b.stir && !auto && (X.beat === WARNS ? X.warn && t - lastStir > 7 : u > 1)) { X.warn = null; auto = true; }      // once it waits, to show the warning
   if (b.end && u > 9) start();
 }
+$('#hoodbtn').onclick = () => openHood();
 $('#mode').onclick = () => { Sound.start(); setDemo(!demo); };
 $('#sound').onclick = () => { Sound.start(); soundOn = !soundOn; $('#sound').textContent = soundOn ? 'Sound off' : 'Sound on'; if (soundOn) say(...saidLast); else hush(); };
 let kitchen;
 function stepIntoKitchen() {                                               // the view without a headset
-  scene.background = kitchen; camera.position.set(0, 1.55, 0); root.position.set(0, 0.98, -0.45); root.rotation.set(0, 0, 0); X.R = 0.16; stage.shade.visible = false; hand.visible = true; size(); begin();
+  scene.background = kitchen; camera.position.set(0, 1.55, 0); root.position.set(0, 0.98, -0.45); root.rotation.set(0, 0, 0); X.R = SIZE; stage.shade.visible = false; hand.visible = true; size(); begin();
 }
 // ---- the switch to AR: into the room on a headset, and how to get there on anything else ----
 const sheet = $('#sheet'), show = id => { sheet.querySelectorAll('section').forEach(e => { e.hidden = e.id !== id; }); if (!sheet.open) sheet.showModal(); };
@@ -530,16 +569,18 @@ sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closes
 $('#table').onclick = async () => { sheet.close(); await permissions(false); enterXR(false); };
 $('#real').onclick = () => show('safe');
 $('#safe-go').onclick = async () => { sheet.close(); await permissions(true); enterXR(true); };
-$('#quest').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + '/ar'); $('#address').textContent = location.host + '/ar';
+$('#quest').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + '/ar' + (TEA ? '?dish=tea' : '')); $('#address').textContent = location.host + '/ar' + (TEA ? '?dish=tea' : '');
+$('#back').href = TEA ? '/dishes/tea' : '/dishes/paneer-butter-masala';
+if (TEA) document.title = 'Tea in AR: Culnisense';
 (async () => {
   X.ar = navigator.xr ? await navigator.xr.isSessionSupported('immersive-ar').catch(() => false) : false; document.body.classList.toggle('has-ar', X.ar);
   await speakLanguage('en-IN');
   document.fonts?.load(`700 40px Laila`).then(() => { for (const s of [card, tag, ...buttons]) s.userData.key = ''; }).catch(() => {});
   const FILES = '/static/xr/', model = f => new GLTFLoader().loadAsync(FILES + f);
-  const [gltf, handGltf, room] = await Promise.all([model('kitchen.glb'), model('hand.glb'), new THREE.TextureLoader().loadAsync(FILES + (innerWidth < 821 ? 'kitchen.jpg' : 'kitchen-large.jpg'))]);
+  const [gltf, handGltf, room] = await Promise.all([model('kitchen.glb'), model('hand.glb'), new THREE.TextureLoader().loadAsync(FILES + (TEA ? 'kitchen-tea' : 'kitchen') + (innerWidth < 821 ? '.jpg' : '-large.jpg'))]);
   room.mapping = THREE.EquirectangularReflectionMapping; room.colorSpace = THREE.SRGBColorSpace; scene.environment = pmrem.fromEquirectangular(room).texture; scene.environmentIntensity = 1.5;
-  scene.backgroundRotation.y = scene.environmentRotation.y = Math.PI / 2; kitchen = room; buildHand(handGltf); stage = createStage(gltf); unit.add(stage.group); let soundAt = 0;
+  scene.backgroundRotation.y = scene.environmentRotation.y = Math.PI / 2; kitchen = room; buildHand(handGltf); stage = createStage(gltf, RECIPE); rimLine.position.y = rimDone.position.y = RIM + 0.03; unit.add(stage.group); let soundAt = 0;
   stage.onLand(() => { if (T() - soundAt > 0.07) { soundAt = T(); Sound.plop(); } });
-  $('#wait').remove(); document.body.classList.add('on'); stepIntoKitchen(); renderer.setAnimationLoop(frame); X.stage = stage; X.next = next;
+  $('#wait').remove(); document.body.classList.add('on'); stepIntoKitchen(); renderer.setAnimationLoop(frame); X.stage = stage; X.next = next; if (X.ar) show('choose');               // on a headset the AR button leads straight to the question where
   X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray(); X.accept = accept; X.nudge = (x, z) => { root.position.x += x; root.position.z += z; };      // for tests
 })().catch(e => { $('#wait').textContent = 'The 3D view could not start: ' + e.message; });

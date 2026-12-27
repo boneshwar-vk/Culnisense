@@ -125,6 +125,8 @@ def welcome(dish: str = ""):
 @app.get("/dishes/{dish}")
 def dish_page(dish: str):
     """One dish: what goes in, and the steps, moved by scrolling. A dish without such a page opens in the app."""
+    if dish == "tea":                                   # a still page of its own, with the same two ways on: the app or AR
+        return FileResponse(config.ROOT / "static" / "landing" / "tea.html")
     if dish not in pages.dishes():
         return RedirectResponse(f"/app?dish={dish}" if dish.replace("-", "").isalnum() else "/")
     return HTMLResponse(pages.dish_page(dish))

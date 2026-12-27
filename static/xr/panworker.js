@@ -2,5 +2,5 @@
 import { cameraOf, edges, find, follow } from './panfind.js';
 onmessage = ({ data: d }) => {
   const cam = cameraOf(d.head, d.w, d.h, { eye: d.eye, off: d.off }), levels = edges(new Uint8ClampedArray(d.rgba), d.w, d.h);
-  postMessage({ id: d.id, cam: cam.p, pan: d.pan ? follow(levels, cam, d.pan) : find(levels, cam, d.y, d.near) });
+  postMessage({ id: d.id, cam: cam.p, pan: d.pan ? follow(levels, cam, d.pan) : find(levels, cam, d.y, d.near, d.sizes) });
 };

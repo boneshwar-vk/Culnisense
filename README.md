@@ -183,8 +183,8 @@ loader, the drifting, the circling and the smooth scroll. The Blender file and s
 
 ### AR
 
-[`/ar`](static/xr/index.html) is paneer butter masala with the food floating round the pan. "See it in AR" on the dish page and "Cook
-in AR" in the menu lead there. It is one page for every device (WebXR and three.js, nothing to install):
+Two dishes can be cooked in AR: paneer butter masala ([`/ar`](static/xr/index.html)) and tea (`/ar?dish=tea`). From the home page you
+open the dish, then choose: "Start cooking" is the app as always, "Cook in AR" is this. It is one page for every device (WebXR and three.js, nothing to install):
 
 - **On any screen** you see what a headset shows: a kitchen rendered in Blender, a live 3D pan on the stove, the ingredients, the
   card and a hand that cooks by itself until you press "Let me try". Drag to look round.
@@ -195,11 +195,14 @@ in AR" in the menu lead there. It is one page for every device (WebXR and three.
     mark it yourself with two pinches. The ring follows if the pan is moved. Ingredients stay behind it, never over the food, except to show twice how one
     goes in. The headset's cameras send the same checks as the app (`/api/watch`), only while you look at the pan; two "ready"
     answers in a row move on, and a warning clears the view and is spoken. The card always says when nobody is watching.
+- **Tea** has its own saucepan, and its warning is the milk that rises: lower the flame before it reaches the rim.
+- **Under the hood** is a panel beside the card, open from the start with a real pan: the picture the vision model was sent, how sure
+  the pan finder is, what each model answered and how long it took.
 - **Finding the pan** ([`panfind.js`](static/xr/panfind.js)) runs in the headset, without a model or the network. A rim is a level
   circle in the room, so it draws that circle into the camera picture and moves it until it lies on edges; looks from several places
   give the height. The browser does not say where the camera is, so it starts from values others measured on a Quest 3 and corrects
   them when you mark the pan by hand. On 24 rendered pictures it had not been tuned on, a single look was within 1 cm for 18 and
-  2 cm for 22, one was missed and one wrong; that is why it asks before it starts. Black pans and covered rims are the hard ones.
+  2 cm for 22, one was missed and one wrong; of 12 looks at a steel saucepan 11 were within 1 cm and one was wrong. That is why it asks before it starts. Black pans and covered rims are the hard ones.
 - **Voice** works in both: next, back, repeat, stop, "what does it look like", or a question, in the languages of the app.
 
 Tested in an emulated Quest 3. A headset shows the room late and misjudges distance, and Meta advises against using one near a

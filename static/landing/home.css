@@ -46,6 +46,10 @@ section{padding-block:clamp(44px,7vw,92px)}
 .panel>a{transition:box-shadow .25s}
 @media (hover:hover){.panel>a:hover{box-shadow:inset 5px 5px 14px var(--dk),inset -4px -4px 12px var(--lt)}}
 
+/* One more dish, for every kitchen */
+.tea{display:flex;align-items:center;gap:clamp(16px,3vw,40px);margin-top:var(--gap);padding:clamp(14px,1.8vw,24px) clamp(18px,2.6vw,36px);border-radius:28px;box-shadow:9px 9px 22px var(--dk),-7px -7px 18px var(--lt)}
+.tea img{width:clamp(96px,13vw,170px);height:auto;flex:none}.tea span{flex:1;color:var(--mist);line-height:1.35}.tea span b{display:block;color:var(--ink);font-size:clamp(21px,1.9vw,28px)}.tea .go{font-style:normal}
+
 /* Each panel starts at its own place. Each ingredient goes round the dish on an oval that never meets it: one sine for left and right, one a quarter behind for up and down.
    It is a little smaller at the far side, and it stays upright. */
 .ring,.ring i,.ring img{position:absolute}
@@ -103,7 +107,8 @@ footer b{color:var(--ink)}
   .panel,.panel>a{border-radius:22px}
   .panel>a{padding:0 0 12px}
   .panel .go{min-width:88%;min-height:48px;padding:0 4px;border-radius:14px}
-    .scene{aspect-ratio:1/.86}
+  .scene{aspect-ratio:1/.86}
+  .tea{border-radius:22px;padding:12px 14px;gap:14px}.tea img{width:84px}.tea .go{min-height:48px;padding:0 16px;border-radius:14px}
   .two{grid-template-columns:1fr}
 }
 @media (max-width:18em){.grid{grid-template-columns:1fr}}

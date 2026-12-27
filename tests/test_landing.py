@@ -88,5 +88,25 @@ class Landing(unittest.TestCase):
         self.assertLess(weigh(HERE.glob("home/*")) + weigh(HERE.glob("*/home.webp")), 700_000)
 
 
+class Tea(unittest.TestCase):
+    """The second dish with a page: the same way in, and the recipe of the app."""
+    PAGE = (HERE / "tea.html").read_text(encoding="utf-8")
+
+    def test_home_leads_to_it_and_it_leads_on(self):
+        self.assertIn('href="/dishes/tea"', HOME)
+        self.assertIn('id="try" href="/app?dish=tea"', self.PAGE)               # normal cooking
+        self.assertIn('href="/ar?dish=tea"', self.PAGE)                         # or in AR
+        from app import pages
+        self.assertIn('href="/ar"', pages.dish_page("paneer-butter-masala"))
+        for src in re.findall(r'(?:src|href)="/static/([^"]+)"', self.PAGE):
+            self.assertTrue((ROOT / "static" / src).exists(), src)
+
+    def test_the_recipe_is_the_one_in_the_app(self):
+        tea = next(r for r in RECIPES if r["id"] == "tea")
+        self.assertEqual([int(m) for m in re.findall(r'class="min">(\d+) minutes', self.PAGE)], [s["minutes"] for s in tea["steps"]])
+        shown = {f"{amount} {name}".lower() for name, amount in re.findall(r"<b>([^<]+)</b><span>([^<]+)</span>", self.PAGE)}
+        self.assertEqual(shown, set(tea["ingredients"]))
+
+
 if __name__ == "__main__":
     unittest.main()
