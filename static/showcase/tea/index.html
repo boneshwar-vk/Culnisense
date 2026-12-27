@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" style="--butter:#e0a868;--tomato:#8a4b26;--tomato-deep:#4a2614;--glow:#3d2817">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tea · Culnisense</title>
+<meta name="description" content="Milky Indian tea in four steps. Scroll to watch it come together in a steel saucepan, then make it with Culnisense watching your pan.">
+<meta name="theme-color" content="#171310">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&family=Space+Grotesk:wght@400;500&display=swap">
+<link rel="preload" as="image" href="/static/showcase/menu/dish/tea.webp">
+<link rel="stylesheet" href="/static/showcase/preview.css">
+</head>
+<body data-root="/static/showcase/tea/" data-frames="97">
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-sun"></div>
+  <img class="loader-spoon" src="/static/showcase/paneer-butter-masala/assets/spoon_empty.webp" alt="">
+  <p class="loader-word">Culnisense</p>
+  <div class="loader-wipe"></div>
+</div>
+
+<header class="bar">
+  <a class="brand" href="/showcase">Culnisense</a>
+  <a class="bar-cta" href="/?dish=tea">Make it now</a>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="hero-float" data-depth="far" aria-hidden="true">
+      <img src="/static/showcase/menu/ing/tea-leaves.webp" alt="" style="--x:8%;--y:16%;--s:8rem;--r:-12deg">
+      <img class="desk" src="/static/showcase/menu/ing/sugar.webp" alt="" style="--x:82%;--y:12%;--s:4.5rem;--r:18deg">
+    </div>
+    <div class="hero-words">
+      <h1><span class="line">Tea</span> <span class="line">with milk</span></h1>
+      <p class="lede">Four steps, one saucepan, about 10 minutes. Culnisense watches the pan and warns you before the milk boils over.</p>
+      <div class="actions">
+        <a class="btn" href="/?dish=tea">Make it with Culnisense</a>
+        <a class="btn ghost" href="#cook">See the four steps</a>
+        <a class="btn ghost" href="/showcase">All dishes</a>
+      </div>
+    </div>
+    <figure class="hero-dish">
+      <svg class="steam" viewBox="0 0 200 160" aria-hidden="true"><path d="M70 150c-14-30 18-40 4-70s16-44 6-70"/><path d="M100 150c-12-28 16-42 2-72s14-40 4-66"/><path d="M130 150c-14-30 18-40 4-70s16-44 6-70"/></svg>
+      <img src="/static/showcase/menu/dish/tea.webp" width="877" height="679" alt="A cup of milky tea on a saucer, with two sugar cubes">
+    </figure>
+    <div class="hero-float" data-depth="near" aria-hidden="true">
+      <img class="desk" src="/static/showcase/menu/ing/milk.webp" alt="" style="--x:88%;--y:74%;--s:6rem;--r:-6deg">
+    </div>
+  </section>
+
+  <section class="pantry" id="pantry">
+    <h2>What goes in</h2>
+    <p class="sub">One cup. Four things, all from the kitchen shelf.</p>
+    <ul class="shelf four">
+      <li><span class="water" aria-hidden="true"></span><span>1 cup water</span></li>
+      <li><img src="/static/showcase/menu/ing/milk.webp" alt=""><span>half cup milk</span></li>
+      <li><img src="/static/showcase/menu/ing/tea-leaves.webp" alt=""><span>2 tsp tea leaves</span></li>
+      <li><img src="/static/showcase/menu/ing/sugar.webp" alt=""><span>2 tsp sugar</span></li>
+    </ul>
+  </section>
+
+  <section class="cook" id="cook" aria-label="The four steps" style="height:440vh">
+    <div class="cook-pin">
+      <div class="cook-view">
+        <canvas id="pan" width="1280" height="720" aria-label="The saucepan, changing as you scroll through the steps"></canvas>
+      </div>
+      <div class="cook-words">
+        <h2>Four steps in one saucepan</h2>
+        <ol class="steps" id="steps">
+          <li data-n="1"><b>Boil the water</b><p>Boil the water.</p><small>Look for: water at a rolling boil</small></li>
+          <li data-n="2"><b>Leaves and sugar</b><p>Add tea leaves and sugar.</p><small>Look for: water turned deep brown</small></li>
+          <li data-n="3"><b>Milk goes in</b><p>Add milk and watch closely.</p><small>Look for: tea rising up with froth</small></li>
+          <li data-n="4"><b>Simmer and strain</b><p>Lower the flame, simmer briefly, turn off and strain.</p><small>Look for: even light brown colour</small></li>
+        </ol>
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <p class="hint">Scroll up to go back a step.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="curtain" id="curtain">
+    <svg class="wave" viewBox="0 0 1440 1000" preserveAspectRatio="none" aria-hidden="true">
+      <path id="wavePath" d="M0 1000 L0 1000 C360 1000 1080 1000 1440 1000 L1440 1000 Z"/>
+    </svg>
+    <div class="curtain-words">
+      <h2>Catch it before it climbs</h2>
+      <p>Milk tea rises fast. Culnisense warns you when the froth heads for the rim.</p>
+    </div>
+  </section>
+
+  <section class="help" id="help">
+    <h2>While you cook, Culnisense</h2>
+    <ul class="help-list">
+      <li><b>Watches the saucepan</b> through any phone or laptop camera pointed at it.</li>
+      <li><b>Speaks each step</b> in your language and answers when you ask, hands free.</li>
+      <li><b>Warns you</b> when the tea rises to the rim and is about to spill.</li>
+      <li><b>Waits for two “ready” checks</b> in a row before it moves on, so one blurry frame does not skip a step.</li>
+    </ul>
+  </section>
+
+  <section class="finale" id="finale">
+    <div class="orbit" aria-hidden="true">
+      <img src="/static/showcase/menu/ing/tea-leaves.webp" alt="" style="--a:0deg">
+      <img src="/static/showcase/menu/ing/sugar.webp" alt="" style="--a:90deg">
+      <img src="/static/showcase/menu/ing/milk.webp" alt="" style="--a:180deg">
+      <img src="/static/showcase/menu/ing/tea-leaves.webp" alt="" style="--a:270deg">
+    </div>
+    <img class="finale-dish" src="/static/showcase/menu/dish/tea.webp" alt="">
+    <h2>One saucepan. Four steps. Tea.</h2>
+    <a class="btn big" href="/?dish=tea">Start making it</a>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-name">Culnisense</p>
+  <p>A hands-free cooking companion built for the Sarvam Year-End Hackathon. The saucepan, cup, leaves and milk on this page were modelled and rendered in Blender.</p>
+  <a href="/showcase">All dishes</a> <a href="/">Back to the app</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="/static/showcase/preview.js"></script>
+</body>
+</html>

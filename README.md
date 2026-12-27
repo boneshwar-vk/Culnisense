@@ -156,23 +156,18 @@ most". Calls without a known price are counted and shown as such. `OWNER_CODE` l
 
 ## Dish showcase
 
-[`/showcase/paneer-butter-masala`](static/showcase/paneer-butter-masala/index.html) is a scroll-through page for one dish. Every
-pan, paneer cube and tomato on it was modelled and rendered in Blender, nothing was generated or photographed.
+[`/showcase`](static/showcase/index.html) opens with a sideways scroll of 11 dishes. Every dish and every ingredient on these
+pages was modelled and rendered in Blender, nothing was generated or photographed.
 
-| Part | What happens |
-|---|---|
-| Opening | A short loader, then the dish with ingredients drifting on three depths that lean with the pointer |
-| What goes in | The recipe's ingredients, from `app/recipes_data.py` |
-| Spoon | Scrolling dips a spoon into the kadhai and lifts out a paneer cube; the dish under it is rendered without that cube |
-| Five steps | 121 frames drawn on a canvas as you scroll, one stretch per step of the real recipe; scrolling up takes the steps apart again |
-| Gravy | A wave rises up the screen into the next part |
-| Make your own bowl | Tap gravy, paneer, butter, cashew, chilli or cream and it flies into the kadhai. A toy, not an order |
-| End | The ingredients circle the dish and close in; "Start cooking" opens the app on this dish |
+- **Pick a dish.** Scroll, drag, swipe, use the arrows or the keyboard, or tap a small picture. The dish in front sets the
+  colours of the page and its ingredients circle it. Choosing a dish lets its ingredients fall into it and opens the next page.
+- **Step preview** for paneer butter masala (`/showcase/paneer-butter-masala`) and tea (`/showcase/tea`): the dish's real
+  recipe steps, drawn from Blender frames as you scroll (121 and 97 frames). Scrolling up takes the steps apart again. Paneer
+  also has a spoon lifting out a cube and a make-your-own-bowl toy.
+- **Cooking.** "Start cooking" opens the app on that dish. Dishes without a preview go there straight away.
 
-Plain HTML, CSS and JavaScript, with GSAP and Lenis from a CDN; without them the page still scrolls and every scroll-driven part
-still works. Reduced motion turns off the loader, the drifting and the smooth scroll.
-
-The Blender file and scripts are in [`blender/`](blender/README.md).
+Plain HTML, CSS and JavaScript, with GSAP and Lenis from a CDN; without them the pages still work. Reduced motion turns off the
+loader, the drifting, the circling and the smooth scroll. The Blender file and scripts are in [`blender/`](blender/README.md).
 
 ## Recipes and prompts
 

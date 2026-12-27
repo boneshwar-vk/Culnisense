@@ -323,11 +323,34 @@ if __name__ == "__main__":
 
 
 class Showcase(unittest.TestCase):
-    def test_page_and_frames(self):
-        page = TestClient(app).get("/showcase/paneer-butter-masala")
+    ROOT = config.ROOT / "static" / "showcase"
+
+    def files_in(self, html):
+        for src in __import__("re").findall(r'/static/showcase/([\w/.-]+)', html):
+            self.assertTrue((self.ROOT / src).exists(), src)
+
+    def test_pick_a_dish(self):
+        page = TestClient(app).get("/showcase")
         self.assertEqual(page.status_code, 200)
-        self.assertIn("Five steps in one kadhai", page.text)
-        root = config.ROOT / "static" / "showcase" / "paneer-butter-masala"
-        self.assertEqual(len(list((root / "frames").glob("f_*.webp"))), 121)       # showcase.js draws exactly this many
-        for src in __import__("re").findall(r'/static/showcase/paneer-butter-masala/([\w/.-]+)', page.text):
-            self.assertTrue((root / src).exists(), src)
+        self.files_in(page.text)
+        js = (self.ROOT / "menu.js").read_text()
+        import re
+        for dish in re.findall(r"id: '([\w-]+)'", js):           # every dish in the scroll has its render
+            self.assertTrue((self.ROOT / "menu" / "dish" / f"{dish}.webp").exists(), dish)
+        for names in re.findall(r"ing: \[([^\]]+)\]", js):        # and every circling ingredient its picture
+            for name in re.findall(r"'([\w-]+)'", names):
+                self.assertTrue((self.ROOT / "menu" / "ing" / f"{name}.webp").exists(), name)
+
+    def test_step_previews(self):
+        for dish, words, frames in (("paneer-butter-masala", "Five steps in one kadhai", 121), ("tea", "Four steps in one saucepan", 97)):
+            page = TestClient(app).get(f"/showcase/{dish}")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(words, page.text)
+            self.assertIn(f'data-frames="{frames}"', page.text)               # preview.js draws exactly this many
+            self.assertEqual(len(list((self.ROOT / dish / "frames").glob("f_*.webp"))), frames)
+            self.files_in(page.text)
+
+    def test_dish_without_preview_goes_to_cooking(self):
+        r = TestClient(app).get("/showcase/dal-tadka", follow_redirects=False)
+        self.assertIn(r.status_code, (302, 307))
+        self.assertEqual(r.headers["location"], "/?dish=dal-tadka")

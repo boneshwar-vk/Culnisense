@@ -1,8 +1,8 @@
-// Paneer butter masala showcase. Every picture is a Blender render (scripts/blender/). The page works without GSAP or Lenis:
+// The step preview of one dish (paneer butter masala, tea). Every picture is a Blender render (blender/). The page works without GSAP or Lenis:
 // the scroll-driven parts are computed here from the page position, and GSAP only adds the loader, the opening and the toy.
 (() => {
-  const ROOT = '/static/showcase/paneer-butter-masala/';
-  const FRAMES = 121;                                  // 5 steps x 24 frames, plus the empty kadhai
+  const ROOT = document.body.dataset.root;             // where this dish's frames and pictures are
+  const FRAMES = +document.body.dataset.frames;        // 24 frames a step, plus the empty pan
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = matchMedia('(max-width: 820px)').matches;
   const G = window.gsap;
@@ -53,7 +53,7 @@
     if (matchMedia('(pointer: fine)').matches) {
       const layers = [['[data-depth="far"]', 10], ['.hero-dish', 5], ['[data-depth="near"]', 28]]
         .map(([s, d]) => ({ x: G.quickTo(s, 'x', { duration: 0.8, ease: 'power3.out' }), y: G.quickTo(s, 'y', { duration: 0.8, ease: 'power3.out' }), d }));
-      $('#hero').addEventListener('pointermove', e => {
+      $('#hero') && $('#hero').addEventListener('pointermove', e => {
         const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
         layers.forEach(l => { l.x(-nx * l.d * 2); l.y(-ny * l.d * 2); });
       });
@@ -88,13 +88,14 @@
     const p = through(cook);
     want = Math.round(p * (FRAMES - 1)); drawFrame(want);
     meter.style.transform = `scaleX(${p})`;
-    const s = Math.min(4, Math.floor(p * 5 + 0.0001));
+    const n = steps.length, s = Math.min(n - 1, Math.floor(p * n + 0.0001));
     if (s !== lastStep) { lastStep = s; steps.forEach((li, i) => { li.className = i === s ? 'now' : i < s ? 'done' : ''; }); }
   }
 
   // ---- spoon lift: down into the gravy, a cube comes up with it, a few drops fall ----
-  const lift = $('#lift'), spoon = $('.lift-spoon'), spE = $('.sp-empty'), spF = $('.sp-full'), less = $('.lift-less'), drops = $$('.drop');
+  const lift = $('#lift') || null, spoon = $('.lift-spoon'), spE = $('.sp-empty'), spF = $('.sp-full'), less = $('.lift-less'), drops = $$('.drop');
   function liftUpdate() {
+    if (!lift) return;
     const r = lift.getBoundingClientRect();
     const p = clamp((innerHeight * 0.85 - r.top) / (r.height * 0.9));
     const down = ease(p / 0.4), up = ease((p - 0.5) / 0.4), got = p > 0.45;
@@ -111,6 +112,7 @@
   // ---- gravy curtain: a wave rises up the screen and stays, so the next section starts in tomato red ----
   const curtain = $('#curtain'), wave = $('#wavePath');
   function curtainUpdate() {
+    if (!curtain) return;
     const p = through(curtain), t = 1000 * (1 - ease(p / 0.7)) - 60 * ease(p / 0.7), w = 90 * Math.sin(p * Math.PI);
     wave.setAttribute('d', `M0 1000 L0 ${t + w} C360 ${t - w} 720 ${t + w * 1.4} 1080 ${t - w * 0.6} S1440 ${t + w * 0.4} 1440 ${t} L1440 1000 Z`);
   }
@@ -118,6 +120,7 @@
   // ---- finale: the ingredients close in on the dish ----
   const finale = $('#finale'), orbit = $$('.orbit img'), ring = $('.orbit'), plate = $('.finale-dish');
   function finaleUpdate() {
+    if (!finale) return;
     const r = finale.getBoundingClientRect(), p = clamp((innerHeight - r.top) / (innerHeight + r.height * 0.4));
     const d = plate.getBoundingClientRect();                // circle the dish itself, flattened like the table it sits on
     ring.style.left = (d.left + d.width / 2 - r.left) + 'px'; ring.style.top = (d.top + d.height * 0.45 - r.top) + 'px';
@@ -139,6 +142,7 @@
   setInterval(() => { if (shown !== Math.round(through(cook) * (FRAMES - 1))) drawFrame(want); }, 250);   // a frame that arrives late still shows
 
   // ---- make your own bowl: a visual toy. Each tap throws an ingredient along a curve into the kadhai ----
+  if (!$('#bowl')) return;
   const items = $('#bowlItems'), gravy = $('#bowlGravy'), done = $('#bowlDone'), said = $('#buildSaid');
   const IMG = { paneer: 'paneer', butter: 'butter', cashew: 'cashew', chilli: 'chilli' };
   const SIZE = { paneer: 13, butter: 14, cashew: 8, chilli: 15 };

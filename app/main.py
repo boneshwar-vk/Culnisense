@@ -4,7 +4,7 @@ from typing import Annotated
 from collections import defaultdict, deque
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import RedirectResponse, FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
@@ -121,10 +121,21 @@ def home():
     return FileResponse(config.ROOT / "static" / "index.html")
 
 
-@app.get("/showcase/paneer-butter-masala")
+SHOWCASE = config.ROOT / "static" / "showcase"
+PREVIEWS = ("paneer-butter-masala", "tea")             # dishes with a step-by-step preview; the rest go straight to cooking
+
+
+@app.get("/showcase")
 def showcase():
-    """A scroll-through page for one dish, with pictures rendered in Blender."""
-    return FileResponse(config.ROOT / "static" / "showcase" / "paneer-butter-masala" / "index.html")
+    """Pick a dish: a sideways scroll of dishes rendered in Blender."""
+    return FileResponse(SHOWCASE / "index.html")
+
+
+@app.get("/showcase/{dish}")
+def showcase_dish(dish: str):
+    if dish not in PREVIEWS:
+        return RedirectResponse(f"/?dish={dish}" if dish.replace("-", "").isalnum() else "/showcase")
+    return FileResponse(SHOWCASE / dish / "index.html")
 
 
 @app.get("/api/config")
