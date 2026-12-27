@@ -337,9 +337,18 @@ class Showcase(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertEqual(TestClient(app).get("/demo/xr").text, page.text)           # the first address still works
         self.assertIn('href="/ar"', TestClient(app).get("/dishes/paneer-butter-masala").text)
-        for name in ("xr.js", "stage.js", "xr.css", "kitchen.glb", "hand.glb", "kitchen.jpg", "kitchen-large.jpg"):
+        for name in ("xr.js", "stage.js", "panfind.js", "panworker.js", "xr.css", "kitchen.glb", "hand.glb", "kitchen.jpg", "kitchen-large.jpg"):
             self.assertTrue((config.ROOT / "static" / "xr" / name).is_file(), name)
         self.assertIn("Take the headset off", page.text)                 # the safety list comes before a real pan
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "needs node")
+    def test_the_pan_is_found_and_followed(self):
+        import json, subprocess
+        out = json.loads(subprocess.run(["node", str(config.ROOT / "tests" / "pan" / "check.mjs")], capture_output=True, text=True, check=True).stdout)
+        for name in ("found", "height", "size", "followed"):                        # metres
+            self.assertLess(out[name], 0.01, name)
+        self.assertLess(out["learnt"], 0.3)                                          # degrees left after the cook marks it
+        self.assertTrue(out["nothing"])                                              # an empty picture holds no pan
 
     def test_pick_a_dish(self):
         page = TestClient(app).get("/demo")

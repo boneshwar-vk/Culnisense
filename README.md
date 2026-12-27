@@ -181,9 +181,15 @@ in AR" in the menu lead there. It is one page for every device (WebXR and three.
 - **"Switch to AR"** on a Meta Quest 3 shows your own room instead. On a device without AR it offers to send the page to a Quest.
   - *On my table:* a copper kadhai stands on your table. Pinch the ingredient that is due and it drops in. A light leads the
     stirring, and if you stop too long the rim turns red and you are told to stir.
-  - *With my real pan:* two pinches mark your own pan. Ingredients stay behind it, never over the food, except to show twice how one
+  - *With my real pan:* look at your pan and move your head a little; a ring appears on its rim and you say yes. Say no, or pinch, to
+    mark it yourself with two pinches. The ring follows if the pan is moved. Ingredients stay behind it, never over the food, except to show twice how one
     goes in. The headset's cameras send the same checks as the app (`/api/watch`), only while you look at the pan; two "ready"
     answers in a row move on, and a warning clears the view and is spoken. The card always says when nobody is watching.
+- **Finding the pan** ([`panfind.js`](static/xr/panfind.js)) runs in the headset, without a model or the network. A rim is a level
+  circle in the room, so it draws that circle into the camera picture and moves it until it lies on edges; looks from several places
+  give the height. The browser does not say where the camera is, so it starts from values others measured on a Quest 3 and corrects
+  them when you mark the pan by hand. On 24 rendered pictures it had not been tuned on, a single look was within 1 cm for 18 and
+  2 cm for 22, one was missed and one wrong; that is why it asks before it starts. Black pans and covered rims are the hard ones.
 - **Voice** works in both: next, back, repeat, stop, "what does it look like", or a question, in the languages of the app.
 
 Tested in an emulated Quest 3. A headset shows the room late and misjudges distance, and Meta advises against using one near a

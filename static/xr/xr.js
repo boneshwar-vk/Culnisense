@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createStage, RIM } from './stage.js';
+import { QUEST3, LEAST, agree, cameraOf, correction, project } from './panfind.js';
 
 const RECIPE = 'paneer-butter-masala', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
 const { lerp, clamp, damp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -62,9 +63,11 @@ function paintButton(b, text, main) {
   });
 }
 function paintCard() {
-  const b = BEATS[X.beat], step = X.recipe && X.recipe.steps[b.s], place = X.phase === 'place' || X.phase === 'size';
+  const b = BEATS[X.beat], step = X.recipe && X.recipe.steps[b.s], place = X.phase !== 'cook';
   let small = '', big = '', low = '', color = '#C3CFD4';
-  if (X.phase === 'place') { small = X.real ? 'Your pan' : 'Your table'; big = X.real ? 'Point at the middle of your pan and pinch' : 'Point at a clear spot on the table and pinch'; }
+  if (X.phase === 'find') { small = 'Your pan'; big = X.finding || 'Look at your pan'; low = 'Or pinch, to mark it yourself'; }
+  else if (X.phase === 'sure') { small = 'Your pan'; big = 'Is the ring on the rim of your pan?'; low = 'Say yes or no'; }
+  else if (X.phase === 'place') { small = X.real ? 'Your pan' : 'Your table'; big = X.real ? 'Point at the middle of your pan and pinch' : 'Point at a clear spot on the table and pinch'; }
   else if (X.phase === 'size') { small = 'Your pan'; big = 'Now point at the rim of the pan and pinch'; }
   else if (X.near) { small = 'Too close'; big = 'Lean back from the pan'; color = '#ff6a4d'; }
   else if (X.warn) { small = 'Careful'; big = X.warn.text; low = X.warn.low || ''; color = '#ff6a4d'; }
@@ -84,8 +87,8 @@ function paintCard() {
     if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#C3CFD4'; g.fillText(status, 64, h - 74, w - 128); }
     if (!place) for (let i = 0; i < 5; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
   });
-  paintButton(buttons[0], 'Back'); paintButton(buttons[2], 'Close');
-  paintButton(buttons[1], X.warn ? 'It is fine now' : X.paused ? 'Resume' : b.end ? 'Again' : b.add ? (X.real ? 'Added' : 'Drop it in') : b.stir ? (X.real ? 'Stirred' : 'Stir for me') : 'Next', true);
+  paintButton(buttons[0], X.phase === 'sure' ? 'No' : 'Back'); paintButton(buttons[2], 'Close');
+  paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.warn ? 'It is fine now' : X.paused ? 'Resume' : b.end ? 'Again' : b.add ? (X.real ? 'Added' : 'Drop it in') : b.stir ? (X.real ? 'Stirred' : 'Stir for me') : 'Next', true);
 }
 
 // ---- small sounds, made here ----
@@ -133,6 +136,7 @@ async function heard(wav, whileSpeaking) {
   if (out.detected) speakLanguage(out.lang);
   if (i === 'stop' || i === 'wait') { Voice.stop(); X.paused = true; return; }
   if (i === 'resume') { X.paused = false; return speakBeat(); }
+  if (X.phase === 'sure') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
   if (['next', 'yes', 'start'].includes(i)) { if (at === X.beat && X.phase === 'cook') next(); return; }
   if (i === 'previous') return back();
   if (i === 'repeat') return speakBeat(true);
@@ -263,10 +267,58 @@ function facing() {                                                       // is 
   const head = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera, p = V(0, RIM, 0).applyMatrix4(unit.matrixWorld), from = V().setFromMatrixPosition(head.matrixWorld), d = p.sub(from), away = d.length();
   return { angle: d.normalize().angleTo(V(0, 0, -1).transformDirection(head.matrixWorld)) * 57.3, away };
 }
-function grab(any) {
-  if (!stream || !stream.active || !video.videoWidth) return null; const f = facing(); if (!any && f.angle > 32) return null;
-  const k = f.angle < 14 ? 0.7 : 1, w = video.videoWidth * k, h = video.videoHeight * k, c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * h / w);      // looked at straight, the middle of the picture is the pan
-  c.getContext('2d').drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
+// ---- where the pan is. The browser gives the picture but not where the camera is, so panfind.js reckons it from the head ----
+const small = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), worker = new Worker('/static/xr/panworker.js', { type: 'module' });
+let poses = [], looks = [], asked = 0, answer = null, moved = null, goal = null, lost = 0;
+try { X.off = JSON.parse(localStorage.getItem('culnisense-camera')) || [0, 0]; } catch (_) { X.off = [0, 0]; }
+worker.onmessage = e => { if (e.data.id === asked) answer?.(e.data); }; worker.onerror = () => answer?.({ pan: null });
+const eye = () => /camera 2/i.test(stream?.getVideoTracks()[0]?.label) ? 'right' : 'left';
+function poseThen() {                                                      // where the head was when the picture was taken, if it was held still
+  const at = performance.now() - QUEST3.late, near = t => poses.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), a = poses.length > 4 && near(at), b = a && near(at - 90);
+  return a && 2 * Math.acos(Math.min(1, Math.abs(a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3]))) < 0.03 ? a : null;
+}
+function search(more) {
+  const head = poseThen(); if (!head || !stream?.active || !video.videoWidth) return Promise.resolve(null);
+  const w = small.canvas.width = 320, h = small.canvas.height = Math.round(320 * video.videoHeight / video.videoWidth); small.drawImage(video, 0, 0, w, h); const { data } = small.getImageData(0, 0, w, h);
+  return new Promise(ok => { const t = setTimeout(() => ok(null), 3000); answer = m => { clearTimeout(t); ok({ ...m, head }); }; worker.postMessage({ id: ++asked, rgba: data.buffer, w, h, head, eye: eye(), off: X.off, ...more }, [data.buffer]); });
+}
+const panNow = () => ({ x: root.position.x, y: root.position.y + RIM * X.R, z: root.position.z, r: X.R });
+let searching = false;
+setInterval(async () => {
+  if (searching || !X.real || !renderer.xr.isPresenting) return; searching = true;
+  try {
+    if (X.phase === 'find') {
+      const y = X.guess ??= (poses.at(-1)?.p[1] ?? 1.5) - 0.5, m = await search({ y, near: X.about }); if (X.phase !== 'find' || !m) return;
+      if (m.pan && m.pan.score > LEAST + 0.1) { looks.push({ ...m.pan, cam: m.cam }); if (looks.length > 14) looks.shift(); }
+      const c = agree(looks, y), wide = c?.wide ?? 0;
+      if (c && wide > 0.02 && Math.abs(c.y - y) > 0.01 && X.rounds++ < 4) { X.guess = c.y; X.about = { x: c.x, z: c.z }; looks = []; return; }      // now that the height is better known, look again X.finding = !looks.length ? 'Look at your pan' : wide > 0.05 ? '' : 'Found something round. Move your head a little to each side';
+      if (c && wide > 0.05) { X.R = c.r; root.position.set(c.x, c.y - RIM * c.r, c.z); turnTo(root.position); unit.scale.setScalar(c.r); root.visible = true; onlyRing(); X.phase = 'sure'; Sound.good(); say('Is the ring on the rim of your pan?'); }
+    } else if ((X.phase === 'cook' || X.phase === 'sure') && X.follows !== false) {
+      const now = panNow(), f = facing(); if (f.angle > 35) return; let m = await search({ pan: now }), p = m?.pan; if (!m) return;
+      if (p.score < LEAST) { if (++lost < 6) return; m = await search({ y: now.y, near: { x: now.x, z: now.z } }); p = m?.pan; if (!p || p.score < 0.75 || Math.abs(p.r - now.r) > 0.015) { moved = null; return; } } else lost = 0;
+      const far = Math.hypot(p.x - now.x, p.z - now.z); if (far < 0.006) { moved = null; return; }
+      if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.012) { goal = V(p.x, root.position.y, p.z); lost = 0; }      // two looks agree: the pan was moved
+      moved = p;
+    }
+  } finally { searching = false; }
+}, 400);
+function glide(dt) { if (goal) { root.position.lerp(goal, 1 - Math.exp(-dt * 6)); if (root.position.distanceTo(goal) < 0.001) goal = null; } }
+function accept() { X.follows = true; goal = null; begin(); }
+function byHand() { X.phase = 'place'; root.visible = false; goal = null; say('Point at the middle of your pan and pinch.'); }
+async function learn() {                                                   // the cook has shown where the pan is: how far off was the camera reckoned to be?
+  X.follows = false; goal = null; const now = panNow(), seen = [];
+  for (let i = 0; i < 12 && seen.length < 4; i++) { await new Promise(ok => setTimeout(ok, 500)); if (!X.real || searching) continue; searching = true; const m = await search({ y: now.y, near: { x: now.x, z: now.z } }).finally(() => { searching = false; }); if (m?.pan && m.pan.score > 0.75 && Math.abs(m.pan.r - now.r) < 0.02) seen.push(correction(cameraOf(m.head, 320, 240, { eye: eye(), off: X.off }), m.pan, now)); }
+  if (seen.length < 3) return;                                             // not seen well enough: the ring stays where it was put
+  const mid = k => seen.map(v => v[k]).sort((a, b) => a - b)[seen.length >> 1]; X.off = [X.off[0] + mid(0), X.off[1] + mid(1)].map(v => clamp(v, -8, 8)); try { localStorage.setItem('culnisense-camera', JSON.stringify(X.off)); } catch (_) {} X.follows = true;
+}
+function grab(any) {                                                       // the part of the picture that holds the pan
+  if (!stream || !stream.active || !video.videoWidth) return null; const W = video.videoWidth, H = video.videoHeight, head = poses.at(-1); let k = 1, x = 0, y = 0;
+  if (X.real && head && X.phase === 'cook') {
+    const cam = cameraOf(head, W, H, { eye: eye(), off: X.off }), pan = panNow(), pts = Array.from({ length: 12 }, (_, i) => project(cam, [pan.x + pan.r * Math.cos(i * 0.5236), pan.y, pan.z + pan.r * Math.sin(i * 0.5236)])), mid = project(cam, [pan.x, pan.y, pan.z]);
+    const seen = mid && pts.every(Boolean) && mid[0] > W * 0.08 && mid[0] < W * 0.92 && mid[1] > H * 0.08 && mid[1] < H * 0.92; if (!seen && !any) return null;
+    if (seen) { const us = pts.map(p => p[0]), vs = pts.map(p => p[1]); k = clamp(Math.max((Math.max(...us) - Math.min(...us)) / W, (Math.max(...vs) - Math.min(...vs)) / H) * 1.9, 0.4, 1); x = clamp(mid[0] - W * k / 2, 0, W - W * k); y = clamp(mid[1] - H * k / 2, 0, H - H * k); }
+  } else if (!any && facing().angle > 32) return null;
+  const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * H / W); c.getContext('2d').drawImage(video, x, y, W * k, H * k, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
 }
 async function watch() {
   const b = BEATS[X.beat]; if (!X.real || X.phase !== 'cook' || X.paused || busy || b.blend || b.end) { if (X.real && (b.blend || X.paused)) X.watching = 'Not watching'; return; }
@@ -290,6 +342,7 @@ const ray = new THREE.Raycaster(), pointers = [], ballAt = V(), poked = { t: 0 }
 function hitsBall(r) { if (!active || falling) return false; active.g.getWorldPosition(ballAt); return r.ray.distanceToPoint(ballAt) < 0.42 * X.R; }
 function press(p) {
   Sound.start(); aim(p);
+  if (X.phase === 'find') return byHand();
   if (X.phase === 'place') return p.hit && placeAt(p.hit);
   if (X.phase === 'size') return p.hit && sizeAt(p.hit);
   const b = ray.intersectObjects(buttons, false)[0]; if (b) { setDemo(false); return tap(b.object.userData.name); }
@@ -298,7 +351,7 @@ function press(p) {
 function release(p) {
   if (!held || held.p !== p) return; const at = held.at, quick = T() - held.t < 0.6; p.busy = false; held = null; if (quick || (Math.hypot(at.x, at.z) < 1.2 && at.y > 0.3)) letGo();
 }
-function tap(name) { Sound.tick(); if (name === 'next') next(); else if (name === 'back') back(); else if (name === 'exit') renderer.xr.getSession()?.end(); }
+function tap(name) { Sound.tick(); if (X.phase === 'sure' && name !== 'exit') return name === 'next' ? accept() : byHand(); if (name === 'next') next(); else if (name === 'back') back(); else if (name === 'exit') renderer.xr.getSession()?.end(); }
 function aim(p) { if (p.mouse) ray.setFromCamera(p.mouse, camera); else { ray.ray.origin.setFromMatrixPosition(p.c.matrixWorld); ray.ray.direction.set(0, 0, -1).transformDirection(p.c.matrixWorld); } }
 for (let i = 0; i < 2; i++) {
   const c = renderer.xr.getController(i), hand = renderer.xr.getHand(i), p = { c, hand, grip: null, hit: null, src: null };
@@ -323,7 +376,7 @@ function readHands(frame) {
     const tip = j?.['index-finger-tip'], palm = j?.['middle-finger-metacarpal'];
     if (palm?.visible) p.grip = (tip?.visible ? V().setFromMatrixPosition(tip.matrixWorld) : V().setFromMatrixPosition(palm.matrixWorld)); else p.grip = p.src.gripSpace && !p.src.hand ? V().setFromMatrixPosition(p.c.matrixWorld) : null;
     if (p.grip) { hands.push(p.grip); if (palm?.visible) hands.push(V().setFromMatrixPosition(palm.matrixWorld)); }
-    if (tip?.visible && X.phase === 'cook' && T() - poked.t > 0.9) for (const b of buttons) { const l = b.worldToLocal(p.grip.clone()); if (Math.abs(l.x) < b.userData.w / 2 && Math.abs(l.y) < b.userData.h / 2 && Math.abs(l.z) < 0.012) { poked.t = T(); tap(b.userData.name); break; } }
+    if (tip?.visible && (X.phase === 'cook' || X.phase === 'sure') && T() - poked.t > 0.9) for (const b of buttons) { const l = b.worldToLocal(p.grip.clone()); if (Math.abs(l.x) < b.userData.w / 2 && Math.abs(l.y) < b.userData.h / 2 && Math.abs(l.z) < 0.012) { poked.t = T(); tap(b.userData.name); break; } }
     // where the pointer meets the real world: the depth sensor if it can, or a table at a usual height
     aim(p); p.hit = null;
     if (X.phase === 'place' || X.phase === 'size') {
@@ -342,14 +395,15 @@ const reticle = new THREE.Group(); { const m = line(0.006, GOLD, 1); m.scale.set
 // ---- putting the pan down: one pinch on a table; on a real pan a second one at its rim ----
 let anchor = null;
 function turnTo(at) { const head = renderer.xr.getCamera().position; root.rotation.set(0, Math.atan2(head.x - at.x, head.z - at.z), 0); }
+function onlyRing() { stage.real(true); stage.orb.visible = stage.spoon.visible = false; floating.forEach(f => f.g.removeFromParent()); floating = []; active = null; halo.material.opacity = 0; comet.forEach(s => { s.visible = false; }); rimDone.visible = false; shadeOf.forEach(o => { o.visible = false; }); }
 function placeAt(hit) {
   root.position.copy(hit.at); turnTo(hit.at); anchor = null; Sound.good();
-  if (X.real) { X.phase = 'size'; root.visible = true; stage.real(true); stage.orb.visible = stage.spoon.visible = false; floating.forEach(f => f.g.removeFromParent()); floating = []; active = null; halo.material.opacity = 0; comet.forEach(s => { s.visible = false; }); rimDone.visible = false; shadeOf.forEach(o => { o.visible = false; }); return; }
+  if (X.real) { X.phase = 'size'; root.visible = true; onlyRing(); return; }
   X.R = 0.16; begin(); hold(hit);
 }
 function sizeAt(hit) {
   const r = Math.hypot(hit.at.x - root.position.x, hit.at.z - root.position.z); if (r < 0.06 || r > 0.3) return;
-  X.R = r; root.position.y = Math.max(hit.at.y, root.position.y) - RIM * r; begin();
+  X.R = r; root.position.y = Math.max(hit.at.y, root.position.y) - RIM * r; begin(); learn();
 }
 function hold(hit) { hit.result?.createAnchor?.().then(a => { anchor = a; }, () => {}); }              // it stays there when the headset corrects itself
 const buzz = (strength = 0.5, ms = 60) => pointers.forEach(p => { p.src?.gamepad?.hapticActuators?.[0]?.pulse?.(strength, ms); });      // controllers only; bare hands feel nothing
@@ -360,7 +414,7 @@ async function enterXR(real) {
   Sound.start(); X.real = real; $('#notice').textContent = '';
   try {
     const sessionP = navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['local-floor'], optionalFeatures: ['hit-test', 'anchors', 'hand-tracking'] });
-    const session = await sessionP; setDemo(false); taking = held = null; await renderer.xr.setSession(session); session.updateTargetFrameRate?.(72)?.catch?.(() => {}); hand.visible = false; scene.background = null; stage.shade.visible = !real; X.phase = 'place'; root.visible = false; pointers.forEach(p => { if (p.src) hitSource(p); });
+    const session = await sessionP; setDemo(false); taking = held = null; await renderer.xr.setSession(session); session.updateTargetFrameRate?.(72)?.catch?.(() => {}); hand.visible = false; scene.background = null; stage.shade.visible = !real; X.phase = real && stream ? 'find' : 'place'; looks = []; X.finding = ''; X.guess = X.about = undefined; X.rounds = 0; poses = []; root.visible = false; pointers.forEach(p => { if (p.src) hitSource(p); });
     session.addEventListener('end', () => { X.phase = 'cook'; X.real = false; X.warn = null; X.paused = false; anchor = null; stream?.getTracks().forEach(t => t.stop()); stream = null; hush(); stepIntoKitchen(); });
   } catch (e) { X.real = false; $('#notice').textContent = e.name === 'SecurityError' || e.name === 'NotAllowedError' ? 'Ready. Press the button once more to go in.' : 'The headset did not open mixed reality: ' + e.message; }      // the permission questions can use up the first press
 }
@@ -375,13 +429,14 @@ function frame(_, xrFrame) {
   const dt = Math.min(0.05, clock.getDelta()), t = T(), xr = renderer.xr.isPresenting; if (!stage) return;
   buttons.forEach(b => { b.userData.want = 0; });
   if (xr && xrFrame) {
+    const v = xrFrame.getViewerPose(renderer.xr.getReferenceSpace())?.transform; if (v) { poses.push({ t: performance.now(), p: [v.position.x, v.position.y, v.position.z], q: [v.orientation.x, v.orientation.y, v.orientation.z, v.orientation.w] }); if (poses.length > 60) poses.shift(); }
     readHands(xrFrame);
     if (anchor && xrFrame.trackedAnchors?.has(anchor)) { const p = xrFrame.getPose(anchor.anchorSpace, renderer.xr.getReferenceSpace()); if (p) root.position.copy(p.transform.position); }
     const spot = pointers.find(p => p.hit); reticle.visible = !!spot && (X.phase === 'place' || X.phase === 'size'); if (reticle.visible) { reticle.position.copy(spot.hit.at); reticle.scale.setScalar(X.phase === 'size' ? 0.02 : X.real ? 0.05 : 0.16); if (X.phase === 'size') { const r = clamp(Math.hypot(spot.hit.at.x - root.position.x, spot.hit.at.z - root.position.z), 0.05, 0.3); unit.scale.setScalar(r); } }
     const near = X.real && X.phase === 'cook' && facing().away < 0.36; if (near && !X.near) say('Too close. Lean back from the pan.', { urgent: true }); X.near = near;
   } else { reticle.visible = false; X.near = false; aim({ mouse: mouse.at || { x: 9, y: 9 } }); const b = ray.intersectObjects(buttons, false)[0]; if (b) b.object.userData.want = 1; }
 
-  const cooking = X.phase === 'cook'; unit.visible = cooking || X.phase === 'size'; const grow = cooking ? 1 - (1 - clamp((t - born) / 0.9, 0, 1)) ** 4 : 1; if (cooking) unit.scale.setScalar(X.R * Math.max(0.01, grow));
+  const cooking = X.phase === 'cook', sure = X.phase === 'sure'; unit.visible = cooking || sure || X.phase === 'size'; if (xr && X.real) glide(dt); const grow = cooking ? 1 - (1 - clamp((t - born) / 0.9, 0, 1)) ** 4 : 1; if (cooking) unit.scale.setScalar(X.R * Math.max(0.01, grow));
   if (cooking) {
     if (!X.paused) { moveFloating(dt, t); shadows(); stirring(dt, t); }
     const b = BEATS[X.beat];
@@ -389,13 +444,13 @@ function frame(_, xrFrame) {
     else { const g = floating.find(f => f.b.add === 'gravy'); if (g) { stage.orb.position.copy(g.g.position); stage.goal.orb = X.real && (X.warn || X.near) ? 0 : falling === g ? 0.3 : g === active ? 0.26 : 0.17; stage.goal.orbCol.set(0xb93c0a); } else if (X.real) stage.goal.orb = 0; }
     if (b.look && !X.real && !X.paused) { const u = t - beatAt; if (u > 0.4 && !b.did && b.then) { b.did = true; stage.happen(b.then); } if (u > 5) { b.did = false; X.good = t; Sound.good(); enter(X.beat + 1); } } else b.did = false;
   }
-  stage.update(dt, t); if (X.phase === 'size') stage.orb.visible = false;
+  stage.update(dt, t); if (X.phase === 'size' || sure) stage.orb.visible = false;
 
   // the card stands behind the pan and leans to the cook; while placing it hangs in front of the eyes
   const head = xr ? renderer.xr.getCamera() : camera; look.setFromMatrixPosition(head.matrixWorld);
-  const placing = xr && !cooking; if (placing) { const at = V(0, -0.02, -0.75).applyMatrix4(head.matrixWorld); if (card.parent !== scene) { scene.add(card); card.position.copy(at); } card.position.lerp(at, 1 - Math.exp(-dt * 4)); card.quaternion.slerp(head.getWorldQuaternion(new THREE.Quaternion()), 1 - Math.exp(-dt * 6)); }
+  const placing = xr && !cooking && !sure; if (placing) { const at = V(0, -0.02, -0.75).applyMatrix4(head.matrixWorld); if (card.parent !== scene) { scene.add(card); card.position.copy(at); } card.position.lerp(at, 1 - Math.exp(-dt * 4)); card.quaternion.slerp(head.getWorldQuaternion(new THREE.Quaternion()), 1 - Math.exp(-dt * 6)); }
   else { if (card.parent !== root) root.add(card); const y = X.R * RIM + (X.real ? 0.36 : 0.345), z = -X.R - (X.real ? 0.2 : 0.16); card.position.set(0, y, z); card.lookAt(look); }
-  card.visible = true; buttons.forEach((b, i) => { b.visible = cooking && (xr || i < 2);  b.position.set((xr ? [-0.145, 0, 0.145] : [-0.075, 0.065, 0])[i], card.position.y - 0.165, card.position.z + 0.035); b.lookAt(look); b.userData.hot = damp(b.userData.hot, b.userData.want, 18, dt); });
+  card.visible = true; buttons.forEach((b, i) => { b.visible = (cooking || sure) && (xr || i < 2);  b.position.set((xr ? [-0.145, 0, 0.145] : [-0.075, 0.065, 0])[i], card.position.y - 0.165, card.position.z + 0.035); b.lookAt(look); b.userData.hot = damp(b.userData.hot, b.userData.want, 18, dt); });
   const show = active && !falling && !X.warn && !X.near && cooking; tag.visible = !!show; if (show) { tag.position.copy(active.g.position).multiplyScalar(X.R); tag.position.y -= 0.075; tag.lookAt(look); tag.userData.draw(active.b.label, (g, w, h) => { g.font = `600 ${h * 0.46}px ${FONT}`; const tw = Math.min(w - 20, g.measureText(active.b.label).width + 60); round(g, (w - tw) / 2, 8, tw, h - 16, h / 2); g.fillStyle = 'rgba(16,27,35,.9)'; g.fill(); g.fillStyle = '#FBF5E4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(active.b.label, w / 2, h / 2 + 2, w - 50); }); }
   paintCard();
   view.yaw = damp(view.yaw, mouse.yaw, 7, dt); view.pitch = damp(view.pitch, mouse.pitch, 7, dt); const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1;
@@ -486,5 +541,5 @@ $('#quest').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(
   scene.backgroundRotation.y = scene.environmentRotation.y = Math.PI / 2; kitchen = room; buildHand(handGltf); stage = createStage(gltf); unit.add(stage.group); let soundAt = 0;
   stage.onLand(() => { if (T() - soundAt > 0.07) { soundAt = T(); Sound.plop(); } });
   $('#wait').remove(); document.body.classList.add('on'); stepIntoKitchen(); renderer.setAnimationLoop(frame); X.stage = stage; X.next = next;
-  X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray();      // for tests
+  X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray(); X.accept = accept; X.nudge = (x, z) => { root.position.x += x; root.position.z += z; };      // for tests
 })().catch(e => { $('#wait').textContent = 'The 3D view could not start: ' + e.message; });
