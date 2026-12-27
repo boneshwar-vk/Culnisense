@@ -20,7 +20,7 @@
   const DISH = JSON.parse($('dish').textContent), LAST = DISH.stages.length - 1, HOME = `/static/landing/${DISH.id}/`;
   // Round the bowl, from the top down: [x, y] on a wide screen, [x, y] on a phone; the left half has the first ones
   const ROWS = {
-    5: [[2.42, 1.7, .45, 2], [2.92, .49, .45, 1.3], [2.94, -.5, .52, -.7], [2.62, -1.46, .45, -1.38], [1.2, -2.16, .45, -2.06]],
+    5: [[2.42, 1.7, .45, 2], [2.92, .49, .45, 1.3], [2.94, -.5, .52, -.7], [2.62, -1.46, .45, -1.38], [1.3, -2.16, .45, -2.06]],
     4: [[2.42, 1.7, .45, 2], [2.92, .4, .45, 1.3], [2.9, -.8, .52, -.7], [2.1, -1.9, .45, -1.45]]
   };
   const PLAN = {}, middle = Math.ceil(DISH.parts.length / 2);
@@ -44,7 +44,7 @@
     cream: [['cream', .86, 0, 0, .3, 0]],
     salt: [['salt', .74, 0, 0, .2, 0]],
     rice: [['rice', 1.06, 0, 0, .2, 0]],
-    vegetables: [['carrot', .7, -.34, .12, 0, -.2], ['cauliflower', .6, .36, .2, .2, .1], ['potato', .56, .3, -.34, .4, 0], ['peas', .46, -.3, -.36, .5, 0]],
+    vegetables: [['carrot', .7, -.34, .12, 0, -.2], ['cauliflower', .6, .36, .2, .2, .1], ['potato', .56, .3, -.34, .4, 0], ['peas', .4, -.26, -.26, .5, 0]],
     herbs: [['mint', .66, -.26, .06, .1, -.25], ['coriander', .6, .34, .02, .3, .3]],
     curd: [['cream', .86, 0, 0, .3, 0]],
     nuts: [['cashew', .42, -.12, .2, .2, .2], ['raisins', .56, .3, -.2, .4, 0], ['cashew2', .36, -.5, -.02, .1, 1.3], ['cashew', .36, .34, .34, .1, -.8], ['cashew2', .32, -.24, -.32, .3, 2.6]],
@@ -94,7 +94,7 @@
     const was = high; high = $('pin').clientHeight;
     width = innerWidth / $('pin').clientHeight; tall = width < 1; half = HALF * width; space = half * 2 + 3.2; fit = tall ? Math.min(1, half / 1.5) : Math.min(1, half / 5);
     lift = $('pin').clientHeight < 520 ? .34 : 0;           // a phone on its side: up, clear of the buttons
-    low = $('pin').clientHeight < 760; edge = innerWidth > 1200 ? 48 : 24;
+    low = $('pin').clientHeight < 960; edge = innerWidth > 1200 ? 48 : 24;
     DONE = STEP + LAST * PACE + 1.15; END = DONE + .55;
     root.style.setProperty('--long', END + 1);
     parts.forEach(p => { p.box = [p.offsetWidth, p.offsetHeight]; });
@@ -106,10 +106,10 @@
   const place = name => {
     const [x, y, u, v] = PLAN[name], X = tall ? u * fit : x * fit, unit = LENS / (DIST - .2) * $('pin').clientHeight / 2, li = parts.find(p => p.dataset.part === name);
     const most = innerWidth / 2 / unit - (li.box[0] + (tall ? 40 : edge + 42)) / unit - reachOf(name, Math.sign(X));
-    return [Math.sign(X) * Math.min(Math.abs(X), most), tall ? v : y + lift + (low && !lift && y < -1 ? (y < -2 ? .18 : .1) : 0), .2];
+    return [Math.sign(X) * Math.min(Math.abs(X), most), tall ? v : y + lift + (low && !lift && y < -1 ? (y < -2 ? .24 : .12) : 0), .2];
   };
   const reachOf = (name, dir) => Math.max(...SET[name].map(([, w, x, y]) => Math.abs(y) < .5 ? dir * x + w * .52 : 0)) * GROUP() + (tall ? .03 : .08);      // from its middle to its outer edge
-  const GROUP = () => tall ? .42 : .76 * Math.min(1, fit * 1.05);          // how large the ingredients are round the bowl
+  const GROUP = () => tall ? .42 : (low ? .66 : .74) * Math.min(1, fit * 1.05);          // how large the ingredients are round the bowl
 
   /* ---- the bowl and the pans ---- */
   const ringAt = () => tall ? { x: 0, y: .28, w: Math.min(half * 1.42, 2.6) } : { x: 0, y: .02 + lift, w: 4.05 * fit };
@@ -131,7 +131,7 @@
       const step = p.late ?? PLAN[p.name][4], mid = STEP + step * PACE, at = place(p.name), size = GROUP(), first = step === 0;
       if (p.late && s < OUT) continue;
       // round the bowl; when the page opens they come out from behind it
-      const e = ease(clamp(intro * 1.5 - p.k * .04 - p.i * .03)), r = [at[0] + p.off[0] * size, at[1] + p.off[1] * size, at[2] + p.off[2] * size];
+      const e = ease(clamp(intro * 1.5 - p.k * .04 - p.i * .03)), r = [at[0] + p.off[0] * size, at[1] + p.off[1] * size * (tall ? 1 : .8), at[2] + p.off[2] * size];
       let x = mix(ring.x + (r[0] - ring.x) * .35, r[0], e), y = mix(ring.y + (r[1] - ring.y) * .35, r[1], e), z = mix(-1.6, r[2], e);
       x += Math.cos(time * .5 + p.r2 * 9) * .02 * e; y += Math.sin(time * .7 + p.r * 9) * .03 * e;
       let spin = [Math.sin(time * .4 + p.r * 7) * .12, Math.sin(time * .33 + p.r2 * 8) * .26 + (1 - e) * 1.2 * (p.r - .5), p.turn + (1 - e) * 2 * (p.r - .5) + Math.sin(time * .25 + p.r * 5) * .05];
