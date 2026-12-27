@@ -122,6 +122,14 @@ def welcome(dish: str = ""):
     return FileResponse(config.ROOT / "static" / ("index.html" if dish else "landing/index.html"))
 
 
+@app.get("/dishes/{dish}")
+def dish_page(dish: str):
+    """One dish: what goes in, and the steps, moved by scrolling. Made for one dish so far; the others open in the app."""
+    if dish != "paneer-butter-masala":
+        return RedirectResponse(f"/app?dish={dish}" if dish.replace("-", "").isalnum() else "/")
+    return FileResponse(config.ROOT / "static" / "landing" / "dish.html")
+
+
 @app.get("/app")
 def home():
     return FileResponse(config.ROOT / "static" / "index.html")

@@ -1,4 +1,4 @@
-// The stage of the landing page: photographs with a depth map, bent into relief and moved through space with WebGL 2. No library.
+// The stage of a dish page: photographs with a depth map, bent into relief and moved through space with WebGL 2. No library.
 // Each piece is one picture in a sheet (rgb + alpha) and the same place in a second sheet (depth). Stage.draw(list) paints them back to front.
 const Stage = (() => {
   const N = 22;                                             // the relief of a piece is a net of N x N squares
@@ -32,20 +32,32 @@ const Stage = (() => {
   uniform vec4 look;                                        // alpha, blur, shade, how much sauce still clings to it
   uniform vec4 edge;                                        // the sauce line: height, softness, on or off, time
   uniform vec3 ground;
-  uniform vec3 wind;                                        // a swirl that unwinds: how much of the turn is there, where it begins, soft end
+  uniform vec4 cell;
+  uniform vec2 level;                                       // food going down in the bowl: how much of it is left, on or off
   in vec2 own;
   out vec4 o;
   void main(){
     vec4 c=texture(sheet,uv,look.y);
     if(look.y>.6){ float r=exp2(look.y)*.00035; c=(c*2.+texture(sheet,uv+vec2(r,r),look.y)+texture(sheet,uv+vec2(-r,r),look.y)+texture(sheet,uv+vec2(r,-r),look.y)+texture(sheet,uv-vec2(r,r),look.y))/6.; }
-    if(wind.x<1.){ float a=fract((atan(own.y,own.x)-wind.y)/6.2832); c*=1.-smoothstep(wind.x*(1.+wind.z)-wind.z,wind.x*(1.+wind.z),a); }
+    if(level.y>.5){                                         // seen from above the food is an oval that sinks and shrinks; under it is the empty bowl
+      const vec2 mid=vec2(.003,-.071), oval=vec2(.36,.292);
+      vec2 now=mid+vec2(0.,(1.-level.x)*.085), q=(own-now)/oval; float sink=mix(.6,1.,level.x);
+      c=texture(sheet,cell.xy+(mid+(own-now)/sink+.5)*cell.zw,look.y);
+      if(level.x>.995) c=texture(sheet,uv,look.y);
+      float a=atan(q.y,q.x), rim=level.x*1.12*(1.+.022*sin(a*3.+1.)+.012*sin(a*7.)), far=length(q);
+      float food=1.-smoothstep(rim-.09,rim+.02,far);
+      c.rgb*=mix(1.,.62+.38*(1.-smoothstep(rim-.3,rim,far)),smoothstep(1.,.85,level.x));      // thinner and darker towards its edge
+      // the steel it has left is still wet with it for a moment
+      float wall=length((own-mid)/oval), film=.42*(1.-smoothstep(.0,.42,far-rim))*(1.-smoothstep(.9,1.,wall))*smoothstep(0.,.3,level.x)*smoothstep(1.,.93,level.x);
+      c=c*food+vec4(vec3(.56,.24,.07)*film,film)*(1.-food);
+    }
     float l=dot(c.rgb,vec3(.3,.6,.1));
     vec3 sauce=vec3(.80,.30,.07)*(l*1.15+.05*c.a);          // rising out of the gravy: the sauce runs off from the top down
     float cling=look.w;
     if(edge.z>.5){
       float wave=sin(world.x*7.+edge.w*2.)*.02+sin(world.x*17.-edge.w)*.008, h=world.y-edge.x+wave;
       c*=smoothstep(0.,edge.y,h); sauce*=smoothstep(0.,edge.y,h);
-      if(edge.z>.9) cling=max(cling,1.-smoothstep(0.,.55,h));   // into onions nothing is orange yet
+      if(edge.z>.9) cling=max(cling,1.-smoothstep(0.,.14,h));   // into onions nothing is orange yet
     }
     c.rgb=mix(c.rgb,sauce,clamp(cling,0.,1.)*.92);
     c.rgb=mix(c.rgb,ground*c.a,look.z);                     // further away: closer to the colour of the page
@@ -65,7 +77,7 @@ const Stage = (() => {
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    for (const n of ['depth', 'cell', 'at', 'turn', 'size', 'cam', 'rise', 'sheet', 'look', 'edge', 'ground', 'wind']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['depth', 'cell', 'at', 'turn', 'size', 'cam', 'rise', 'sheet', 'look', 'edge', 'ground', 'level']) loc[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(loc.sheet, 0); gl.uniform1i(loc.depth, 1);
     const pts = [], idx = [];
     for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) pts.push(x / N, y / N);
@@ -108,9 +120,9 @@ const Stage = (() => {
       const [x, y, w, h] = p.cell;
       gl.uniform4f(loc.cell, x / s.w, y / s.h, w / s.w, h / s.h);
       gl.uniform3f(loc.at, ...p.at); gl.uniform3f(loc.turn, ...(p.turn || [0, 0, 0])); gl.uniform3f(loc.size, p.w, p.w * h / w, p.deep ?? p.w * .3);
-      gl.uniform3f(loc.wind, p.wind ?? 1, p.from || 0, .22);
+      gl.uniform2f(loc.level, p.level ?? 1, p.level === undefined ? 0 : 1);
       gl.uniform4f(loc.look, p.alpha, p.blur || 0, p.shade || 0, p.cling || 0);
-      gl.uniform4f(loc.edge, p.line ?? 0, .05, p.line === undefined ? 0 : p.dry ? .7 : 1, view.time || 0);
+      gl.uniform4f(loc.edge, p.line ?? 0, .13, p.line === undefined ? 0 : p.dry ? .7 : 1, view.time || 0);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
     }
   }

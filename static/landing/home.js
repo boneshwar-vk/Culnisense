@@ -1,0 +1,22 @@
+// The home page: the menu. On a laptop it stands open and remembers if it was closed; on a phone it slides over the page.
+(() => {
+  const $ = id => document.getElementById(id), root = document.documentElement, wide = matchMedia('(min-width:1000px)');
+  const isOpen = () => wide.matches ? !root.classList.contains('folded') : root.classList.contains('menu');
+  const told = () => { $('open').setAttribute('aria-expanded', isOpen()); document.querySelectorAll('.skip,header,main,footer').forEach(e => { e.inert = !wide.matches && isOpen(); }); };
+  function set(open, focus = true) {
+    if (wide.matches) { root.classList.toggle('folded', !open); try { localStorage.setItem('culnisense-menu', open ? 'open' : 'closed'); } catch (_) {} }
+    else root.classList.toggle('menu', open);
+    told(); if (focus) $(open ? 'close' : 'open').focus({ preventScroll: true });
+  }
+  $('open').onclick = () => set(true); $('close').onclick = () => set(false); $('shade').onclick = () => set(false);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !wide.matches && isOpen()) set(false); });
+  wide.addEventListener('change', () => { root.classList.remove('menu'); told(); });
+  $('menu').addEventListener('click', e => { if (e.target.closest('a[href^="#"]') && !wide.matches) set(false, false); });
+  told();
+  // the menu shows which part is being read; what is out of sight does not move
+  const links = [...document.querySelectorAll('#menu a[href^="#"]')], ring = document.querySelector('.ring');
+  const mark = id => links.forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) mark(e.target.id); }), { rootMargin: '-35% 0px -60%' });
+  document.querySelectorAll('main section').forEach(s => seen.observe(s)); mark('kitchens');
+  new IntersectionObserver(([e]) => ring.classList.toggle('rest', !e.isIntersecting)).observe(ring);
+})();

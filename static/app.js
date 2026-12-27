@@ -717,7 +717,8 @@ $('begin').onclick = async () => {
   const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
   awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
   await booted;
-  const asked = new URLSearchParams(location.search).get('dish');      // a shared link opens its dish
+  const link = new URLSearchParams(location.search), asked = link.get('dish'), page = link.get('open');      // a shared link opens its dish; the menu of the home page opens a page
+  if (['search', 'saved', 'inventory', 'profile'].includes(page)) view(page);
   if (asked) Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]).then(() => { if (S.screen === 'home' && !S.opening) openRecipe(asked, null, { interrupt: false }); });
   else sayKey('safety', { logged: true }).then(() => sayKey('say', { logged: true }));
 };

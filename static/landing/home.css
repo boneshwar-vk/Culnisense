@@ -1,0 +1,115 @@
+/* The home page: black ice and ivory, raised and pressed surfaces, no lines. The only colour is the food. */
+@view-transition{navigation:auto}
+:root{color-scheme:dark;--ground:#101B23;--up:#14212A;--well:#0B141A;--mist:#C3CFD4;--ink:#FBF5E4;--dk:#070D12;--lt:#1C2C36;--font:Laila,Georgia,serif;
+  --side:248px;--pad:clamp(16px,3.4vw,52px);--gap:clamp(16px,2.6vw,38px);--turn:36s}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:var(--ground);scroll-behavior:smooth;scroll-padding-top:84px}
+body{color:var(--ink);font:500 clamp(17px,.3vw + 15.5px,20px)/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+ul{list-style:none}
+a{color:inherit;text-decoration:none}
+h1,h2,b,summary{font-weight:600}
+h1{font-size:clamp(25px,2.6vw,38px);line-height:1.15}
+h2{font-size:clamp(27px,2.8vw,42px);line-height:1.14;text-wrap:balance}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.skip{position:absolute;left:-999px;z-index:30}.skip:focus{left:12px;top:12px;background:var(--ink);color:var(--ground);padding:14px 18px;border-radius:12px}
+
+/* ---- top and menu ---- */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) max(var(--pad),calc((100% - 1320px)/2 + var(--pad))) 10px;background:var(--ground)}
+.brand{font-size:26px;font-weight:600;line-height:1}
+.key{flex:none;display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:16px;background:var(--ground);color:var(--ink);cursor:pointer;box-shadow:5px 5px 12px var(--dk),-4px -4px 10px var(--lt)}
+.key:active{box-shadow:inset 4px 4px 9px var(--dk),inset -3px -3px 7px var(--lt)}
+.key svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menu{position:fixed;z-index:20;inset:0 auto 0 0;width:min(var(--side),84vw);display:flex;flex-direction:column;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 18px 24px;overflow-y:auto;background:var(--up);box-shadow:8px 0 30px var(--dk);transition:translate .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
+#menu .top{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding-left:12px}
+#menu .key{background:none;box-shadow:none}
+#menu li a{display:flex;align-items:center;min-height:50px;padding:0 12px;border-radius:12px}
+#menu li a[aria-current]{background:var(--well);box-shadow:inset 3px 3px 8px var(--dk),inset -2px -2px 5px var(--lt)}
+#menu p{margin:20px 12px 2px;color:var(--mist);font-size:16px}
+#menu .go{margin:auto 0 0}
+@media (hover:hover){#menu li a:hover{background:var(--well)}}
+
+.go{display:inline-grid;place-items:center;min-height:54px;padding:0 30px;border-radius:16px;background:var(--ink);color:var(--ground);font-weight:600;box-shadow:5px 6px 14px var(--dk),-3px -3px 9px var(--lt);transition:transform .18s}
+a.go:hover{transform:translateY(-2px)}
+
+main,footer{padding-inline:var(--pad);max-width:1320px;margin-inline:auto}
+section{padding-block:clamp(44px,7vw,92px)}
+
+/* ---- six kitchens ---- */
+#kitchens{padding-top:8px}
+#kitchens h1{margin-bottom:clamp(18px,2.4vw,30px)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
+.panel{position:relative;border-radius:28px;background:var(--ground);box-shadow:9px 9px 22px var(--dk),-7px -7px 18px var(--lt)}
+.panel>a,.panel:not(.ready){display:flex;flex-direction:column;align-items:center;padding:0 0 clamp(14px,1.7vw,24px);border-radius:28px}
+.scene{position:relative;display:block;width:100%;aspect-ratio:1/.8;container-type:size}
+.bowl{position:absolute;left:50%;top:50%;width:57cqw;height:auto;translate:-50% -50%}
+.panel .go{min-width:66%;padding:0 8px}
+.panel:not(.ready) .bowl{opacity:.62}
+.panel:not(.ready) .go{background:var(--ground);color:var(--ink);box-shadow:inset 4px 4px 10px var(--dk),inset -3px -3px 8px var(--lt)}
+.panel small{position:absolute;top:14px;right:20px;color:var(--mist);font-size:16px}
+.ready>a{transition:box-shadow .25s}
+@media (hover:hover){.ready>a:hover{box-shadow:inset 5px 5px 14px var(--dk),inset -4px -4px 12px var(--lt)}}
+
+/* Each ingredient goes round the dish on an oval that never meets it: one sine for left and right, one a quarter behind for up and down.
+   It is a little smaller at the far side, and it stays upright. */
+.ring,.ring i,.ring img{position:absolute}
+.ring{inset:0}.ring.rest *{animation-play-state:paused}
+.ring i{left:50%;top:50%;width:0;height:0;--at:calc(var(--turn)*var(--n)/-4);animation:side calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) var(--at) infinite alternate}
+.ring img{width:16cqw;height:16cqw;object-fit:contain;margin:-8cqw;animation:up calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) calc(var(--at) - var(--turn)/4) infinite alternate}
+@keyframes side{from{transform:translateX(-42cqw)}to{transform:translateX(42cqw)}}
+@keyframes up{from{transform:translateY(-33cqw) scale(.86) rotate(-7deg)}to{transform:translateY(31cqw) scale(1.06) rotate(7deg)}}
+
+/* ---- the parts below ---- */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,76px);align-items:center}
+.two p{margin-top:18px;color:var(--mist);max-width:34em}
+.two .go{margin-top:28px}
+.talk{display:grid;gap:18px;padding:clamp(22px,2.6vw,36px);border-radius:28px;box-shadow:9px 9px 22px var(--dk),-7px -7px 18px var(--lt);font-size:clamp(20px,1.75vw,27px);line-height:1.35}
+.talk dt{color:var(--mist);font-size:17px}
+.talk .you{padding:12px 18px;margin-inline:-18px;border-radius:16px;box-shadow:inset 4px 4px 10px var(--dk),inset -3px -3px 8px var(--lt)}
+.ways{counter-reset:n;margin-top:24px;display:grid;gap:14px}
+.ways li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;align-items:baseline}
+.ways li::before{content:counter(n);font-weight:600;font-size:1.25em}
+.rack{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.8vw,26px)}
+.rack img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;box-shadow:6px 6px 16px var(--dk),-4px -4px 12px var(--lt)}
+.rack b{display:block;margin:10px 0 0 4px}
+#questions h2{margin-bottom:18px}
+details{margin:0 calc(-1*min(20px,var(--pad))) 4px;border-radius:18px}
+details[open]{box-shadow:inset 4px 4px 11px var(--dk),inset -3px -3px 9px var(--lt)}
+summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:10px min(20px,var(--pad));cursor:pointer;list-style:none;border-radius:18px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;translate:0 -3px;transition:rotate .2s}
+details[open] summary::after{rotate:225deg;translate:0 2px}
+details p{padding:0 min(20px,var(--pad)) 22px;color:var(--mist);max-width:40em}
+footer{padding-block:24px 56px;text-align:center;color:var(--mist);font-size:17px}
+footer b{color:var(--ink)}
+
+/* ---- laptops: the menu stands open beside the page and can be closed ---- */
+@media (min-width:1000px){
+  html:not(.folded) body{padding-left:var(--side)}
+  html:not(.folded) header{display:none}
+  html:not(.folded) #kitchens{padding-top:24px}
+  #menu{box-shadow:none}
+  html:not(.folded) #how .go{display:none}
+  .folded #kitchens h1{margin-bottom:18px}
+  #questions{display:grid;grid-template-columns:1fr 2fr;column-gap:clamp(28px,5vw,76px)}
+  .folded #menu{translate:-100% 0;visibility:hidden}
+  #shade{display:none}
+}
+@media (max-width:999px){
+  html:not(.menu) #menu{translate:-100% 0;visibility:hidden}
+  #shade{position:fixed;inset:0;z-index:15;background:#070D12b8;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+  .menu #shade{opacity:1;visibility:visible}
+  .menu #menu{transition:translate .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
+  .menu body{overflow:hidden}
+}
+@media (max-width:759px){
+  .grid{grid-template-columns:1fr 1fr}
+  .panel,.panel>a{border-radius:22px}
+  .panel>a,.panel:not(.ready){padding:0 0 12px}
+  .panel .go{min-width:88%;min-height:48px;padding:0 4px;border-radius:14px}
+  .panel small{top:10px;right:14px;font-size:15px}
+  .scene{aspect-ratio:1/.86}
+  .two{grid-template-columns:1fr}
+}
+@media (max-width:18em){.grid{grid-template-columns:1fr}}
+@media (min-width:1000px) and (max-height:760px){.panel>a,.panel:not(.ready){padding-inline:18px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,.ring i,.ring img{transition:none!important;animation-play-state:paused!important}}
