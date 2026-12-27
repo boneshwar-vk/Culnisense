@@ -145,6 +145,12 @@ def showcase():
     return FileResponse(SHOWCASE / "index.html")
 
 
+@app.get("/demo/xr")
+def mixed_reality():
+    """Cook paneer butter masala in mixed reality on a Meta Quest 3, or in 3D on any screen."""
+    return FileResponse(config.ROOT / "static" / "xr" / "index.html")
+
+
 @app.get("/demo/{dish}")
 def showcase_dish(dish: str):
     if dish not in PREVIEWS:

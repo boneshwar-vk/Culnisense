@@ -6,6 +6,8 @@
 - `pbm_site.py`: builds `PBM_Site`, sets each frame of the five paneer steps (`state(i)`, 0 to 120) and renders them.
 - `pbm_menu.py`: the vessels (bowl, plate, katori, cup, glass), 33 ingredients (`ING`) and the 10 other dishes (`DISHES`), each
   built from code and rendered with a transparent background (`render_ing`, `render_dish`).
+- `static/xr/kitchen.glb`: the pan, spoon and ingredients of the mixed reality page, exported from these shapes with the pan's
+  radius as 1; its materials are set in `static/xr/stage.js`.
 - `pbm_tea.py`: the steel saucepan for tea and its four steps (`state(i)`, 0 to 96).
 
 Put the scripts on Blender's `sys.path` (or in its temporary folder), open the file, then in the Python console:

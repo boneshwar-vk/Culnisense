@@ -332,6 +332,13 @@ class Showcase(unittest.TestCase):
         for src in __import__("re").findall(r'/static/showcase/([\w/.-]+)', html):
             self.assertTrue((self.ROOT / src).exists(), src)
 
+    def test_mixed_reality_page_has_all_its_files(self):
+        page = TestClient(app).get("/demo/xr", follow_redirects=False)
+        self.assertEqual(page.status_code, 200)
+        for name in ("xr.js", "stage.js", "xr.css", "kitchen.glb"):
+            self.assertTrue((config.ROOT / "static" / "xr" / name).is_file(), name)
+        self.assertIn("Take the headset off", page.text)                 # the safety list comes before a real pan
+
     def test_pick_a_dish(self):
         page = TestClient(app).get("/demo")
         self.assertEqual(page.status_code, 200)

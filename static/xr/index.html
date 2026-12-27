@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cook in mixed reality · Culnisense</title>
+<meta name="description" content="Paneer butter masala in mixed reality on a Meta Quest 3: ingredients float over the pan, drop in when their time comes, and warn you when to stir.">
+<meta name="theme-color" content="#171310">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&family=Space+Grotesk:wght@400;500&display=swap">
+<link rel="stylesheet" href="/static/xr/xr.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><a class="brand" href="/demo">Culnisense</a><a class="out" href="/demo/paneer-butter-masala">The steps on a screen</a></header>
+<main>
+  <section class="words">
+    <h1>Paneer butter masala, in your kitchen</h1>
+    <p class="lede no-xr">Open this page in the browser of a Meta Quest 3 to stand in it. Here you can turn the pan, drop things in and stir with your mouse or finger.</p>
+    <p class="lede yes-xr">The ingredients float above the pan and drop in when their time comes. Pinch them, stir with your hand, and just talk.</p>
+    <div class="acts yes-xr"><button class="btn" id="table">Cook on my table</button><button class="btn ghost" id="real">Use my real pan</button></div>
+    <p id="notice" role="status"></p>
+    <div id="say2d"><small></small><b></b><span></span><div class="acts"><button class="btn ghost" id="prev">Back</button><button class="btn" id="next">Next</button></div></div>
+  </section>
+  <section id="stage" aria-label="A 3D pan"><p id="wait">Heating the kadhai…</p></section>
+</main>
+<section id="safe" role="dialog" aria-modal="true" aria-labelledby="safe-h" hidden><div>
+  <h2 id="safe-h">Before you use a real pan</h2>
+  <ul>
+    <li>The headset shows the room a moment late and can misjudge distance. Meta lists stoves as something to keep away from while wearing it.</li>
+    <li>Use a cold pan, or keep the flame low, tie back sleeves and keep someone beside you.</li>
+    <li>Take the headset off to lift, drain, blend or carry anything hot, and to use a knife.</li>
+    <li>The cameras help you look. They can miss smoke, so never rely on them alone.</li>
+  </ul>
+  <div class="acts"><button class="btn" id="safe-go">I understand, start</button><button class="btn ghost" id="safe-no">Not now</button></div>
+</div></section>
+<video id="eyes" playsinline muted hidden></video>
+<script src="/static/audio.js"></script>
+<script type="module" src="/static/xr/xr.js"></script>
+</body>
+</html>
