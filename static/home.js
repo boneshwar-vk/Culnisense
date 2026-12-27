@@ -7,8 +7,9 @@ const Home = (() => {
     curries: [FIRST, 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam', 'misal-pav', 'alur-dom', 'vrat-aloo', 'sev-tameta', 'cholar-dal'],
     teatime: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'makhana-kheer', 'sweet-pongal']
   };
-  const FRONT = ['south', 'north', 'jain', 'west', 'street', 'east'];        // two columns, three rows; the other kitchens are in ways()
-  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma', 'rava-kesari'];
+  // Four in a row on a large page, two on a small one. A small page shows six kitchens; the last two are under ways() there.
+  const FRONT = ['south', 'north', 'jain', 'west', 'street', 'east', 'vrat', 'sweets'], SMALL = 6;
+  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma', 'poha', 'lemon-rice', 'filter-coffee'];       // shown once they have a photograph
   const PLANS = {
     planquick: ['lemon-rice', 'dal-tadka', 'besan-chilla', 'aloo-jeera', 'paneer-bhurji', 'rasam', 'curd-rice'],
     plansouth: ['onion-sambar', 'tomato-rice', 'cabbage-poriyal', 'rasam', 'upma', 'plain-dosa', 'sweet-pongal'],
@@ -97,7 +98,7 @@ const Home = (() => {
       return [open, r && cook('dishname', r, 'cover-')];
     });
     const s = section('', el('h2', 'ruled', S.t.kitchenhead), list('kitchens', tiles));
-    s.lastChild.setAttribute('role', 'list'); return s;
+    s.lastChild.setAttribute('role', 'list'); [...s.lastChild.children].slice(SMALL).forEach(li => li.classList.add('large')); return s;
   }
   function unfinished() {
     const c = Records.all().find(Records.canContinue);
@@ -116,18 +117,20 @@ const Home = (() => {
   }
   const time = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
   function easy() {
-    const all = EASY.map(dish).filter(Boolean);
+    const all = EASY.filter(shot).map(dish).filter(Boolean), large = all.length - all.length % 4;         // whole rows only
+    if (all.length < SMALL) all.push(...[dish('rava-kesari')].filter(Boolean));                         // its kitchen is not shown on a small page
     if (!all.length) return;
     const s = section(S.t.goodfirst, list('', all.map(r => {
       const b = cook('withphoto', r, 'easy-'); b.replaceChildren(...[picture(r.id, 'easy-'), el('span', 'what', r.name), el('span', 'mist', time(r))].filter(Boolean)); return b;
     })));
-    s.className = 'first'; return s;
+    s.className = 'first'; [...s.lastChild.children].forEach((li, i) => { if (i >= SMALL) li.className = 'large'; else if (i >= large && large) li.className = 'small'; }); return s;
   }
   function ways() {                                            // the lists without a photograph above
-    const own = Records.recipes().length, rest = Kitchens.LIST.map(k => k.key).filter(k => !FRONT.includes(k));
+    const own = Records.recipes().length, rest = FRONT.slice(SMALL);
     return section(S.t.waysmore, list('lines ways', ['breakfast', 'rice', 'curries', 'teatime', ...rest, 'under15', 'alldishes', own && 'yourrecipes'].filter(Boolean).map(k => {
       const b = button('line', '', () => view('group', k), 'group-' + k);
       b.append(el('span', '', label(k)), el('span', 'mist', String(GROUPS[k] ? GROUPS[k]().length : own)));
+      if (rest.includes(k)) b.classList.add('small');
       return b;
     })));
   }

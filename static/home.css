@@ -7,8 +7,9 @@
 [data-screen=home][data-view=browse] main{padding:0}
 [data-screen=home][data-view=browse] #home,#v-browse{max-width:none}
 /* one centred measure and one distance: --gap between any two things side by side or one above the other, twice that between sections */
-#v-browse{--gap:16px;--edge:max(16px,6cqw,50cqw - 480px);padding-bottom:calc(2*var(--gap))}
-@container page (min-width:640px){#v-browse>*{--gap:28px}}
+#v-browse{--gap:22px;--edge:max(20px,6cqw,50cqw - 540px);padding-bottom:calc(2*var(--gap))}
+@container page (min-width:640px){#v-browse>*{--gap:26px}}
+@container page (min-width:900px){#v-browse>*{--gap:36px}}
 #v-browse>*{margin:calc(2*var(--gap)) var(--edge) 0}
 #v-browse h2{font-size:calc(28px*var(--k))}
 .book h2:not(.ruled,.big,.cover h2){margin-bottom:var(--s3)}            /* one distance under every heading */
@@ -34,14 +35,14 @@
 #v-browse .ruled{display:flex;align-items:center;gap:var(--s4);font-size:calc(30px*var(--k));text-align:center;text-wrap:balance;margin-bottom:var(--gap)}
 .ruled::before,.ruled::after{content:"";flex:1 0 5%;height:5px;border:solid var(--ink);border-width:1.5px 0}
 
-/* one photograph for each kitchen, its tag across the lower edge: two columns, three rows on every screen */
+/* one photograph for each kitchen, its tag across the lower edge: four in a row on a large page, two on a small one */
 .kitchens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .kitchens>li{display:flex;flex-direction:column}
 .kitchens .open{display:flex;flex-direction:column;align-items:center;width:100%}
 .photo{display:block;overflow:hidden;background:var(--well)}
 .photo img{display:block;width:100%;height:100%;object-fit:cover}
 .photo.lost{display:none}.kitchens .photo.lost{display:block}.photo.lost img{visibility:hidden}
-.kitchens .photo{width:100%;aspect-ratio:3/4}
+.kitchens .photo{width:100%;aspect-ratio:4/5}
 .kitchens .photo img{transition:transform .5s var(--ease)}
 .tag{background:var(--hero);color:var(--hero-ink);font-weight:var(--wb);text-align:center;overflow-wrap:anywhere}
 .kitchens .tag{position:relative;display:grid;place-items:center;min-width:56%;max-width:92%;min-height:46px;margin-top:-23px;padding:6px 18px;font-size:calc(21px*var(--k));line-height:1.2}
@@ -151,7 +152,6 @@
   .book .week>li>:first-child{grid-column:auto}
 }
 @container page (min-width:640px){
-  .kitchens .photo{aspect-ratio:1}.kitchens .tag{min-width:44%}
   .how-to .steps,#v-browse .plans{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container page (min-width:860px){
@@ -180,15 +180,17 @@
   .ruled::before,.ruled::after{flex:none;width:100%}
 }
 /* a low window: the first row of photographs with its tags stays above the voice bar */
-@media (max-height:960px){@container page (min-width:760px){.kitchens .photo{aspect-ratio:6/5}}}
-@media (max-height:800px){@container page (min-width:760px){.mast .name{padding-block:8px 26px}.kitchens .photo{aspect-ratio:4/3}#v-browse>.mast+*{margin-top:var(--gap)}#v-browse>.mast+* .ruled{margin-bottom:var(--s4)}}}
+@media (max-height:800px){@container page (min-width:760px){.mast .name{padding-block:8px 26px}#v-browse>.mast+*{margin-top:var(--gap)}#v-browse>.mast+* .ruled{margin-bottom:var(--s4)}}}
 @container page (max-width:859px){.kitchens .tag{max-width:97%;padding-inline:12px;font-size:calc(19px*var(--k))}}
-/* the first dishes: also two columns, three rows. On a phone the photograph stands above the name */
+/* the first dishes, in the same columns */
 .first ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .first .withphoto{padding:0;border:0}
-@container page (min-width:640px){.withphoto .photo{width:min(17cqw,148px)}.withphoto{gap:var(--s4)}}
-@container page (max-width:639px){
-  .first .withphoto{flex-direction:column;align-items:stretch;gap:4px;height:100%}
-  .first .withphoto .photo{width:100%;margin-bottom:6px}
-  .first .withphoto .what{flex:none}
+.first .withphoto{flex-direction:column;align-items:stretch;gap:4px;height:100%;text-align:center}
+.first .withphoto .photo{width:100%;margin-bottom:6px;aspect-ratio:1}
+.first .withphoto .what{flex:none}
+@container page (max-width:699px){#v-browse .large{display:none}}
+@container page (min-width:700px){
+  #v-browse .small,#v-browse li:has(>.small){display:none}
+  .kitchens,.first ul{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kitchens .photo{aspect-ratio:3/4}.kitchens .tag{min-width:58%}
 }
