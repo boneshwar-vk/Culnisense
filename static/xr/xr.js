@@ -208,7 +208,7 @@ function next() {
   if (X.warn) { const rise = X.warn.rise; X.warn = null; lastStir = T(); if (X.real || rise) return; }
   if (X.paused) { X.paused = false; return; }
   if (b.end) { start(); return; }
-  if (b.add && !falling) return pick();
+  if (b.add && !falling) return X.real ? enter(X.beat + 1) : pick();       // with a real pan it is the cook who has added it
   if (b.stir) { if (X.real) return enter(X.beat + 1); auto = true; return; }
   if (!X.real && b.then && !b.blend && !b.off) stage.happen(b.then);
   if (!X.real && b.rise) stage.happen('fall');
