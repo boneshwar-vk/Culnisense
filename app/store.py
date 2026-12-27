@@ -1,5 +1,5 @@
-"""SQLite store for recipes, translation cache and feedback."""
-import json, re, sqlite3, threading
+"""SQLite store for recipes, translation cache, feedback and reviews."""
+import hashlib, json, re, sqlite3, threading
 from contextlib import contextmanager
 from . import config
 from .recipes_data import RECIPES
@@ -14,6 +14,8 @@ def db():
     con.execute("CREATE TABLE IF NOT EXISTS recipes(id TEXT PRIMARY KEY, name TEXT, search TEXT, builtin INT, body TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, value TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS feedback(at TEXT DEFAULT CURRENT_TIMESTAMP, lang TEXT, kind TEXT, text TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),"
+                " dish TEXT, stars INT, words TEXT, name TEXT, lang TEXT, session TEXT, UNIQUE(session, dish))")
     try:
         with con:  # commits, or rolls back on error
             yield con
@@ -110,3 +112,56 @@ def cached(key: str, make):
 def add_feedback(lang: str, kind: str, text: str):
     with _lock, db() as con:
         con.execute("INSERT INTO feedback(lang, kind, text) VALUES(?,?,?)", (lang, kind, text))
+
+
+# ---- reviews: written by visitors about built-in dishes. The column "session" holds the hash of the writer's key, which
+# never leaves this file ----
+SHOWN = "SELECT v.id, v.at, v.dish, v.stars, v.words, v.name, v.lang FROM reviews v JOIN recipes r ON r.id = v.dish AND r.builtin = 1"
+LATEST, PER_DISH, KEEP = 6, 50, 200
+
+
+def _writer(key: str) -> str:
+    return hashlib.sha256(key.encode("utf-8", "replace")).hexdigest()
+
+
+def _reviews(con, more: str, args: tuple) -> list[dict]:
+    keys = ("id", "at", "dish", "stars", "words", "name", "lang")
+    return [dict(zip(keys, row)) for row in con.execute(f"{SHOWN} {more}", args)]
+
+
+def _count(row) -> dict:
+    return {"stars": round(row[0] or 0, 1), "count": row[1]}
+
+
+def add_review(key: str, dish: str, stars: int, words: str, name: str, lang: str):
+    """One for each writer and dish: a new one takes the place of the old one. The newest of a dish are kept."""
+    with _lock, db() as con:
+        con.execute("INSERT OR REPLACE INTO reviews(dish, stars, words, name, lang, session) VALUES(?,?,?,?,?,?)",
+                    (dish, stars, words, name, lang, _writer(key)))
+        con.execute("DELETE FROM reviews WHERE dish = ? AND id NOT IN (SELECT id FROM reviews WHERE dish = ? ORDER BY id DESC LIMIT ?)",
+                    (dish, dish, KEEP))
+
+
+def dish_reviews(dish: str, key: str = "") -> dict:
+    """mine is the review of whoever holds this key, so that they can change or remove it."""
+    with db() as con:
+        rows = _reviews(con, "WHERE v.dish = ? ORDER BY v.id DESC LIMIT ?", (dish, PER_DISH))
+        # counted only for a dish that is shown, so a dish that was taken away has no reviews either
+        total = con.execute("SELECT AVG(stars), COUNT(*) FROM reviews WHERE dish = ?", (dish,)).fetchone() if rows else (0, 0)
+        mine = _reviews(con, "WHERE v.dish = ? AND v.session = ?", (dish, _writer(key))) if key else []
+    return {**_count(total), "reviews": rows, "mine": mine[0] if mine else None}
+
+
+def all_reviews() -> dict:
+    with db() as con:
+        dishes = con.execute("SELECT v.dish, AVG(v.stars), COUNT(*) FROM reviews v JOIN recipes r ON r.id = v.dish AND r.builtin = 1"
+                             " GROUP BY v.dish").fetchall()
+        return {"dishes": {d[0]: _count(d[1:]) for d in dishes}, "latest": _reviews(con, "ORDER BY v.id DESC LIMIT ?", (LATEST,))}
+
+
+def delete_review(rid: int, key: str = "") -> bool:
+    """With a key only the review written with it."""
+    with _lock, db() as con:
+        if key:
+            return con.execute("DELETE FROM reviews WHERE id = ? AND session = ?", (rid, _writer(key))).rowcount > 0
+        return con.execute("DELETE FROM reviews WHERE id = ?", (rid,)).rowcount > 0

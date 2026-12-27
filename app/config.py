@@ -32,6 +32,9 @@ CREDITS_DATE = os.getenv("CREDITS_DATE", "").strip()[:40]
 SHOW_BALANCE = os.getenv("SHOW_BALANCE", "") == "1"
 OWNER_CODE = os.getenv("OWNER_CODE", "").strip()
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
+# Which address in X-Forwarded-For is the visitor's, counted from the end: 1 is the one the nearest proxy added.
+# Raise it only if the host is known to put more proxies of its own behind the first one (see the log line in main.py).
+PROXY_HOPS = max(int(os.getenv("PROXY_HOPS") or 1), 1)
 RECIPE_FILES = Path(os.getenv("RECIPE_FILES") or ROOT / "recipes")
 TRANSLATIONS = ROOT / "app" / "translations.json"
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "data" / "culnisense.db"))

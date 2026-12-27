@@ -1,8 +1,8 @@
 """Culnisense web server. Run: uvicorn app.main:app --reload"""
-import base64, hmac, io, json, re, time
+import base64, hmac, io, ipaddress, json, re, threading, time, unicodedata
 from typing import Annotated
 from collections import defaultdict, deque
-from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -13,21 +13,52 @@ from . import brain, config, mcp, meter, sarvam_api as sv, store, trace, voice_a
 app = FastAPI(title="Culnisense")
 store.seed()
 _hits: dict[str, deque] = defaultdict(deque)
-MAX_UPLOAD, MAX_VIDEO = 10_000_000, 60_000_000
+MAX_UPLOAD, MAX_VIDEO, MAX_REVIEW = 10_000_000, 60_000_000, 20_000
+REVIEW_CALLS = 60  # a minute for each visitor: reading and writing reviews, apart from everything else
+_told = False
+
+
+def visitor(request: Request) -> str:
+    """Who to count a request for. Anyone can send X-Forwarded-For, but each proxy adds the address it sees at the end,
+    so only the entries at the end can be believed, never the first."""
+    global _told
+    sent = [a.strip() for line in request.headers.getlist("x-forwarded-for") for a in line.split(",") if a.strip()]
+    if sent and not _told:  # once, without addresses, so that the owner can check PROXY_HOPS on the real host
+        _told = True
+        print(f"X-Forwarded-For has {len(sent)} entries; entry {config.PROXY_HOPS} from the end counts as the visitor.")
+    peer = request.client.host if request.client else "?"
+    try:
+        ip = ipaddress.ip_address(sent[-min(config.PROXY_HOPS, len(sent))] if sent else peer)
+    except ValueError:
+        return peer
+    if ip.version == 6 and not ip.ipv4_mapped:  # one home has a whole /64
+        return str(ipaddress.ip_network((ip, 64), strict=False))
+    return str(getattr(ip, "ipv4_mapped", None) or ip)
+
+
+def too_many(key: str, limit: int) -> bool:
+    now, q = time.time(), _hits[key]
+    while q and now - q[0] > 60:
+        q.popleft()
+    if len(q) >= limit:
+        return True
+    q.append(now)
+    if len(_hits) > 5000:  # forget who has been away for a minute
+        for old in [k for k, v in list(_hits.items()) if not v or now - v[-1] > 60]:
+            _hits.pop(old, None)
+    return False
 
 
 @app.middleware("http")
 async def limits(request: Request, call_next):
     trace.session.set(request.headers.get("x-session", "")[:64])
     if request.url.path not in ("/api/trace", "/api/usage") and request.url.path.startswith(("/api/", "/mcp")):
-        now, q = time.time(), _hits[request.client.host if request.client else "?"]
-        while q and now - q[0] > 60:
-            q.popleft()
-        if len(q) >= config.RATE_LIMIT:
-            return JSONResponse({"error": "Too many requests. Wait a minute."}, 429)
-        q.append(now)
+        who, review = visitor(request), request.url.path.startswith("/api/reviews")
+        # Reviews have an allowance of their own, so they can never use up the one that watching the pan needs.
+        if too_many("reviews " + who, REVIEW_CALLS) if review else too_many(who, config.RATE_LIMIT):
+            return JSONResponse({"error": "Too many requests. Wait a minute.", "why": "many"}, 429)
         size = int(request.headers.get("content-length") or 0)
-        if size > (MAX_VIDEO if request.url.path == "/api/dub" else MAX_UPLOAD):
+        if size > (MAX_REVIEW if review else MAX_VIDEO if request.url.path == "/api/dub" else MAX_UPLOAD):
             return JSONResponse({"error": "That file is too large."}, 413)
     response = await call_next(request)
     if request.url.path == "/" or request.url.path.startswith("/static"):
@@ -339,6 +370,107 @@ class Feedback(BaseModel):
 def feedback(body: Feedback):
     store.add_feedback(body.lang, body.kind, body.text)
     return {"ok": True}
+
+
+# ---- reviews: only what visitors wrote, about built-in dishes. Nothing is made up, translated or sent to a model ----
+WRITES, ALL_WRITES = 20, 200  # reviews taken in an hour: from one address, and from everybody together
+_wrote: deque = deque()  # (time, address) of the reviews taken in the last hour, in memory only
+_writing = threading.Lock()
+KEY = re.compile(r"[\w-]{20,100}", re.A)
+# Checked on the text without joiners and with wide letters made plain. "Cook it well.Top with ghee" is not a link, so an
+# ending that is also a kitchen word counts only with a / after it.
+ENDING = r"com|net|org|info|biz|xyz|io|ru|cn|co\.in"
+LINK = re.compile(rf"://|\bwww\.|\w@\w+\.\w|\w\.({ENDING})\b|\w\.({ENDING}|in|me|co|ly|be|gl|gg|app|shop|store|site|online|link|top|club|page|dev|ai)/", re.I)
+PHONE = re.compile(r"\d([\s().+-]*\d){7}")
+
+
+def plain(text: str) -> str:
+    """One line without control characters. The two joiners stay, because Malayalam, Marathi and others are written with them."""
+    text = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text))
+    out, marks = [], 0
+    for ch in text:
+        kind = unicodedata.category(ch)
+        if ch not in "\u200c\u200d" and kind in ("Cc", "Cf", "Cs", "Co"):
+            continue
+        marks = marks + 1 if kind[0] == "M" else marks if ch in "\u200c\u200d" else 0
+        if marks <= 4:  # no script needs more on one letter; a pile of them covers the lines above
+            out.append(ch)
+    return "".join(out).strip()
+
+
+def letters(text: str) -> int:
+    """As a person counts them: vowel signs and joiners belong to their letter."""
+    return sum(ch not in "\u200c\u200d" and unicodedata.category(ch)[0] != "M" for ch in text)
+
+
+def bare(text: str) -> str:
+    return unicodedata.normalize("NFKC", re.sub("[\u200c\u200d]", "", text))
+
+
+class Review(BaseModel):
+    dish: str = Field(min_length=1, max_length=200)
+    stars: int = Field(ge=1, le=5, strict=True)
+    words: str = Field("", max_length=2000)  # code points; refusal() counts letters
+    name: str = Field("", max_length=200)
+    lang: str = "en-IN"
+
+
+def refusal(words: str, name: str):
+    """(why, which field, what to say), or None. The page shows its own translated line for each reason."""
+    for field, text, most in (("words", words, 400), ("name", name, 40)):
+        if letters(text) > most:
+            return "long", field, "That is a little too long. Please keep it to 400 letters, and the name to 40."
+        if LINK.search(bare(text)):
+            return "link", field, "Please leave out links and addresses. Just tell us about the dish."
+        if PHONE.search(bare(text)):
+            return "phone", field, "Please leave out phone numbers, because everyone can read this."
+    if "culnisense" in "".join(ch for ch in bare(name).casefold() if ch.isalnum()):
+        return "name", "name", "Please use your own name, or leave it empty."
+    return None
+
+
+# The key is made by the browser of the one who writes and only comes with reviews. It is kept as a hash.
+def review_key(x_review_key: str = Header("")) -> str:
+    return x_review_key if KEY.fullmatch(x_review_key) else ""
+
+
+@app.get("/api/reviews")
+def reviews(response: Response, dish: str = "", key: str = Depends(review_key)):
+    response.headers["Cache-Control"] = "no-store"
+    return store.dish_reviews(dish, key) if dish else store.all_reviews()
+
+
+@app.post("/api/reviews")
+def write_review(body: Review, request: Request, key: str = Depends(review_key)):
+    words, name, lang = plain(body.words), plain(body.name), lang_ok(body.lang)
+    no = lambda status, why, text, field="": JSONResponse({"error": text, "why": why, "field": field}, status)
+    if not key:
+        return no(400, "key", "Please open the page again, then send your review.")
+    if not store.get_builtin(body.dish):
+        return no(404, "dish", "Only the dishes of Culnisense can be reviewed.")
+    if bad := refusal(words, name):
+        return no(400, bad[0], bad[2], bad[1])
+    with _writing:
+        now, who = time.time(), visitor(request)
+        while _wrote and now - _wrote[0][0] > 3600:
+            _wrote.popleft()
+        if len(_wrote) >= ALL_WRITES or sum(w == who for _, w in _wrote) >= WRITES:
+            return no(429, "many", "That is a lot of reviews in one hour. Please send this one later.")
+        store.add_review(key, body.dish, body.stars, words, name, lang)
+        _wrote.append((now, who))
+    return store.dish_reviews(body.dish, key)
+
+
+@app.delete("/api/reviews/{rid}")
+def remove_review(rid: int, x_owner_code: str = Header(""), key: str = Depends(review_key)):
+    """The owner can delete any review, and a cook their own."""
+    if owner(x_owner_code):
+        gone = store.delete_review(rid)
+    elif key:
+        gone = store.delete_review(rid, key)
+    else:
+        return JSONResponse({"error": "Only the owner, or the one who wrote it, can delete a review."}, 403)
+    return {"ok": True} if gone else JSONResponse({"error": "There is no such review of yours."}, 404)
 
 
 # ---- Product: Voice Agents (HTTPS tool, needs TOOL_TOKEN) and Cowork (MCP connector, no sign-in) ----

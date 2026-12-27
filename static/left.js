@@ -25,7 +25,7 @@ function chatLines(chat) {
 }
 
 (() => {
-  const icon = name => { const t = document.createElement('template'); t.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`; return t.content.firstChild; };
+  const icon = name => { const t = document.createElement('template'); t.innerHTML = `<svg class="i" aria-hidden="true">${name === 'home' ? '<path d="M4 11.500 12 4l8 7.500M6 10v10h12V10"/>' : `<use href="#i-${name}"/>`}</svg>`; return t.content.firstChild; };
   const word = (tag, key, cls = '') => { const w = el(tag, cls, S.t[key]); w.dataset.t = key; return w; };      // changes with the language
   const put = (box, ...parts) => { box.append(...parts.flat().filter(Boolean)); return box; };
   const phone = () => document.body.dataset.size === 'phone';
@@ -94,8 +94,8 @@ function chatLines(chat) {
   }
 
   // ---- the panel ----
-  const NAV = [
-    ['newchat', 'plus', () => { Records.close(); view('browse'); }],
+  const NAV = [                                       // the name above leads home; folded, there is no room for it, so the first picture does
+    ['home', 'home', () => view('browse')], ['newchat', 'plus', () => { Records.close(); view('new'); }],
     ['search', 'find', () => view('search')], ['profile', 'me', () => view('profile')], ['saved', 'save', () => view('saved')],
     ['byom', 'own', () => show('add')]
   ];
@@ -106,6 +106,8 @@ function chatLines(chat) {
     const words = put(el('span', 'l-words'), word('span', key), key === 'byom' && word('small', 'byomsub', 'mist'));
     nav.append(links[key] = button('l-link', b => leave(b, act), icon(pic), words));
   }
+  links.home.classList.add('l-home');
+  $('tohome').onclick = () => leave($('tohome'), () => view('browse'));
   const chatsIcon = button('l-link l-chats', () => { panel('left', 'open'); list.querySelector('button')?.focus(); }, icon('chats'));
   nav.append(chatsIcon);
   const list = el('ul', 'l-list'), none = word('p', 'nochats', 'mist'), title = word('h2', 'yourdishes', 'mist');
@@ -125,7 +127,7 @@ function chatLines(chat) {
     none.hidden = !!list.children.length;
   }
   function marks() {                                  // where we are, and what the icons are called
-    const at = S.screen === 'add' ? 'byom' : S.screen === 'home' ? S.view : '';
+    const at = S.screen === 'add' ? 'byom' : S.screen === 'home' ? { browse: 'home', new: 'newchat' }[S.view] || S.view : '';
     for (const [key] of NAV) {
       if (key === at) links[key].setAttribute('aria-current', 'page'); else links[key].removeAttribute('aria-current');
       if (strip()) links[key].title = S.t[key] || ''; else links[key].removeAttribute('title');
@@ -144,7 +146,9 @@ function chatLines(chat) {
     // The sentence is translated with its number in it, because the number stands elsewhere in other languages.
     if (cont) acts.append(button('soft primary', b => leave(b, () => resumeChat(chat.id)), S.t.contstep.replace(/\p{Nd}+/u, String(chat.step + 1))));
     acts.append(button(cont ? 'soft' : 'soft primary', b => leave(b, () => openRecipe(chat.dish)), S.t.cookagain));
-    box.replaceChildren(put(el('header', 'l-head'), el('h1', '', name), el('p', 'mist', `${day(chat.at)}, ${clock(chat.at)}`)), acts,
+    const m = Media[chat.dish], photo = m?.image && !m.cutout && Object.assign(new Image(), { alt: '', src: m.image, onerror() { this.remove(); } });
+    if (photo) photo.style.objectPosition = m.focus || '';
+    box.replaceChildren(put(el('header', 'l-head'), photo, put(el('div'), el('h1', '', name), el('p', 'mist', `${day(chat.at)}, ${clock(chat.at)}`))), acts,
       chat.lines.length ? put(el('div', 'l-talk'), chatLines(chat)) : el('p', 'mist', S.t.nowords));
   }
 
@@ -166,17 +170,19 @@ function chatLines(chat) {
   const nameField = Object.assign(el('input', 'well'), { id: 'myname', maxLength: 60, autocomplete: 'given-name', spellcheck: false });
   nameField.oninput = () => Records.setName(nameField.value);
   const heardLast = el('p', 'l-big'), cooked = el('ul', 'l-counts'), cookedNone = word('p', 'nocooked', 'mist');
-  function options(name, key, choices) {
+  const swatch = (side, key) => put(el('span', 'l-tone'), el('i', side), word('span', key));      // the ground and the ink of that side
+  function options(name, key, choices, note) {
     const set = el('div', 'l-opts'), box = word('h2', key); box.id = 'l-' + key;
     set.setAttribute('role', 'radiogroup'); set.setAttribute('aria-labelledby', box.id);
     for (const [value, label] of choices) {
       const input = Object.assign(el('input'), { type: 'radio', name, value });
       set.append(put(el('label', 'l-opt'), input, label));
     }
-    return put(el('section', 'l-part l-pair'), box, set);
+    return put(el('section', 'l-part l-pair'), box, note ? put(el('div'), set, word('p', note, 'mist')) : set);
   }
   const looks = el('div'); looks.id = 'settings';
   put(looks, options('palette', 'colours', [['ice', word('span', 'ice')], ['olive', word('span', 'olive')]]),
+    options('home', 'homecolour', [['ivory', swatch('light', 'homeivory')], ['ice', swatch('dark', 'homeice')]], 'homewhere'),
     options('font', 'letters', [['laila', el('span', 'l-laila', 'Laila')], ['tiro', el('span', 'l-tiro', 'Tiro Devanagari')]]));
   const erase = el('button', 'soft'), erased = el('p', 'mist'); erased.setAttribute('role', 'status');
   let sure = 0;

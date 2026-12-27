@@ -12,7 +12,7 @@ async function api(path, opts = {}) {
   opts.headers = { ...opts.headers, 'X-Session': SESSION };
   const res = await fetch(path, opts).catch(() => { throw new Error(S.t.offline || 'No connection'); });
   const data = await res.json().catch(() => { if (opts.signal && opts.signal.aborted) throw new Error(S.t.offline); return {}; });
-  if (!res.ok) throw Object.assign(new Error(res.status === 402 && S.t.nocredit ? S.t.nocredit : typeof data.error === 'string' ? data.error : 'Request failed'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(res.status === 402 && S.t.nocredit ? S.t.nocredit : typeof data.error === 'string' ? data.error : 'Request failed'), { status: res.status, why: data.why });
   return data;
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
@@ -37,8 +37,9 @@ function setMic(state = S.mic) {
   $('stop').textContent = (held ? S.t.resume : S.t.stop) || '';
   if (S.paused) $('warn').hidden = $('unsure').hidden = true;             // the cook has answered it
   if (cooking) showSight();
+  if (S.screen === 'camera') $('start').textContent = (S.t.startstep || '').replace(/\p{Nd}+/u, String(S.from + 1));
   $('hint').textContent = (held ? S.t.sayresume : cooking && !$('unsure').hidden ? S.t.yesno : state === 'micoff' || S.finished ? '' : cooking ? S.t.cmds
-    : { confirm: S.t.saystart, camera: S.t.saystart, home: S.t.anylang }[S.screen]) || '';
+    : { confirm: S.t.saystart, camera: S.t.camsay, home: S.t.anylang }[S.screen]) || '';
 }
 function meter(level, state) {
   if (state === 'hearing') $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
@@ -90,11 +91,27 @@ function show(name) {
   if (name === 'home') setView('browse');
   setMic(); showLast(); document.querySelector('main').scrollTop = 0;
   $('demotag').hidden = !(S.demo && cooking);
-  layout(); tell('screen');
+  layout(); tell('screen'); arrive();
 }
+// A new page: its name in the browser's tab, and the focus on its heading, so that a keyboard or a screen reader starts there.
+// Cooking is left out: there the focus belongs to Stop and Next (startStep), and a pan warning must not lose it.
+const heading = () => S.screen === 'home' ? S.view === 'new' ? $('askt') : $('v-' + S.view).querySelector('h1') : $(S.screen).querySelector('h1');
+function title() {
+  const h = heading(), name = S.recipe ? S.recipe.name : S.screen === 'home' && S.view === 'browse' ? '' : S.screen === 'home' && S.view === 'new' ? S.t.newchat : h && h.textContent;
+  document.title = name ? `${name} | Culnisense` : 'Culnisense';
+  const brand = $('tohome'); brand.classList.toggle('tight', brand.scrollWidth > brand.clientWidth + 1);      // no room beside a long word for Back: the menu has it too
+}
+function arrive() {
+  title();
+  const h = heading(), at = document.activeElement;
+  if (!h || !$('begin').hidden || S.screen === 'cooking' || (/INPUT|TEXTAREA/.test(at.tagName) && at.offsetParent && document.querySelector('main').contains(at))) return;
+  h.tabIndex = -1; h.focus({ preventScroll: true });
+}
+const giveBack = (box, button) => { if (box.contains(document.activeElement) && !document.body.classList.contains('warned')) button.focus({ preventScroll: true }); };
+addEventListener('c-language', title);
 
 // ---- the pages of home ----
-const VIEWS = ['browse', 'group', 'plan', 'search', 'saved', 'profile', 'chat'];
+const VIEWS = ['browse', 'new', 'group', 'plan', 'search', 'saved', 'profile', 'chat'];
 function setView(name, arg = null) {
   S.view = name; S.arg = arg; document.body.dataset.view = name; document.body.classList.remove('scrolled');
   VIEWS.forEach(v => $('v-' + v).hidden = v !== name);
@@ -102,8 +119,18 @@ function setView(name, arg = null) {
 function view(name, arg) {
   if (S.screen !== 'home') show('home');
   shut(); setView(name, arg); document.querySelector('main').scrollTop = 0;
-  layout(); tell('view');
+  layout(); tell('view'); arrive();
 }
+
+// What the page shows as classes on the body, for the stylesheet: a pan warning must also fill the page in a browser without :has().
+// The elements stay in charge. This only follows them, before the next picture is drawn.
+function marks() {
+  const on = id => S.screen === 'cooking' && !$(id).hidden, form = document.querySelector('.rev-more');
+  for (const [name, is] of [['warned', on('warn')], ['unsure', on('unsure')], ['blind', on('blind')], ['reviewing', S.finished && on('cooking') && !!form && !form.hidden && !form.closest('[hidden]')]]) document.body.classList.toggle(name, is);
+}
+const follow = new MutationObserver(marks);
+follow.observe($('words'), { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+follow.observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
 
 // ---- side panels: open, folded to a strip, or off (a phone, where they slide over the page but never over the voice bar) ----
 const pick = { key: '', left: '', right: '' };
@@ -117,9 +144,11 @@ function layout() {
   if (key !== pick.key) Object.assign(pick, { key, left: '', right: '' });     // a choice lasts until the kind of page changes
   const was = [document.body.dataset.left, document.body.dataset.right, document.body.dataset.size].join();
   const left = pick.left || (phone ? 'off' : wide || (!busy && w >= 1000) ? 'open' : 'strip');
-  let right = pick.right || (phone ? 'off' : wide && dish ? 'open' : 'strip');
+  const about = !!S.recipe || dish;                    // without a dish the right panel has nothing to say
+  let right = !about ? 'off' : pick.right || (phone ? 'off' : wide && dish ? 'open' : 'strip');
   if (!phone && w < 1000 && left === 'open' && right === 'open') right = 'strip';      // both would squeeze the middle
-  Object.assign(document.body.dataset, { size, left, right });
+  if (phone) for (const side of ['left', 'right']) if (document.body.dataset[side] === 'open' && { left, right }[side] !== 'open') giveBack($(side), $('open' + side));
+  Object.assign(document.body.dataset, { size, left, right, dish: about ? 'yes' : 'no' });
   if (was !== [left, right, size].join()) tell('panel');
 }
 function panel(side, state) {
@@ -162,7 +191,9 @@ function go(button, act) {
 
 // ---- the last two things said, and the whole conversation ----
 function showLast() {
-  const chat = S.recipe && Records.current, two = chat ? chat.lines.slice(-2) : [];
+  const chat = S.recipe && Records.current, lines = chat ? chat.lines : [], read = lines.findIndex(l => l.who === 'app');
+  // On the recipe page it waits until the cook has said something there: before that it would only repeat the ingredients.
+  const two = S.screen === 'confirm' && (read < 0 || !lines.slice(read).some(l => l.who === 'you')) ? [] : lines.slice(-2);
   $('last').hidden = !two.length;
   ['last1', 'last2'].forEach((id, n) => {
     const line = two[n - 2 + two.length]; $(id).hidden = !line; if (!line) return;
@@ -182,7 +213,7 @@ function openTalk() {
   $('talk').replaceChildren(head, body, wrong); $('talk').hidden = false; body.scrollTop = body.scrollHeight;
   shutter.focus({ preventScroll: true });
 }
-function closeTalk() { if (!$('talk').hidden) { $('talk').hidden = true; $('talk').replaceChildren(); } }
+function closeTalk() { if (!$('talk').hidden) { giveBack($('talk'), $('whole')); $('talk').hidden = true; $('talk').replaceChildren(); } }
 addEventListener('c-record', () => { showLast(); showHeard(); if (!$('talk').hidden && S.recipe) moreTalk(); });
 function moreTalk() {                                // only the lines change: the focus and the reader's place stay
   const body = $('talk').querySelector('.lines'); if (!body || !Records.current) return;
@@ -254,9 +285,33 @@ function renderRecipe() {
   $('cmissing').textContent = S.recipe.missing.length ? `${S.t.missing}: ${S.recipe.missing.join(', ')}` : '';
   const mins = minutes(S.recipe.steps), media = Media[S.recipe.id] || {};
   $('cfacts').textContent = `${mins ? `${mins} ${S.t.minstove}, ` : ''}${S.recipe.steps.length} ${S.t.steps}`;
-  $('plate').dataset.pic = media.image ? 'yes' : 'no'; $('plate').dataset.cam = !media.image || S.swap ? 'full' : 'inset';
-  if (media.image) { $('dishimg').src = media.image; $('dishimg').className = (media.round ? 'cut round' : media.cutout ? 'cut' : '') + (S.recipe.id === 'paneer-butter-masala' ? '' : ' toned'); }
+  dishPhoto(media); showSaved();
 }
+// The last dish's photograph must never stand beside this recipe, so it goes at once and the new one is shown when it is there.
+// One that cannot be loaded is as good as none: the page without a picture, and the camera over the whole box.
+let lostPhoto = '';
+function dishPhoto(media) {
+  const img = $('dishimg'), src = media.image && media.image !== lostPhoto ? media.image : '';
+  $('plate').dataset.pic = src ? 'yes' : 'no'; $('plate').dataset.cam = !src || S.swap ? 'full' : 'inset';
+  if (src === (img.getAttribute('src') || '')) return;
+  img.removeAttribute('src'); img.style.visibility = 'hidden';
+  if (!src) return;
+  img.style.objectPosition = media.focus || ''; img.className = media.round ? 'cut round' : media.cutout ? 'cut' : '';
+  img.onload = () => { if (img.getAttribute('src') === src) img.style.visibility = ''; };
+  img.onerror = () => { if (img.getAttribute('src') !== src) return; lostPhoto = src; dishPhoto(media); };
+  img.src = src;
+}
+function showSaved() {
+  if (!S.recipe) return;
+  const on = Records.isSaved(S.recipe.id), b = $('savedish');
+  b.setAttribute('aria-pressed', on); b.lastChild.textContent = S.t[on ? 'saved' : 'save'] || '';
+}
+addEventListener('c-record', showSaved);
+$('savedish').onclick = () => { Records.toggleSave(S.recipe.id); showSaved(); };
+// A long list of ingredients fades out at the bottom while there is more of it.
+function moreBelow() { const w = $('words'); w.classList.toggle('more', S.screen === 'confirm' && w.scrollHeight - w.scrollTop - w.clientHeight > 12); }
+$('words').addEventListener('scroll', moreBelow, { passive: true });
+{ const o = new ResizeObserver(moreBelow); o.observe($('words')); o.observe($('confirm')); }
 async function openRecipe(id, loading, { chat = null, interrupt = true, demo = false } = {}) {
   const lang = S.lang, mine = S.opening = {};
   try {
@@ -264,7 +319,7 @@ async function openRecipe(id, loading, { chat = null, interrupt = true, demo = f
     if (mine !== S.opening) return;                 // another dish was picked meanwhile
     if (lang !== S.lang) return openRecipe(id, null, { chat, interrupt, demo });     // the language changed while this was loading
     if (S.demo && !demo) stopCamera();               // a real dish is never judged by the sample video
-    S.recipe = recipe; S.step = S.from = chat ? Math.min(chat.step, recipe.steps.length - 1) : 0; S.finished = false; S.snaps = []; S.swap = false;
+    S.recipe = recipe; S.step = S.from = chat ? Math.min(chat.step, recipe.steps.length - 1) : 0; S.finished = false; S.snaps = []; S.swap = false; lostPhoto = '';
     Object.assign(S, { said: null }); showHeard();
     if (chat) Records.open(chat.id); else Records.begin({ dish: id, name: recipe.name, lang, steps: recipe.steps.length });
   } catch (e) { return mine === S.opening && notice(e.status === 404 ? S.t.notfound : e.message); }
@@ -634,7 +689,7 @@ $('mid').addEventListener('click', e => {             // a tap beside an open dr
   if (d.size === 'phone' && (d.left === 'open' || d.right === 'open') && e.target.closest('main, .top')) { e.stopPropagation(); e.preventDefault(); shut(); }
 }, true);
 new ResizeObserver(() => {                           // how far up the drawers must stop, so that Stop stays in reach
-  const page = S.screen === 'home' ? innerHeight : document.querySelector('main').getBoundingClientRect().bottom;
+  const page = document.querySelector('main').getBoundingClientRect().bottom;
   document.documentElement.style.setProperty('--foot', Math.max(0, innerHeight - page) + 'px');
 }).observe(document.querySelector('main'));
 addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); hood(false); } });

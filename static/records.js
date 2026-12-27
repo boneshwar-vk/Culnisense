@@ -11,7 +11,7 @@ const Records = (() => {
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const newest = list => list.sort((a, b) => b.updated - a.updated);
   const unique = list => list.filter((x, i) => list.findIndex(y => y.id === x.id) === i);
-  const cleanLine = l => ({ who: l.who === 'you' ? 'you' : 'app', text: words(l.text, 300), at: whole(l.at) });
+  const cleanLine = l => ({ who: l.who === 'you' ? 'you' : 'app', text: words(l.text, 600), at: whole(l.at) });
   const cleanChat = c => ({ v: 1, id: String(c.id), dish: words(c.dish, 200), name: words(c.name, 200), lang: words(c.lang || 'en-IN', 12),
     at: whole(c.at), updated: whole(c.updated || c.at), step: whole(c.step), steps: whole(c.steps), started: !!c.started, done: !!c.done,
     lines: (Array.isArray(c.lines) ? c.lines : []).filter(l => isObj(l) && l.text).map(cleanLine).slice(-LINES) });
@@ -90,7 +90,7 @@ const Records = (() => {
       return chat;
     },
     line(who, text) {
-      text = words(text, 300).trim();
+      text = words(text, 600).trim();
       if (!text) return;
       const l = cleanLine({ who, text, at: Date.now() });
       if (current) { add(current, [l]); keep(); } else { waiting = [...waiting, l].slice(-WAITING); changed('chats'); }

@@ -3,7 +3,6 @@
 const Side = (() => {
   const root = $('right'), TABS = ['docs', 'images', 'videos'], ICON = { docs: 'docs', images: 'pics', videos: 'play' };
   const PLAYER = 'https://www.youtube-nocookie.com', YT = /^[\w-]{11}$/;
-  const PLAIN = 'paneer-butter-masala';                // the one dish that keeps its own colours
   const ticked = {}, bodies = {}, failed = {};         // ingredients ticked off, by dish; dishes already fetched, by dish and language
   let tab = 'docs', last = '', drawn = '', big = null, player = null, draft = '', touched = 0;
 
@@ -63,15 +62,16 @@ const Side = (() => {
   function render() {
     if (!S.t.docs) return;
     const id = shown(), r = id && body(id);
+    const free = S.screen !== 'camera' && S.screen !== 'cooking';                    // no reviews here while there is a pan on
     const mine = !!S.recipe, snaps = mine ? S.snaps || [] : [], vids = id ? videos(id) : [];
     const now = JSON.stringify([tab, id, S.lang, mine, !!r, failed[id + '|' + S.lang],
-      tab === 'images' && [snaps.map(s => s.step), big && big.key, media(id).image, S.screen === 'cooking'], tab === 'videos' && vids]);
+      tab === 'images' && [snaps.map(s => s.step), big && big.key, media(id).image, S.screen === 'cooking'], tab === 'videos' && vids, tab === 'docs' && free]);
     if (now !== drawn) {
       const same = drawn && JSON.parse(drawn).slice(0, 2).join() === [tab, id].join(), at = same ? box.scrollTop : 0;
       if (!same) { if (big && big.dish !== id) big = null; draft = ''; }
       drawn = now; closePlayer(); label();
       box.replaceChildren(...(!id ? [el('p', 'mist', S.t.sidenone)] : [mine ? '' : el('h2', '', r ? r.name : nameOf(id)),
-        ...(!r ? failed[id + '|' + S.lang] === 'failed' ? lost(id) : [] : tab === 'docs' ? docs(r) : tab === 'images' ? images(r, snaps) : watchList(r, vids))]).filter(Boolean));
+        ...(!r ? failed[id + '|' + S.lang] === 'failed' ? lost(id) : [] : tab === 'docs' ? [...docs(r), free && Reviews.can(id) && Reviews.box(id)] : tab === 'images' ? images(r, snaps) : watchList(r, vids))]).filter(Boolean));
       box.scrollTop = at;
     }
     if (tab === 'docs') mark();
@@ -122,20 +122,21 @@ const Side = (() => {
     if (b.top < a.top || b.bottom > a.bottom) box.scrollTop += b.top - a.top - a.height / 4;
   }
 
-  // ---- images ----
+  // ---- images: words in place of one that does not load ----
+  const photo = (src, alt, onerror) => Object.assign(new Image(), { onerror, alt, src });
   function picture(dish, key, src, alt, cls, caption) {
     const f = el('figure', cls), b = button('', () => { big = { dish, key }; render(); box.querySelector('.link').focus(); });
-    b.className = 'frame'; b.append(Object.assign(new Image(), { src, alt })); b.title = S.t.enlarge; f.append(b);
+    b.className = 'frame'; b.append(photo(src, alt, () => f.replaceWith(el('p', 'mist', S.t.nopicture)))); if (key === 'dish') b.firstChild.style.objectPosition = media(dish).focus || ''; b.title = S.t.enlarge; f.append(b);
     if (caption) f.append(el('figcaption', '', caption));
     return f;
   }
   function images(r, snaps) {
-    const m = media(r.id), look = (m.cutout ? 'cutout ' : '') + (m.round ? 'round ' : '') + (r.id === PLAIN ? '' : 'tint'), stepName = s => `${S.t.step} ${s.step + 1}`;
+    const m = media(r.id), look = (m.cutout ? 'cutout ' : '') + (m.round ? 'round' : ''), stepName = s => `${S.t.step} ${s.step + 1}`;
     if (big) {
       const snap = snaps[big.key], close = button('link', () => { big = null; render(); }, S.t.back);
       if (snap || big.key === 'dish') {
         const f = el('figure', 'large ' + (snap ? '' : look)), frame = el('div', 'frame');
-        frame.append(Object.assign(new Image(), { src: snap ? snap.url : m.image, alt: snap ? S.t.yourpan : r.name }));
+        frame.append(photo(snap ? snap.url : m.image, snap ? S.t.yourpan : r.name, () => f.replaceWith(el('p', 'mist', S.t.nopicture))));
         f.append(frame, el('figcaption', '', snap ? `${S.t.yourpan}, ${stepName(snap).toLocaleLowerCase()}` : m.credit || r.name));
         return [close, f];
       }

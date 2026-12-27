@@ -1,8 +1,10 @@
 /* Culnisense: neumorphism in black ice and ivory. Raised = you can press it. Sunk = something goes in, or is chosen.
-   Everything else is flat, with one thin line where two areas meet. No orange here: the only orange is the dish itself. */
+   Everything else is flat, with one thin line where two areas meet. The only colour is in the photographs.
+   Every page is black ice with ivory ink; the cook may pick a light home, ivory with black ice ink (data-home). */
 
-/* ---- colours: everything uses only these names, so a new palette is a new block (and a line in look.js) ---- */
+/* ---- colours: everything uses only these names, so a new palette is two new blocks (and a line in look.js) ---- */
 :root{ /* black ice and ivory */
+  color-scheme:dark;
   --ground:#101B23;--well:#070D12;--slab:#1C2C36;--line:#2F424D;--frost:#6F8792;--mist:#C3CFD4;--ink:#FBF5E4;
   --hero:#FBF5E4;--hero-ink:#101B23;--dk:#03070A;--lt:#24363F}
 :root[data-palette=olive]{ /* olive and butter */
@@ -11,6 +13,31 @@
 :root{--btn:var(--slab);--btn-ink:var(--ink);--focus:var(--hero);
   --out:5px 6px 12px var(--dk),-2px -2px 5px var(--lt),inset 1px 1px 0 var(--frost);   /* one shadow, one light, one lit edge */
   --in:inset 4px 5px 10px var(--dk),inset -1px -1px 0 var(--line)}
+/* home, and the start screen that lies over it: the light side. The light comes from the same corner, so only the tones change */
+:root:not([data-home=ice]):has(body[data-screen=home][data-view=browse]){
+  color-scheme:light;
+  --ground:#FBF5E4;--well:#F1E9D3;--slab:#FFFBF1;--line:#D9CFB5;--frost:#6F8792;--mist:#3D505B;--ink:#101B23;
+  --hero:#101B23;--hero-ink:#FBF5E4;--dk:#D6CBAE;--lt:#FFF;
+  --out:3px 5px 11px var(--dk),-2px -2px 4px var(--lt),0 0 1.5px var(--frost);
+  --in:inset 3px 4px 8px var(--dk),inset -2px -2px 4px var(--lt)}
+:root[data-palette=olive]:not([data-home=ice]):has(body[data-screen=home][data-view=browse]){
+  --ground:#FBF1CF;--well:#F0E3B4;--slab:#FFF9E4;--line:#D8CB98;--frost:#7B8158;--mist:#474C2B;--ink:#20240A;
+  --hero:#2F3319;--hero-ink:#FBF1CF;--dk:#D5C78F;--lt:#FFFDF3}
+/* on a dark home the block that explains stays quieter than the tags and buttons: a raised tone, not a sheet of ivory (a pan warning looks like that) */
+:root[data-home=ice] .how-to{--hero:var(--slab);--hero-ink:var(--ink)}
+/* Between the two the tones themselves are blended, all at once: ground, ink, lines and shadows cross over in a quarter of a second */
+@property --ground{syntax:"<color>";inherits:true;initial-value:#101B23}
+@property --well{syntax:"<color>";inherits:true;initial-value:#070D12}
+@property --slab{syntax:"<color>";inherits:true;initial-value:#1C2C36}
+@property --line{syntax:"<color>";inherits:true;initial-value:#2F424D}
+@property --frost{syntax:"<color>";inherits:true;initial-value:#6F8792}
+@property --mist{syntax:"<color>";inherits:true;initial-value:#C3CFD4}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#FBF5E4}
+@property --hero{syntax:"<color>";inherits:true;initial-value:#FBF5E4}
+@property --hero-ink{syntax:"<color>";inherits:true;initial-value:#101B23}
+@property --dk{syntax:"<color>";inherits:true;initial-value:#03070A}
+@property --lt{syntax:"<color>";inherits:true;initial-value:#24363F}
+:root{transition:.26s ease-in-out;transition-property:--ground,--well,--slab,--line,--frost,--mist,--ink,--hero,--hero-ink,--dk,--lt}
 
 /* ---- type ---- */
 :root{
@@ -48,8 +75,8 @@ button{border:0;padding:0;background:none;text-align:start;cursor:pointer;touch-
 :is(button,a,select,textarea,input,summary,main):focus-visible,.file:focus-within{outline:3px solid var(--focus);outline-offset:3px}
 
 /* ---- pieces every panel shares ---- */
-.soft{min-height:52px;padding:8px 20px;border-radius:14px;font-weight:var(--wb);line-height:1.2;font-size:18px;text-align:center;color:var(--btn-ink);background:var(--btn);box-shadow:var(--out);transition:box-shadow .16s var(--ease)}
-.soft:active,.quiet:active{box-shadow:var(--in)}
+.soft{min-height:52px;padding:8px 20px;border-radius:14px;font-weight:var(--wb);line-height:1.2;font-size:18px;text-align:center;color:var(--btn-ink);background:var(--btn);box-shadow:var(--out)}
+.soft:active,.quiet:active{box-shadow:var(--in);transition:box-shadow .16s var(--ease)}
 .soft:disabled{opacity:.55}
 .primary{color:var(--hero-ink);background:var(--hero);box-shadow:5px 6px 12px var(--dk)}
 .quiet{min-height:48px;padding:6px 14px;border-radius:14px;line-height:1.2;color:var(--ink)}
@@ -68,10 +95,11 @@ input[type=file]{width:100%;color:var(--mist);font-size:17px}
 
 /* ---- frame: left panel, the page, right panel ---- */
 #app{display:grid;height:100vh;height:100dvh;grid-template-columns:var(--l,256px) minmax(0,1fr) var(--r,76px)}
-[data-left=strip]{--l:76px}[data-right=open]{--r:312px}
+[data-left=strip]{--l:76px}[data-right=open]{--r:312px}[data-right=off]{--r:0px}
+body:not([data-size=phone])[data-right=off] #right,[data-dish=no] #openright{display:none}      /* without a dish it would be empty */
 #left,#right{min-height:0;overflow:hidden}
 #left{border-inline-end:1px solid var(--line)}#right{border-inline-start:1px solid var(--line)}
-#mid{container:mid/size;display:flex;flex-direction:column;min-height:0;color:var(--ink);background:var(--ground)}
+#mid{container:mid/size;position:relative;display:flex;flex-direction:column;min-height:0;color:var(--ink);background:var(--ground)}
 .top{display:none}
 main{position:relative;flex:1 1 0;min-height:0;padding:var(--s4) clamp(16px,2.6vw,40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #home,#add{max-width:1240px;margin:0 auto}
@@ -84,12 +112,13 @@ footer,#last,#notice{margin:0 clamp(16px,2.6vw,40px)}
 [data-size=phone] #left{inset-inline-start:0;transform:translateX(-102%)}
 [data-size=phone] #right{inset-inline-end:0;transform:translateX(102%)}
 [data-size=phone][data-left=open] #left,[data-size=phone][data-right=open] #right{transform:none;visibility:visible}
+[data-size=phone][data-left=open] #left,[data-size=phone][data-right=open] #right{box-shadow:0 0 36px var(--dk);clip-path:inset(0 -40px)}
 [data-size=phone]:is([data-left=open],[data-right=open]) :is(main,.top){opacity:.35}     /* Stop stays bright */
 [data-size=phone] .top{order:-2;display:flex;align-items:center;gap:var(--s2);padding:calc(4px + env(safe-area-inset-top)) 8px 0}
 [data-size=phone] .top>#openright{margin-inline-start:auto}
-.top .brand{font-size:22px}
-[data-screen=home][data-view=browse] #back{display:none}
-body:not([data-screen=home][data-view=browse]) .top .brand{display:none}
+#back{flex:none}.top .tight{visibility:hidden}.top .brand{overflow:hidden;min-height:48px;padding:0 8px;border-radius:14px;font-size:21px;font-weight:var(--wb);white-space:nowrap}      /* the name leads home, on every page but the pan */
+[data-screen=home][data-view=browse] #back,:is([data-screen=camera],[data-screen=cooking]) .brand{display:none}
+[data-screen=home][data-view=browse]:not(.scrolled) .brand{visibility:hidden}                      /* the page itself begins with the name */
 [data-size=phone] main{padding:var(--s3) 16px}
 #back{padding-inline-start:34px;position:relative}
 #back::before{content:"";position:absolute;inset-inline-start:8px;top:50%;width:20px;height:20px;margin-top:-10px;background:currentColor;-webkit-mask:var(--i-back) center/contain no-repeat;mask:var(--i-back) center/contain no-repeat}
@@ -98,15 +127,15 @@ body:not([data-screen=home][data-view=browse]) .top .brand{display:none}
 #mid{--step:calc(clamp(27px,1.92cqw + 19.4px,42px)*var(--k))}
 :is([data-screen=confirm],[data-screen=camera],[data-screen=cooking]) main{padding-block:26px 0}
 #plate{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1fr);height:100%;min-height:0}
-#pic{position:relative;min-height:0;border-radius:6px 0 0 6px;overflow:hidden;background:var(--well);box-shadow:var(--in)}
-#plate[data-pic=no]:has(#confirm:not([hidden])){grid-template-columns:minmax(0,1fr)}
-#plate[data-pic=no]:has(#confirm:not([hidden])) #pic{display:none}
-#plate[data-pic=no]:has(#confirm:not([hidden])) #words{padding-inline-start:0;align-content:start}
+#pic{position:relative;min-height:0;overflow:hidden;background:var(--well);box-shadow:var(--in)}
+[data-screen=confirm] #plate[data-pic=no]{grid-template-columns:minmax(0,1fr)}
+[data-screen=confirm] #plate[data-pic=no] #pic{display:none}
+[data-screen=confirm] #plate[data-pic=no] #words{padding-inline-start:0;align-content:start}
 #words{min-height:0;overflow-y:auto;display:grid;align-content:safe center;padding:4px 4px 4px clamp(18px,2.4cqw,30px);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #words section{display:grid;gap:var(--s3)}
 /* the stage: a floor and something standing on it. A 3D dish can take the place of the picture without moving anything else */
-.stage{position:absolute;inset:0;display:grid;place-items:center;container-type:size}
-.stage .dish{grid-area:1/1;position:relative;display:grid;place-items:center;width:100%;height:100%}
+.stage{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;container-type:size}
+.stage .dish{grid-area:1/1;position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:100%;height:100%}
 .stage .floor{grid-area:1/1;width:82cqmin;height:82cqmin;border-radius:50%;background:var(--dk);filter:blur(16px);transform:translate(12px,20px)}
 .stage img{width:100%;height:100%;object-fit:cover}
 .stage img.cut{width:auto;height:auto;max-width:92cqmin;max-height:92cqmin;width:92cqmin;object-fit:contain}
@@ -123,18 +152,24 @@ body:not([data-screen=home][data-view=browse]) .top .brand{display:none}
 #swap{position:absolute;inset:0;z-index:2;border-radius:2px}
 #swap:focus-visible{outline-offset:-5px}
 #demotag{position:absolute;z-index:1;inset:0 0 auto;padding:5px 10px;font-size:16px;line-height:1.25;background:var(--ground)}
-#plate:has(#blind:not([hidden])) #sees,#plate:has(#unsure:not([hidden])) #sees{display:none}
+:is(.blind,.unsure) #plate #sees{display:none}
 /* the camera fills the box when there is no picture, while it is being pointed, when the view is unclear, and in a warning */
-#plate:is([data-cam=full],:has(#camera:not([hidden])),:has(#unsure:not([hidden])),:has(#warn:not([hidden]))) #cam{inset:0;width:auto;aspect-ratio:auto;border:0;border-radius:0}
-#plate:is([data-cam=full],:has(#camera:not([hidden])),:has(#unsure:not([hidden])),:has(#warn:not([hidden]))) .stage{visibility:hidden}
-#plate:is([data-cam=full],:has(#camera:not([hidden])),:has(#unsure:not([hidden])),:has(#warn:not([hidden]))) #sees{font-size:18px;padding:var(--s2) var(--s3)}
-#plate[data-cam=inset]:not(:has(#camera:not([hidden]))) #demotag{display:none}
+#plate[data-cam=full] #cam,:is([data-screen=camera],.unsure,.warned) #plate #cam{inset:0;width:auto;aspect-ratio:auto;border:0;border-radius:0}
+#plate[data-cam=full] .stage,:is([data-screen=camera],.unsure,.warned) #plate .stage{visibility:hidden}
+#plate[data-cam=full] #sees,:is([data-screen=camera],.unsure,.warned) #plate #sees{font-size:18px;padding:var(--s2) var(--s3)}
+body:not([data-screen=camera]) #plate[data-cam=inset] #demotag{display:none}
 #plate[data-pic=no] #swap,[data-screen=camera] #swap,[data-screen=camera] #sees{display:none}
 #cam[data-sees=unsure] video,.held video{opacity:.45}
 .done #cam,.done #plate[data-pic=no] #pic{display:none}.done #plate[data-pic=no]{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}.done .stage{visibility:visible!important}
 
 /* the words beside it */
 #cname{font-size:calc(44px*var(--k))}
+#words h1:focus,main h1:focus,#askt:focus{outline:0}       /* the focus begins at a page's heading, but nothing can be pressed there */
+#cline{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+#savedish{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;margin-inline-end:6px;padding:6px 16px}
+#savedish .i{width:22px;height:22px}#savedish[aria-pressed=true]{box-shadow:var(--in);background:var(--well)}#savedish[aria-pressed=true] .i{fill:currentColor}
+#confirm [data-t=ingredients]{margin-top:12px}
+#words.more{-webkit-mask:linear-gradient(#000 calc(100% - 52px),transparent);mask:linear-gradient(#000 calc(100% - 52px),transparent)}
 #cfacts,#camera p{color:var(--mist)}
 #cing{columns:2;column-gap:var(--s5);font-size:19px;line-height:1.3}
 #cing li{break-inside:avoid;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -148,8 +183,8 @@ body:not([data-screen=home][data-view=browse]) .top .brand{display:none}
 @container mid (max-width:639px) or (max-height:799px){#plate[data-cam=inset] #sees b+span{display:none}}
 /* room enough: the dish above, the pan below it at full width */
 @container mid (min-width:640px) and (min-height:800px){
-  body:not(.done) #plate[data-cam=inset]:not(:has(:is(#camera,#unsure,#warn,#confirm):not([hidden]))) #cam{inset:52% 0 0;width:auto;aspect-ratio:auto;border:0;border-top:2px solid var(--ground);border-radius:0}
-  body:not(.done) #plate[data-cam=inset]:not(:has(:is(#camera,#unsure,#warn,#confirm):not([hidden]))) .stage{bottom:48%}
+  [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] #cam{inset:52% 0 0;width:auto;aspect-ratio:auto;border:0;border-top:2px solid var(--ground);border-radius:0}
+  [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] .stage{bottom:48%}
   #plate[data-cam=inset] #sees span{-webkit-line-clamp:3}#plate[data-cam=inset] #sees{font-size:18px;padding:var(--s2) var(--s3)}}
 .prog{display:grid;gap:var(--s2);color:var(--mist);font-size:20px;line-height:1.2}
 .prog div{display:flex;align-items:center;gap:6px;max-width:460px;height:14px}
@@ -158,8 +193,8 @@ body:not([data-screen=home][data-view=browse]) .top .brand{display:none}
 .prog i.now{flex:1.4;height:14px;background:var(--hero);border-color:var(--hero)}
 #now{font-size:calc(var(--step)*1.16)}#now.long{font-size:var(--step)}
 #cue{font-size:calc(clamp(20px,.9cqw + 16.6px,28px)*var(--k));line-height:1.3}
-#cooking:has(:is(#unsure,#blind):not([hidden])) #now{font-size:calc(25px*var(--k));font-weight:var(--w)}
-#cooking:has(#blind:not([hidden])) #unsure{display:none}
+:is(.unsure,.blind) #cooking #now{font-size:calc(25px*var(--k));font-weight:var(--w)}
+.blind #cooking #unsure{display:none}
 #blind{font-size:calc(var(--step)*1.08)}
 #unsure h1{font-size:var(--step)}#unsure p{margin-top:var(--s2);font-size:calc(22px*var(--k))}
 .done #cue,.done .prog{display:none}
@@ -168,7 +203,9 @@ body:not([data-screen=home][data-view=browse]) .top .brand{display:none}
 footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 #hearbar{flex:1;display:flex;align-items:center;gap:var(--s4)}
 #hearbar>div{flex:1}
-#micstate{display:block;font-size:26px;line-height:1.2}
+#micstate{display:block;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
+:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #hearbar #micstate{font-size:20px}      /* one word of these can be as long as a line */
+@container mid (max-width:900px){:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #hearbar #micstate{font-size:17px}}
 #heardtext,#hint{color:var(--mist);font-size:18px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #heardtext:empty,#hint:empty,#heardtext:not(:empty)+#hint,#askt{display:none}
 #acts{display:flex;gap:14px}
@@ -176,47 +213,66 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 [data-screen=confirm] #tocamera,[data-screen=camera] #start,.done #acts #again{display:block!important;min-width:200px}
 [data-screen=cooking]:not(.done) :is(#stop,#repeat,#next){display:block}
 /* when the camera cannot tell, two buttons change their words and stay where they are */
-[data-screen=cooking]:not(.done):has(#unsure:not([hidden])):not(:has(#warn:not([hidden]))) :is(#repeat,#next){display:none}
-[data-screen=cooking]:not(.done):has(#unsure:not([hidden])):not(:has(#warn:not([hidden]))) :is(#no,#yes){display:block}
+.unsure:not(.done,.warned) #acts :is(#repeat,#next){display:none}
+.unsure:not(.done,.warned) #acts :is(#no,#yes){display:block}
 #stop{box-shadow:var(--out),inset 0 0 0 2.5px var(--btn-ink)}
 .held #stop{color:var(--hero-ink);background:var(--hero);box-shadow:5px 6px 12px var(--dk)}
 .held #next{color:var(--btn-ink);background:var(--btn);box-shadow:var(--out)}
+/* reviewing the finished dish: the form needs the room, the stove line stays */
+.reviewing #last{display:none!important}
+.reviewing #words{align-content:start}.reviewing #now{font-size:calc(26px*var(--k))}
 
 /* the signal: calm bars listen, bars that follow the voice hear, dots think, a lit tile speaks, two bars are paused */
-.wave{display:flex;align-items:center;justify-content:center;gap:5px}
-.wave i{--a:1;width:6px;height:42px;border-radius:4px;background:currentColor;transform:scaleY(calc(var(--a)*.8))}
+.wave{--bw:6px;--bh:42px;display:flex;align-items:center;justify-content:center;gap:5px}      /* how wide and how high a bar is */
+.wave i{--a:1;width:var(--bw);height:var(--bh);border-radius:4px;background:currentColor;transform:scaleY(calc(var(--a)*.8))}
 .wave i:is(:nth-child(1),:nth-child(5)){--a:.42;animation-delay:-.7s}
 .wave i:is(:nth-child(2),:nth-child(4)){--a:.72;animation-delay:-.35s}
 #hearbar .wave{flex:none;position:relative;width:92px;height:72px;border-radius:14px;color:var(--hero);background:var(--slab);box-shadow:inset 0 0 0 2.5px var(--hero)}
 #hearbar[data-state=micoff] .wave{color:var(--mist);box-shadow:inset 0 0 0 2.5px var(--frost)}
-#hearbar[data-state=micoff] .wave i{height:6px}
+#hearbar[data-state=micoff] .wave i{height:var(--bw)}
 [data-state=listening] .wave i,#begin .wave i{animation:calm 1.5s cubic-bezier(.45,0,.55,1) infinite alternate}
 [data-state=hearing] .wave i{transform:scaleY(calc(.2 + var(--v,0)*var(--a)*.8));transition:transform .1s linear}
 #hearbar:is([data-state=hearing],[data-state=speaking]) .wave{background:var(--hero);color:var(--hero-ink)}
 [data-state=speaking] .wave i{animation:speak .62s ease-in-out infinite alternate}
 [data-state=speaking] .wave i:nth-child(even){animation-delay:-.75s}[data-state=speaking] .wave i:nth-child(5){animation-delay:-.95s}
-[data-state=thinking] .wave i{width:12px;height:12px;border-radius:50%;transform:none;animation:think 1.2s var(--ease) infinite}
+[data-state=thinking] .wave i{width:calc(2*var(--bw));height:calc(2*var(--bw));border-radius:50%;transform:none;animation:think 1.2s var(--ease) infinite}
 [data-state=thinking] .wave i:nth-child(1){animation-delay:0s}[data-state=thinking] .wave i:nth-child(2){animation-delay:.16s}[data-state=thinking] .wave i:nth-child(3){animation-delay:.32s}
 [data-state=thinking] .wave i:nth-child(n+4){display:none}
 #hearbar[data-state=paused] .wave{color:var(--mist);box-shadow:inset 0 0 0 2.5px var(--frost)}
-[data-state=paused] .wave i{width:9px;height:30px;border-radius:3px;transform:none}
+[data-state=paused] .wave i{width:calc(1.5*var(--bw));height:calc(.72*var(--bh));border-radius:3px;transform:none}
 [data-state=paused] .wave i:nth-child(odd){display:none}
 
-/* on the home page the voice panel stands on top and asks */
-[data-screen=home] footer{order:-1;padding:26px 0 6px}
-.orb,[data-screen=home][data-view=browse] #hearbar .wave{flex:none;display:grid;place-items:center;width:104px;height:104px;margin:8px;border-radius:50%;color:var(--hero-ink);background:var(--hero);box-shadow:0 0 0 8px var(--well),0 0 0 9.5px var(--line)}
-[data-screen=home][data-view=browse] #hearbar .wave{display:flex}
-[data-screen=home][data-view=browse] #hearbar[data-state=micoff] .wave{background:var(--slab);color:var(--mist)}
-[data-screen=home][data-view=browse] #askt{display:block;font-size:calc(clamp(27px,3.4cqw,38px)*var(--k))}
-[data-screen=home][data-view=browse] #micstate{font-size:20px;margin-top:4px}
-[data-screen=home]:not([data-view=browse]) #hearbar .wave{width:72px;height:56px}
-[data-screen=home] footer>*{width:100%;max-width:1240px;margin-inline:auto}
+/* home and its pages: one compact row at the foot of the page, always there */
 [data-screen=home] #acts{display:none}
-[data-screen=home]:not([data-view=browse]) #hint{display:none}
-[data-screen=home].scrolled #mid footer{padding:8px 0;border-bottom:1px solid var(--line)}
-[data-screen=home].scrolled #mid #hearbar .wave{width:56px;height:44px;margin:0;border-radius:12px;box-shadow:none}
-[data-screen=home].scrolled #mid .wave i{height:28px}
-[data-screen=home].scrolled :is(#askt,#hint){display:none!important}
+[data-screen=home] footer{margin:0;padding:12px clamp(16px,2.6vw,40px) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+[data-screen=home] footer>*{width:100%;max-width:1240px;margin-inline:auto}
+[data-screen=home] #hearbar .wave{--bh:36px;width:84px;height:58px}
+[data-screen=home] #micstate{font-size:28px}
+[data-screen=home] #heardtext{color:var(--ink);font-size:20px}
+@container mid (min-width:640px){
+  [data-screen=home]:not([data-view=new]) #hearbar>div{display:flex;align-items:center;gap:var(--s4)}
+  [data-screen=home]:not([data-view=new]) #micstate{flex:none;min-width:7.2em}}
+/* New chat: the same voice panel stands on top, large, and asks */
+.orb,[data-view=new][data-screen=home] #hearbar .wave{flex:none;display:flex;width:136px;height:136px;margin:18px;border-radius:50%;color:var(--hero-ink);background:var(--hero);position:relative;isolation:isolate}
+:is(.orb,[data-view=new][data-screen=home] #hearbar .wave)::before{content:"";position:absolute;z-index:-2;inset:-18px;border-radius:50%;background:var(--well);box-shadow:var(--in)}      /* a hollow, and the disc raised in it */
+:is(.orb,[data-view=new][data-screen=home] #hearbar .wave)::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:50%;background:inherit;box-shadow:4px 6px 12px var(--dk)}
+.orb .wave{margin:auto}
+:is(.orb,[data-view=new][data-screen=home] #hearbar) .wave{--bw:9px;--bh:64px;gap:8px}
+[data-view=new][data-screen=home] footer{order:-1;padding-block:44px 28px;border:0}
+[data-view=new][data-screen=home] #hearbar{gap:var(--s5)}
+[data-view=new][data-screen=home] #askt{display:block;font-size:calc(clamp(30px,4.6cqw,54px)*var(--k))}
+[data-view=new][data-screen=home] #micstate{margin-top:var(--s2);font-size:30px}
+[data-view=new][data-screen=home] :is(#heardtext,#hint){margin-top:2px;font-size:20px}
+[data-view=new][data-screen=home] #hearbar[data-state=micoff] .wave{background:var(--slab);color:var(--mist)}
+[data-view=new][data-screen=home] #hearbar[data-state=hearing] .wave::after{box-shadow:0 0 0 calc(3px + 13px*var(--v,0)) var(--frost)}   /* a ring that grows with the voice */
+@container mid (min-width:900px) and (min-height:820px){
+  [data-view=new][data-screen=home]:not(.scrolled) #hearbar .wave{--bw:11px;--bh:84px;width:176px;height:176px;gap:10px}
+  [data-view=new][data-screen=home] #askt{font-size:calc(58px*var(--k))}}
+[data-view=new][data-screen=home].scrolled #mid footer{padding-block:10px;border-bottom:1px solid var(--line)}
+[data-view=new][data-screen=home].scrolled #mid #hearbar{gap:var(--s4)}
+[data-view=new][data-screen=home].scrolled #mid #hearbar .wave{--bw:6px;--bh:36px;gap:5px;width:84px;height:58px;margin:0;border-radius:14px}
+[data-view=new][data-screen=home].scrolled #mid .wave::before,[data-view=new][data-screen=home].scrolled #mid .wave::after{display:none}
+[data-view=new][data-screen=home].scrolled :is(#askt,#hint){display:none!important}
 .held #heardtext{display:none}.held #hint{display:block!important}
 :root[data-palette=olive] .toned{filter:url(#tone-olive)}
 [data-screen=add] footer{display:none}                     /* nothing listens for commands there; dictation has its own button */
@@ -235,15 +291,18 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 #talk .lines{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 main:has(#talk:not([hidden])){overflow:hidden}
 
-/* ---- a pan warning turns the whole centre ivory. Nothing else may use a large light area ---- */
-body:has(#warn:not([hidden])) #mid{--ink:var(--hero-ink);--mist:#33454F;--line:#CFC6AC;--frost:#6F8792;--btn:var(--hero-ink);--btn-ink:var(--hero);--focus:var(--hero-ink);--dk:#B9AF93;--lt:#FFF;--out:4px 5px 10px var(--dk);background:var(--hero)}
-body:has(#warn:not([hidden])) :is(#cam,#pic){--ink:var(--hero);background:var(--hero-ink)}
-body:has(#warn:not([hidden])) #sees{background:var(--hero-ink)}
-body:has(#warn:not([hidden])) :is(#next,#yes){color:var(--btn-ink);background:var(--btn)}
-body:has(#warn:not([hidden])) #hearbar .wave{color:var(--hero);background:var(--hero-ink)!important;box-shadow:none}
-body:has(#warn:not([hidden])) :is(#left,#right)>*{opacity:.45}
+/* ---- a pan warning turns the whole centre ivory, in a heavy black frame that no other page has (home is ivory too) ---- */
+body.warned #mid{--ink:var(--hero-ink);--mist:#33454F;--line:#CFC6AC;--frost:#6F8792;--btn:var(--hero-ink);--btn-ink:var(--hero);--focus:var(--hero-ink);--dk:#B9AF93;--lt:#FFF;--out:4px 5px 10px var(--dk);background:var(--hero)}
+body.warned #mid::after{content:"";position:absolute;z-index:2;inset:0;border:8px solid var(--hero-ink);pointer-events:none}
+body.warned :is(#cam,#pic){--ink:var(--hero);background:var(--hero-ink)}
+body.warned #sees{background:var(--hero-ink)}
+body.warned #stop{box-shadow:var(--out)}                    /* the one solid button */
+body.warned :is(#repeat,#next,#no,#yes){color:var(--hero-ink);background:var(--hero);box-shadow:inset 0 0 0 2.5px var(--hero-ink)}
+body.warned #hearbar .wave{color:var(--hero);background:var(--hero-ink)!important;box-shadow:none}
+body.warned :is(#left,#right)>*{opacity:.45}
+body:not(.warned) #warn{display:none}         /* one left behind when the dish was closed */
 #warn{display:grid;gap:var(--s4);animation:alarm .3s var(--ease)}
-#words:has(#warn:not([hidden])) section{display:none}
+.warned #words section{display:none}
 #warntext{font-size:calc(clamp(32px,2cqw + 25px,50px)*var(--k));line-height:1.18}
 #warnstep{font-size:20px;color:var(--mist)}
 .tri{width:clamp(76px,10cqw,108px);height:auto;overflow:visible;animation:knock 1.6s .5s var(--ease) infinite}
@@ -252,42 +311,58 @@ body:has(#warn:not([hidden])) :is(#left,#right)>*{opacity:.45}
 /* ---- narrow: the picture above the words ---- */
 @container mid (max-width:639px){
   #plate{grid-template:minmax(96px,29cqh) minmax(0,1fr)/minmax(0,1fr)}
-  #plate[data-pic=no]:has(#confirm:not([hidden])){grid-template-rows:minmax(0,1fr)}
-  :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #plate:not([data-pic=no]:has(#confirm:not([hidden]))):not(:has(#warn:not([hidden]))):not(:has(#unsure:not([hidden]))){grid-template-rows:minmax(84px,22cqh) minmax(0,1fr)}
-  #pic{border-radius:6px}
+  [data-screen=confirm] #plate[data-pic=no]{grid-template-rows:minmax(0,1fr)}
+  :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) body:not(.warned,.unsure,[data-screen=confirm]) #plate:not([data-pic=no]){grid-template-rows:minmax(84px,22cqh) minmax(0,1fr)}
   #words{padding:var(--s3) 0 0;align-content:safe start}
   #words section{gap:var(--s2)}
   /* the dish and the real pan side by side, half each */
-  #plate[data-cam=inset]:not(:has(:is(#camera,#unsure,#warn,#confirm):not([hidden]))) #cam{inset:0 0 0 auto;width:50%;height:auto;aspect-ratio:auto;border:0;border-inline-start:2px solid var(--ground);border-radius:0}
-  body:not(.done) #plate[data-cam=inset]:not(:has(:is(#camera,#unsure,#warn,#confirm):not([hidden]))) .stage{inset-inline-end:50%}
-  #plate:has(:is(#warn,#unsure):not([hidden])){grid-template-rows:minmax(84px,17cqh) minmax(0,1fr)}
-  #plate:has(#confirm:not([hidden])){grid-template-rows:minmax(84px,19cqh) minmax(0,1fr)}
+  [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] #cam{inset:0 0 0 auto;width:50%;height:auto;aspect-ratio:auto;border:0;border-inline-start:2px solid var(--ground);border-radius:0}
+  [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] .stage{inset-inline-end:50%}
+  [data-screen=confirm] #plate:not([data-pic=no]){grid-template-rows:minmax(80px,14cqh) minmax(0,1fr)}
+  [data-screen=confirm] #hearbar{min-height:0}#confirm [data-t=ingredients]{margin-top:4px}#savedish{margin-block:4px}
   /* the words come first; the picture takes what is left */
-  body:not(.done) #plate:has(:is(#cooking,#camera,#warn):not([hidden])){grid-template-rows:minmax(84px,1fr) minmax(0,auto)!important}
-  #cooking:has(:is(#unsure,#blind):not([hidden])) :is(#now,#cue){font-size:calc(18px*max(.9,var(--k)));line-height:1.3}
+  :is([data-screen=cooking],[data-screen=camera]):not(.done) #plate{grid-template-rows:minmax(84px,1fr) minmax(0,auto)!important}
+  :is(.unsure,.blind) #cooking :is(#now,#cue){font-size:calc(18px*max(.9,var(--k)));line-height:1.3}
   #unsure p{font-size:calc(20px*var(--k));margin-top:2px}
   #pic .stage img.cut{max-width:132cqh;max-height:none;width:132cqh}#pic .stage .floor{display:none}
   footer{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0}
-  #hearbar{gap:var(--s3)}#hearbar .wave{width:72px;height:54px}#hearbar .wave i{height:34px;width:5px}
-  #micstate{font-size:21px}#heardtext,#hint{font-size:17px;-webkit-line-clamp:1}
+  #hearbar{gap:var(--s3);min-height:70px}#hearbar .wave{--bw:5px;--bh:34px;width:72px;height:54px}      /* two lines of hint always fit, so nothing below or above moves */
+  #micstate{font-size:21px}#heardtext,#hint{font-size:17px}
   #acts{gap:10px}#acts{flex-wrap:wrap}#acts .soft{flex:1 1 0;min-width:min-content!important;overflow-wrap:normal;padding:6px 8px;font-size:calc(20px*max(.85,var(--k)))}
+  :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) [data-screen=cooking] #acts{gap:6px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) [data-screen=cooking] #acts .soft{padding-inline:4px;font-size:16px}
   #last{margin-bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 12px 0;font-size:17px;line-height:1.35}
-  #last p{display:block}#last p b{display:none}#last2{font-size:18px;margin-top:0}#whole{margin:0;min-height:40px}
+  #last p{display:block}#last p b{display:none}#last2{font-size:20px;line-height:1.3;margin-top:0}#last #last2 span{-webkit-line-clamp:4}#whole{margin:0;min-height:44px}
+  /* while cooking the box is always as high as four lines, so that Stop and the step stay where they are, whatever is said */
+  [data-screen=cooking]:not(.done) #last{display:grid;grid-template:44px minmax(0,1fr)/minmax(0,1fr) auto;column-gap:var(--s3);height:158px;padding-block:2px 6px}
+  [data-screen=cooking]:not(.done) #last1{align-self:center}[data-screen=cooking]:not(.done) #whole{grid-area:1/2}[data-screen=cooking]:not(.done) #last2{grid-area:2/1/3/3}
   #cname{font-size:calc(34px*var(--k))}#cing{column-gap:16px;font-size:17px;line-height:1.25}
   .prog{font-size:18px;grid-template-columns:auto 1fr;align-items:center;gap:var(--s3)}
   #warn{gap:var(--s2) 14px;grid-template-columns:auto minmax(0,1fr);align-items:start}#warntext{font-size:calc(31px*var(--k))}#warnstep{grid-column:2;font-size:18px}.tri{width:52px;margin-top:2px}
-  [data-screen=home] #hint{-webkit-line-clamp:2}
-  [data-screen=home][data-view=browse] #hearbar .wave,.orb{width:72px;height:72px}
-  [data-screen=home][data-view=browse] #hearbar .wave i{width:5px;height:34px}}
-@container mid (max-height:700px){#mid footer{padding-block:14px}#last{margin-bottom:14px;padding-block:8px 2px}#acts .soft{min-height:64px}#hearbar .wave{height:64px}}
+  [data-screen=home] footer{padding-block:10px calc(10px + env(safe-area-inset-bottom))}
+  [data-screen=home] #hearbar{gap:14px}[data-screen=home] #hearbar .wave{width:74px}
+  [data-screen=home] :is(#heardtext,#hint){font-size:calc(17px*max(.9,var(--k)));line-height:1.25;-webkit-line-clamp:3}
+  [data-screen=home] #hearbar{min-height:76px}                  /* the page does not move when the words change */
+  [data-screen=home] #micstate{font-size:26px}
+  [data-view=new][data-screen=home] footer{padding-block:22px 14px}
+  [data-view=new][data-screen=home] #hearbar{gap:var(--s4)}
+  [data-view=new][data-screen=home] #hearbar .wave{--bw:6px;--bh:44px;gap:6px;width:92px;height:92px;margin:11px}
+  [data-view=new][data-screen=home] #hearbar .wave::before{inset:-11px}
+  [data-view=new][data-screen=home] #micstate{font-size:23px;margin-top:4px}
+  [data-view=new][data-screen=home] :is(#heardtext,#hint){font-size:calc(18px*max(.9,var(--k)));-webkit-line-clamp:4}}
+@container mid (max-width:379px){[data-view=new][data-screen=home]:not(.scrolled) #hearbar{gap:12px}[data-view=new][data-screen=home]:not(.scrolled) #hearbar .wave{--bw:5px;--bh:36px;width:72px;height:72px}[data-view=new][data-screen=home] #askt{font-size:calc(27px*var(--k))}}
+@container mid (max-height:700px){#mid footer{padding-block:14px}[data-screen=home]:not([data-view=new]) #mid footer{padding-block:12px}[data-view=new][data-screen=home]:not(.scrolled) #mid footer{padding-block:20px 16px}
+  [data-view=new][data-screen=home]:not(.scrolled) #mid #hearbar .wave{width:104px;height:104px}#last{margin-bottom:14px;padding-block:8px 2px}#acts .soft{min-height:64px}#hearbar .wave{height:64px}}
 @container mid (max-height:700px) and (max-width:639px){
-  #last{position:relative;padding-block:6px}#whole{position:absolute;inset:0;opacity:0}   /* no room for the words: the two lines are the button */
-  #plate:has(#cooking:not([hidden])){grid-template-rows:minmax(80px,20cqh) minmax(0,1fr)}
-  #acts .soft{min-height:58px}#camera #tip{font-size:20px}#now{font-size:var(--step)}#now.long{font-size:calc(var(--step)*.9)}#warntext{font-size:calc(27px*var(--k))}#words section{gap:6px}.prog{font-size:17px}#hearbar .wave{height:46px}#cam{aspect-ratio:1.3}}
+  body[data-screen=cooking]:not(.done) #plate{grid-template-rows:minmax(56px,1fr) minmax(0,auto)!important}
+  [data-screen=cooking] #mid footer{padding-block:8px;gap:8px}[data-screen=cooking]:not(.done) #last{height:154px;margin-bottom:calc(8px + env(safe-area-inset-bottom))}#last #last2{line-height:1.25}
+  .reviewing #mid footer{flex-direction:row}.reviewing #hearbar{flex:none}.reviewing #hearbar>div{display:none}.reviewing #acts{flex:1}.reviewing #now{font-size:calc(22px*var(--k))}.reviewing .rev-more{gap:4px}[data-screen=cooking] #plate[data-pic] #sees b{font-size:20px}
+  #acts .soft{min-height:54px}#camera #tip{font-size:20px}#now{font-size:var(--step)}#now.long{font-size:calc(var(--step)*.9)}#warntext{font-size:calc(27px*var(--k))}#words section{gap:6px}.prog{font-size:17px}#hearbar .wave{height:46px}#cam{aspect-ratio:1.3}}
 @media (max-height:700px){:is([data-screen=confirm],[data-screen=camera],[data-screen=cooking]) main{padding-block:14px 0!important}}
 [data-size=phone]:is([data-screen=confirm],[data-screen=camera],[data-screen=cooking]) main{padding-block:8px 0!important}
 /* a phone on its side: only what is needed to cook */
-@media (max-height:480px){#words .tri{width:48px}#words #warntext{font-size:calc(30px*max(.86,var(--k)));line-height:1.15}#cooking:has(:is(#unsure,#blind):not([hidden])) :is(#now,#cue){font-size:18px;line-height:1.3}#words section{gap:6px}#micstate{font-size:21px;white-space:nowrap}#warnstep{display:none}#last{display:none}#mid footer{padding-block:8px}#acts .soft{min-height:56px}#mid{--step:calc(24px*var(--k))}}
+@media (max-height:480px){#words .tri{width:48px}#words #warntext{font-size:calc(30px*max(.86,var(--k)));line-height:1.15}:is(.unsure,.blind) #cooking :is(#now,#cue){font-size:18px;line-height:1.3}#words section{gap:6px}#micstate{font-size:21px;white-space:nowrap}#warnstep{display:none}#last{display:none}#mid footer{padding-block:8px}#acts .soft{min-height:56px}#mid{--step:calc(24px*var(--k))}
+  [data-screen=home] #mid footer{padding-block:6px!important}[data-screen=home] #mid #hearbar{min-height:0}[data-screen=home] #mid #hearbar .wave{--bh:28px!important;width:66px!important;height:44px!important}
+  [data-view=new][data-screen=home] #mid #hearbar .wave{--bw:6px;gap:5px;margin:0;border-radius:12px}[data-view=new][data-screen=home] #mid .wave::before,[data-view=new][data-screen=home] #mid .wave::after,[data-view=new] #hint{display:none!important}[data-view=new][data-screen=home] #askt{font-size:calc(26px*var(--k))}}
 
 /* ---- start ---- */
 #begin{position:fixed;inset:0;z-index:9;width:100%;padding:24px 28px calc(28px + env(safe-area-inset-bottom));background:var(--ground);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow-y:auto;text-align:center}

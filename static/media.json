@@ -1,4 +1,11 @@
 {
- "paneer-butter-masala": {"image": "/static/pan.svg", "cutout": true, "round": true, "credit": "", "videos": []},
- "tea": {"image": "", "cutout": false, "credit": "", "videos": [{"src": "/static/demo/tea.mp4", "label": "sampletea"}]}
+ "paneer-butter-masala": {"image": "/static/dishes/paneer-butter-masala.webp", "cutout": false, "focus": "50% 78%", "credit": "", "videos": []},
+ "tea": {"image": "", "cutout": false, "credit": "", "videos": [{"src": "/static/demo/tea.mp4", "label": "sampletea"}]},
+ "veg-biryani": {"image": "/static/dishes/veg-biryani.webp", "cutout": false, "credit": "", "videos": []},
+ "misal-pav": {"credit": "", "videos": [], "image": "/static/dishes/misal-pav.webp", "cutout": false},
+ "pav-bhaji": {"credit": "", "videos": [], "image": "/static/dishes/pav-bhaji.webp", "cutout": false, "focus": "50% 78%"},
+ "sev-tameta": {"credit": "", "videos": [], "image": "/static/dishes/sev-tameta.webp", "cutout": false},
+ "alur-dom": {"credit": "", "videos": [], "image": "/static/dishes/alur-dom.webp", "cutout": false, "focus": "32% 50%"},
+ "vrat-aloo": {"credit": "", "videos": [], "image": "/static/dishes/vrat-aloo.webp", "cutout": false, "focus": "26% 50%"},
+ "rava-kesari": {"credit": "", "videos": [], "image": "/static/dishes/rava-kesari.webp", "cutout": false}
 }

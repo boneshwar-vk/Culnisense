@@ -1,0 +1,26 @@
+/* New chat, below the voice panel: a dish to go on with, dishes to say or tap, and the other ways in. Flat rows; only Resume and Add are raised. */
+#v-new{container:new/inline-size;max-width:1120px;padding-bottom:var(--s5)}
+#v-new h2{font-size:calc(24px*var(--k))}
+.n-on{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3) var(--s5);margin-bottom:var(--s5);padding-block:var(--s4);border-block:1px solid var(--line)}
+#v-new .n-on h2{font-size:calc(30px*var(--k))}
+.n-on .soft{min-width:160px;min-height:60px;font-size:20px}
+/* four photographs, only on a high screen */
+.n-pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4);margin-bottom:var(--s5)}
+.n-pics button{display:grid;gap:var(--s2);align-content:start;width:100%;height:100%}
+.n-pics img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+@media (hover:hover){.n-pics button:hover .n-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
+.n-two{display:grid;gap:var(--s4)}
+.n-say ul{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s4);margin-top:var(--s2)}
+.n-say li{border-bottom:1px solid var(--line)}
+.n-dish{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);width:100%;min-height:58px;padding:13px 0}
+.n-name{font-size:calc(23px*var(--k));font-weight:var(--wb);line-height:var(--lh);overflow-wrap:anywhere}
+.n-dish .mist{flex:none;font-variant-numeric:tabular-nums}
+@media (hover:hover){.n-dish:hover .n-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
+.n-ways{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;justify-items:start;gap:var(--s3) var(--s4)}
+.n-ways>:is(h2,.link){grid-column:1/-1}.n-ways .link{text-wrap:balance}
+.n-find{display:flex;align-items:center;gap:var(--s3);min-height:60px;color:var(--mist);font-size:20px}
+.n-ways .soft{min-height:60px;max-width:52cqw}
+@container new (max-width:819px){.n-ways h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@container new (max-width:559px){.n-pics{gap:10px;margin-bottom:var(--s4)}.n-pics img{aspect-ratio:1}#v-new .n-pics .n-name{font-size:calc(17px*max(.9,var(--k)))}.n-dish .mist{display:none}.n-name{font-size:calc(21px*var(--k))}.n-dish{min-height:54px;padding-block:12px}.n-on .soft{min-width:128px}.n-ways .soft{padding-inline:12px;font-size:17px}.n-on{margin-bottom:var(--s4);padding-block:var(--s3)}}
+@container new (min-width:560px){.n-say ul{column-gap:var(--s5)}}
+@container new (min-width:820px){.n-two{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:var(--s6)}.n-ways{grid-template-columns:minmax(0,1fr);gap:var(--s4)}.n-ways .soft{min-width:200px;max-width:none}}

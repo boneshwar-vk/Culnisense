@@ -1,29 +1,46 @@
-// Home: the contents page of the cookbook, one category, one plan, and search. Everything here comes from S.items and Records.
+// Home: the name, one photograph for each kitchen, and a few ways in. Then one category, one plan, and search. Everything here comes from S.items and Records.
 const Home = (() => {
   const FIRST = 'paneer-butter-masala';
   const LISTS = {                                            // a dish in no list is still under "All dishes"
-    breakfast: ['upma', 'poha', 'txt-lemon-poha', 'plain-dosa', 'besan-chilla', 'omelette', 'egg-bhurji', 'sweet-pongal', 'vegetable-maggi'],
-    rice: ['tomato-rice', 'lemon-rice', 'jeera-rice', 'curd-rice', 'vegetable-pulao', 'khichdi'],
-    curries: [FIRST, 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam'],
-    sweets: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'sweet-pongal']
+    breakfast: ['upma', 'poha', 'txt-lemon-poha', 'plain-dosa', 'besan-chilla', 'omelette', 'egg-bhurji', 'sweet-pongal', 'sabudana-khichdi', 'vegetable-maggi'],
+    rice: ['veg-biryani', 'tomato-rice', 'lemon-rice', 'jeera-rice', 'curd-rice', 'vegetable-pulao', 'khichdi'],
+    curries: [FIRST, 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam', 'misal-pav', 'alur-dom', 'vrat-aloo', 'sev-tameta', 'cholar-dal'],
+    teatime: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'makhana-kheer', 'sweet-pongal']
   };
-  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma', 'tomato-rice', 'lemon-rice', 'paneer-bhurji'];
+  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma'];
   const PLANS = {
     planquick: ['lemon-rice', 'dal-tadka', 'besan-chilla', 'aloo-jeera', 'paneer-bhurji', 'rasam', 'curd-rice'],
     plansouth: ['onion-sambar', 'tomato-rice', 'cabbage-poriyal', 'rasam', 'upma', 'plain-dosa', 'sweet-pongal'],
     plannorth: ['chana-masala', 'aloo-gobi', 'jeera-rice', 'khichdi', 'bhindi-fry', 'dal-tadka', FIRST]
   };
-  const REGION = { South: 'rsouth', North: 'rnorth', West: 'rwest', 'All India': 'rall' };
+  const LABEL = { teatime: 'sweets' };                       // the word on the page, where it is not the key
+  const REGION = { South: 'rsouth', North: 'rnorth', West: 'rwest', East: 'reast', 'All India': 'rall' };
   const GROUPS = {
     ...Object.fromEntries(Object.entries(LISTS).map(([k, ids]) => [k, () => ids.map(dish).filter(Boolean)])),
     under15: () => items().filter(r => r.minutes > 0 && r.minutes < 15).sort((a, b) => a.minutes - b.minutes),
-    southind: () => items().filter(r => r.region === 'South'),
-    northind: () => items().filter(r => r.region === 'North'),
-    alldishes: () => [...items()].sort((a, b) => a.name.localeCompare(b.name))
+    alldishes: () => [...items()].sort((a, b) => a.name.localeCompare(b.name)),
+    ...Object.fromEntries(Kitchens.LIST.map(k => [k.key, () => k.ids.map(dish).filter(Boolean)]))
   };
 
   const items = () => S.items || [], dish = id => items().find(r => r.id === id);
-  const photo = id => (typeof Media === 'object' && Media || {})[id]?.image;
+  const label = key => S.t[LABEL[key] || Kitchens.LIST.find(k => k.key === key)?.title || key];
+  // A photograph, cut to its frame around the point media.json calls "focus". A dish without one gets nothing in its place.
+  // On the home page itself only a dish with a photograph is named, except the first dishes to learn and one that is half cooked.
+  // where: which place on the page this is, so that the same picture is used again and does not blink when the page is redrawn.
+  const kept = {}, shot = id => { const m = (typeof Media === 'object' && Media || {})[id]; return m?.image && !m.cutout ? m : null; };
+  function picture(id, where) {
+    const key = where + id, m = shot(id);
+    if (!m || kept[key]) return m && kept[key];
+    const ph = kept[key] = el('span', 'photo'), img = new Image();
+    img.alt = ''; img.loading = 'lazy'; img.width = 800; img.height = 600; img.style.objectPosition = m.focus || '';
+    img.onerror = () => ph.classList.add('lost'); img.src = m.image;
+    ph.append(img); return ph;
+  }
+  function ink(id) {                                          // a pen drawing from index.html
+    const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+    s.setAttribute('class', 'ink ' + id); s.setAttribute('viewBox', $(id).getAttribute('viewBox')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); s.append(u);
+    return s;
+  }
   const mins = r => r.minutes > 0 ? `${r.minutes} ${S.t.minstove}` : '';
   const facts = (...parts) => parts.filter(Boolean).join(', ');
   const steps = r => r.steps > 0 ? `${r.steps} ${S.t.steps}` : '';
@@ -46,54 +63,72 @@ const Home = (() => {
     if (key) box.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
 
-  // ---- the contents page ----
+  // ---- the home page ----
   let demo = false;
   fetch('/static/demo/tea.json', { method: 'HEAD' }).then(r => { demo = r.ok; if (demo) draw(); }).catch(() => {});
 
   function browse() {
-    fill($('v-browse'), demo && leave('link tryit', S.t.trydemo, startDemo, 'demo'), unfinished(), featured(), contents(), easy(), plans(), own(), everything());
+    const said = typeof Reviews === 'object' && Reviews.latest(), some = said && said.querySelector('ul'), week = plans();
+    if (some) { said.querySelector('h2').classList.add('ruled'); said.querySelectorAll('li').forEach(faces); }
+    else if (said) { said.className = 'unsaid'; said.querySelector('h2').remove(); }                   // no reviews yet: one line under the plans
+    fill($('v-browse'), masthead(), unfinished(), kitchens(), pair('two', how(), easy()),
+      ...some ? [said.querySelector('li') && said, week] : [week, said && said.textContent && said], ways());
+  }
+  function faces(li, n) {                                      // the dish beside what was said about it
+    const name = li.querySelector('.rev-dish')?.textContent, r = items().find(r => r.name === name), pic = r && picture(r.id, 'said-' + n);
+    if (pic) li.prepend(pic); else li.remove();
+  }
+  function pair(cls, ...parts) { const d = el('div', cls); d.append(...parts.filter(Boolean)); return d; }
+  function masthead() {
+    const h = el('header', 'mast'), name = el('div', 'name'), acts = el('div', 'acts'), shelf = el('div', 'shelf');
+    const act = (key, icon) => { const b = button(key === 'search' ? 'soft' : 'quiet', '', () => view(key), key); b.append(symbol(icon), el('span', '', S.t[key])); return b; };
+    name.append(el('h1', '', 'Culnisense'), el('p', '', S.t.motto));
+    acts.append(act('saved', 'i-save'), act('search', 'i-find'));
+    shelf.append(ink('h-dabba'), ink('h-chai'));               // large, and running off the edge of the band
+    h.append(name, acts, shelf);
+    return h;
+  }
+  function symbol(id) { const s = ink(id); s.setAttribute('class', 'i'); return s; }
+  function kitchens() {
+    const tiles = Kitchens.LIST.map(k => {
+      const open = button('open', '', () => view('group', k.key), 'kit-' + k.key), r = dish(k.dish);
+      open.append(...[picture(k.dish, 'kit-'), el('span', 'tag', S.t[k.tag])].filter(Boolean)); open.setAttribute('aria-label', S.t[k.title]);
+      return [open, r && cook('dishname', r, 'cover-')];
+    });
+    const s = section('', el('h2', 'ruled', S.t.kitchenhead), list('kitchens', tiles));
+    s.lastChild.setAttribute('role', 'list'); return s;
   }
   function unfinished() {
     const c = Records.all().find(Records.canContinue);
     if (!c) return;
-    const row = el('section', 'resume'), words = el('div');
-    words.append(el('p', 'mist', S.t.continue), el('h2', 'big', dish(c.dish)?.name || c.name), el('p', 'mist', `${S.t.step} ${c.step + 1} / ${c.steps}`));
-    row.append(words, leave('soft', S.t.resume, () => resumeChat(c.id), 'resume'));
+    const row = el('section', 'resume'), words = el('div'), pic = dish(c.dish) && picture(c.dish, 'resume-');
+    words.append(el('p', 'mist', `${S.t.continue}, ${S.t.step} ${c.step + 1}\u00a0/\u00a0${c.steps}`), el('h2', 'big', dish(c.dish)?.name || c.name));
+    if (pic) row.append(pic);
+    row.append(words, leave('soft primary', S.t.resume, () => resumeChat(c.id), 'resume'));
     return row;
   }
-  // The picture stands in a fixed frame: a see-through photo or a canvas can take the place of the img with no other change.
-  function featured() {
-    const r = dish(FIRST);
-    if (!r) return;
-    const s = el('section', 'feature'), frame = el('div', 'frame'), stage = el('div', 'stage'), plate = el('div', 'dish'), words = el('div', 'words'), img = new Image();
-    img.src = photo(r.id) || '/static/pan.svg'; img.alt = ''; img.className = !photo(r.id) || Media[r.id].round ? 'cut round' : Media[r.id].cutout ? 'cut' : '';
-    plate.append(img); stage.append(el('div', 'floor'), plate); frame.append(stage);
-    words.append(el('h2', '', r.name), el('p', 'mist', facts(mins(r), steps(r))), leave('soft primary', S.t.cookthis, () => openRecipe(r.id), 'cookthis'));
-    s.append(frame, words);
+  function how() {
+    const s = section(S.t.howit, list('steps', [S.t.how1, S.t.how2, S.t.how3].map(t => el('span', '', t))));
+    s.className = 'how-to'; s.append(ink('h-chai'));
+    if (demo) s.append(leave('link', S.t.trydemo, startDemo, 'demo'));
     return s;
   }
-  function contents() {
-    return section(S.t.browse, list('lines contents', Object.keys(GROUPS).map(k => {
+  const time = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
+  function easy() {
+    const all = EASY.map(dish).filter(Boolean);
+    if (!all.length) return;
+    const s = section(S.t.goodfirst, list('', all.map(r => {
+      const b = cook('withphoto', r, 'easy-'); b.replaceChildren(...[picture(r.id, 'easy-'), el('span', 'what', r.name), el('span', 'mist', time(r))].filter(Boolean)); return b;
+    })));
+    s.className = 'first'; return s;
+  }
+  function ways() {                                            // the lists that are not a kitchen
+    const own = Records.recipes().length;
+    return section(S.t.waysmore, list('lines ways', ['breakfast', 'rice', 'curries', 'teatime', 'under15', 'alldishes', own && 'yourrecipes'].filter(Boolean).map(k => {
       const b = button('line', '', () => view('group', k), 'group-' + k);
-      b.append(el('span', '', S.t[k]), el('span', 'mist', String(GROUPS[k]().length)));
+      b.append(el('span', '', label(k)), el('span', 'mist', String(GROUPS[k] ? GROUPS[k]().length : own)));
       return b;
     })));
-  }
-  function easy() {
-    const all = EASY.map(dish).filter(Boolean), shown = all.filter(r => photo(r.id));
-    if (!all.length) return;
-    const pics = shown.slice(0, shown.length - shown.length % 4), rest = all.filter(r => !pics.includes(r));     // whole rows of pictures, or none
-    return section(S.t.goodfirst,
-      pics.length && list('pictures', pics.map(r => {
-        const b = cook('picture', r, 'easy-'), img = new Image();
-        img.src = photo(r.id); img.alt = ''; img.loading = 'lazy'; img.className = 'toned';
-        img.onerror = () => img.remove();
-        b.replaceChildren(img, el('span', '', r.name), el('span', 'mist', mins(r))); return b;
-      })),
-      rest.length && list('lines index', rest.map(r => {
-        const b = cook('line', r, 'easy-');
-        b.replaceChildren(el('span', '', r.name), el('span', 'mist', r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '')); return b;
-      })));
   }
 
   // ---- plans: seven dinners, starting on the day the cook chose the plan, then again from the first ----
@@ -109,24 +144,33 @@ const Home = (() => {
     return Intl.DateTimeFormat.supportedLocalesOf(S.lang.replace(/^od/, 'or')).length ? date({ weekday: 'long' }, d) : S.t['day' + d.getDay()];     // Chrome has no Odia days
   }
   function plans() {
-    const p = Records.plan(), r = p && PLANS[p.key] && dish(PLANS[p.key][offset(p.key)]);
+    const p = Records.plan(), r = p && PLANS[p.key] && dish(PLANS[p.key][offset(p.key)]), pic = r && picture(r.id, 'today-');
     let today;
     if (r) {
-      today = el('div', 'today');
-      today.append(el('p', 'mist', `${S.t.today}, ${S.t[p.key]}`), cook('big', r, 'today-'), el('p', 'mist', facts(mins(r), steps(r))));
+      const words = el('div');
+      today = el('div', 'today'); if (pic) today.append(pic); today.append(words);
+      words.append(...pic ? [el('p', 'mist', `${S.t.today}, ${S.t[p.key]}`), cook('big', r, 'today-')] : [el('p', 'mist', S.t.today), button('big', S.t[p.key], () => view('plan', p.key), 'today-plan')],
+        el('p', 'mist', facts(mins(r), steps(r))));
     }
     return section(S.t.plans, today, list('plans', Object.entries(PLANS).map(([k, ids]) => {
-      const b = button('plan', '', () => view('plan', k), 'plan-' + k);
-      b.append(el('span', 'name', S.t[k]), el('span', 'mist', facts(...ids.map(id => dish(id)?.name))));
+      const b = button('plan', '', () => view('plan', k), 'plan-' + k), week = el('span', 'week7'), words = el('span');
+      if (ids.every(shot)) { week.append(...ids.map(id => picture(id, k + '-'))); b.append(week); }      // the whole week in pictures, or none
+      b.append(words);
+      words.append(el('span', 'name', S.t[k]), el('span', 'mist', inshort(ids)));
       return b;
     })));
+  }
+
+  function inshort(ids) {                                      // how many dinners, and the shortest and the longest time on the stove
+    const all = ids.map(dish).filter(Boolean), m = all.map(r => r.minutes).filter(n => n > 0), a = Math.min(...m), b = Math.max(...m);
+    return facts(`${all.length} ${S.t.dinners}`, m.length && `${a === b ? a : `${a}–${b}`} ${S.t.minstove}`);
   }
 
   // ---- own recipes: opened from the browser's copy if the server has forgotten them (see fetchRecipe) ----
   const mine = (cls, body, where) => leave(cls, dish(body.id)?.name || body.name, () => openRecipe(body.id), where + body.id);
   function own() {
     const bodies = Records.recipes();
-    if (bodies.length) return section(S.t.yourrecipes, list('lines rows', bodies.map(r => [mine('name', r, 'own-'), el('p', 'mist', S.t.addedby)])));
+    fill($('v-group'), back(), el('h1', '', S.t.yourrecipes), bodies.length ? list('lines rows', bodies.map(r => [mine('name', r, 'own-'), el('p', 'mist', S.t.addedby)])) : el('p', 'mist', S.t.nogroup));
   }
   function everything() {
     const all = GROUPS.alldishes();
@@ -134,15 +178,36 @@ const Home = (() => {
   }
 
   // ---- one category ----
-  const back = () => button('link back', S.t.allrecipes, () => view('browse'), 'back');
+  const back = () => button('link back', S.t.home, () => view('browse'), 'back');
   const eggs = r => ({ egg: S.t.hasegg, vegetarian: '', vegan: '' })[r.diet || 'vegetarian'] ?? S.t.hasmeat;
+  const about = r => { const tags = Kitchens.of(r.id); return facts(mins(r), !tags.length && (S.t[REGION[r.region]] || r.region), eggs(r)); };     // the tags say where it is from
+  function under(r, here) {                                    // tags, but not that of the list it is in, and what cooks gave it
+    const row = el('p', 'tags'), stars = typeof Reviews === 'object' && Reviews.short(r.id);
+    row.append(...Kitchens.of(r.id).filter(t => t !== here).map(t => el('span', 'tag', t)));
+    if (stars) { const s = el('span', 'given', stars); s.setAttribute('aria-label', `${S.t.revs || ''} ${stars}`); s.setAttribute('role', 'img'); row.append(s); }
+    return row.childNodes.length && row;
+  }
+  function saver(r) {
+    const on = Records.isSaved(r.id), b = button('keep', '', () => Records.toggleSave(r.id), 'save-' + r.id);
+    b.append(symbol('i-save')); b.setAttribute('aria-pressed', on); b.title = on ? S.t.saved : S.t.save; b.setAttribute('aria-label', `${b.title}, ${r.name}`);
+    return b;
+  }
   function group() {
-    const key = GROUPS[S.arg] ? S.arg : 'alldishes', rows = GROUPS[key]();
-    fill($('v-group'), back(), el('h1', '', S.t[key]), rows.length ? list('lines rows wide', rows.map(r => {
-      const words = el('div'), save = button('keep', '', () => Records.toggleSave(r.id), 'save-' + r.id), on = Records.isSaved(r.id);
-      words.append(cook('name', r, 'open-'), el('p', 'mist', facts(mins(r), S.t[REGION[r.region]] || r.region, eggs(r))));
-      save.append(document.querySelector('#left .i').cloneNode(true)); save.querySelector('use').setAttribute('href', '#i-save'); save.setAttribute('aria-pressed', on); save.title = on ? S.t.saved : S.t.save; save.setAttribute('aria-label', `${save.title}, ${r.name}`);
-      return [words, save];
+    if (S.arg === 'yourrecipes') return own();
+    const key = GROUPS[S.arg] ? S.arg : 'alldishes', kit = Kitchens.LIST.find(k => k.key === key), note = kit && S.t[key + 'note'];
+    const all = GROUPS[key](), first = kit && dish(kit.dish), here = kit && S.t[kit.tag], pics = r => shot(r.id) ? 0 : 1;
+    const rows = all.filter(r => r !== first); if (kit) rows.sort((a, b) => pics(a) - pics(b));      // those with a photograph first
+    let lead;
+    if (first) {                                               // the dish on the cover, larger
+      const words = el('div', 'words'), acts = el('div', 'acts');
+      acts.append(leave('soft primary', S.t.cookthis, () => openRecipe(first.id), 'cookthis'), saver(first));
+      words.append(...[el('h2', '', first.name), el('p', 'mist', about(first)), under(first, here), acts].filter(Boolean));
+      lead = el('section', 'cover'); lead.append(...[picture(first.id, 'cover-'), words].filter(Boolean));
+    }
+    fill($('v-group'), back(), el('h1', '', label(key)), note && el('p', 'note', note), lead, all.length ? list('lines rows wide', rows.map(r => {
+      const words = el('div');
+      words.append(...[cook('name', r, 'open-'), el('p', 'mist', about(r)), under(r, here)].filter(Boolean));
+      return [picture(r.id, 'row-'), words, saver(r)];
     })) : el('p', 'mist', S.t.nogroup));
   }
 
@@ -198,24 +263,34 @@ const Home = (() => {
     $('searchname').textContent = S.t.search; find();
   }
   function find() {
-    const words = plain(field.value).split(/\s+/).filter(Boolean), has = text => words.every(w => plain(text).includes(w));
+    const typed = plain(field.value).split(/\s+/).filter(Boolean), main = typed.filter(w => !/^(food|dish|dishes|recipe|recipes)$/.test(w)), words = main.length ? main : typed;      // 'jain food' is 'jain'
+    const has = text => words.every(w => plain(text).includes(w));
     if (!words.length) return fill(results, el('p', 'mist', S.t.searchhint), everything());
     const starts = r => plain(r.name).startsWith(words[0]) || r.id.startsWith(words[0]);
-    const found = items().filter(r => has(`${r.name} ${r.id.replace(/-/g, ' ')}`)).sort((a, b) => starts(b) - starts(a));
+    const title = r => `${r.name} ${r.id.replace(/-/g, ' ')}`, begins = (w, text) => plain(text).split(/[\s()]+/).some(t => t.startsWith(w.replace(/y$/, 'i')) || t.startsWith(w));      // curry, curries
+    const kinds = Object.keys(GROUPS).map(k => ({ k, text: [k, label(k), S.t[Kitchens.LIST.find(x => x.key === k)?.tag]].join(' '), ids: GROUPS[k]().map(r => r.id) }));      // "jain", "vrat", "breakfast"
+    const lists = kinds.filter(g => g.ids.length && words.every(w => begins(w, g.text)))
+      .sort((a, b) => plain(label(b.k)).startsWith(words[0]) - plain(label(a.k)).startsWith(words[0]));
+    const kindsOf = r => kinds.filter(g => g.k !== 'alldishes' && g.ids.includes(r.id)).map(g => g.text).join(' ');
+    const found = items().filter(r => { const its = kindsOf(r); return words.every(w => plain(title(r)).includes(w) || begins(w, its)); })
+      .sort((a, b) => has(title(b)) - has(title(a)) || starts(b) - starts(a));
+    const same = found.find(r => plain(r.name) === typed.join(' ')), line = r => [cook('name', r, 'find-'), el('p', 'mist', mins(r))];      // a dish of exactly this name stays first
     const lost = Records.recipes().filter(b => !dish(b.id) && has(b.name));
     const chats = Records.all().map(c => ({ c, line: c.lines.find(l => has(l.text)) })).filter(({ c, line }) => line || has(`${dish(c.dish)?.name || ''} ${c.name} ${c.dish || ''}`));
-    count.textContent = `${found.length + lost.length} ${S.t.dishes}, ${chats.length} ${S.t.pastchats}`;      // for a screen reader: the numbers, not the whole list
+    count.textContent = `${lists.map(g => label(g.k) + ', ').join('')}${found.length + lost.length} ${S.t.dishes}, ${chats.length} ${S.t.pastchats}`;      // for a screen reader: the numbers, not the whole list
     fill(results,
-      found.length + lost.length && section(S.t.dishes, list('lines rows', [
+      found.length + lost.length + lists.length && section(S.t.dishes, list('lines rows', [
+        ...same ? [line(same)] : [],
+        ...lists.map(g => [button('name', label(g.k), () => view('group', g.k), 'list-' + g.k), el('p', 'mist', `${g.ids.length} ${S.t.dishes.toLowerCase()}`)]),
         ...lost.map(b => [mine('name', b, 'find-'), el('p', 'mist', S.t.addedby)]),
-        ...found.map(r => [cook('name', r, 'find-'), el('p', 'mist', mins(r))])])),
+        ...found.filter(r => r !== same).map(line)])),
       chats.length && section(S.t.pastchats, list('lines rows', chats.slice(0, 20).map(({ c, line }) => {
-        const words = el('div');
-        words.append(leave('name', dish(c.dish)?.name || c.name, () => view('chat', c.id), 'chat-' + c.id),
+        const box = el('div');
+        box.append(leave('name', dish(c.dish)?.name || c.name, () => view('chat', c.id), 'chat-' + c.id),
           el('p', 'mist', line ? cut(line.text, words[0]) : date({ day: 'numeric', month: 'long' }, new Date(c.updated))));
-        return words;
+        return box;
       }))),
-      !(found.length + lost.length + chats.length) && el('p', 'mist', S.t.nofind));
+      !(found.length + lost.length + lists.length + chats.length) && el('p', 'mist', S.t.nofind));
   }
   function cut(text, word) {                                  // a long line, cut at a space a little before the word
     const at = plain(text).indexOf(word), from = at > 60 ? text.lastIndexOf(' ', at - 30) + 1 : 0, rest = text.slice(from);
@@ -226,7 +301,7 @@ const Home = (() => {
   for (const v of ['browse', 'group', 'plan', 'search']) $('v-' + v).classList.add('book');
   const DRAW = { browse, group, plan, search };
   function draw() { if (S.t && S.items && DRAW[S.view]) DRAW[S.view](); }
-  for (const e of ['c-items', 'c-view', 'c-language', 'c-record', 'c-screen']) addEventListener(e, () => {
+  for (const e of ['c-items', 'c-view', 'c-language', 'c-record', 'c-screen', 'c-reviews']) addEventListener(e, () => {
     if (S.screen && S.screen !== 'home') return;               // nobody sees it while cooking; "c-screen" draws it on the way back
     draw();
     if (e === 'c-view' && S.view === 'search') field.focus();

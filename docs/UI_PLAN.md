@@ -1,6 +1,8 @@
 # Culnisense: plan for the new workspace UI
 
-Status: a plan for approval. Nothing in the app has changed yet. Written 26 December 2026, demo on 30 December.
+Status: built. Written as a plan on 26 December 2026. Changed since then, on 27 December, at the owner's wish: the home page opens with
+eight tagged dish photos (South, North, Jain and so on), there are 40 dishes and cooks' reviews, New chat is a page of its own, and the
+home page can be black ice (the default) or ivory. Where this text and the app differ, the app is right.
 
 The pictures are drawings at real screen sizes with sample text, not screenshots of a working app. The curry is a stand-in
 until your paneer butter masala photo arrives.

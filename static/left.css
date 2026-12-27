@@ -13,14 +13,14 @@
 .l-words>small{font-size:16px}
 .l-link:has(small){padding-block:9px}
 .l-link[aria-current],#left .on .l-open{background:var(--well);box-shadow:var(--in)}
-.l-chats{display:none}
+.l-chats,.l-home{display:none}
 @media (hover:hover){.l-link:hover .l-words>span,.l-open:hover .l-name,.l-brand:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
 
 .l-past{flex:1 0 176px;display:flex;flex-direction:column;min-height:0;margin-top:var(--s4)}
 .l-past h2{flex:none;padding:0 12px 6px;font-size:17px;font-weight:var(--w)}
 .l-past>p{padding:0 12px;font-size:16px}
 .l-list{-webkit-mask:linear-gradient(#000 calc(100% - 24px),transparent);mask:linear-gradient(#000 calc(100% - 24px),transparent);padding-bottom:20px;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#credits{flex:none;margin:0 -12px;padding:10px 24px 14px;border-top:1px solid var(--line)}
+#credits{flex:none;display:grid;align-content:center;min-height:83px;margin:0 -12px;padding:10px 24px;border-top:1px solid var(--line)}      /* as high as the voice bar beside it */
 #credits:empty{display:none}
 
 /* a row: the name opens it, the small cross takes it away */
@@ -59,7 +59,7 @@
 /* ---- pages ---- */
 :is(#v-saved,#v-profile,#v-chat,#add){max-width:860px;margin-inline:0;padding-bottom:var(--s6)}
 :is(#v-saved,#v-profile,#v-chat,#add) h1{font-size:calc(40px*var(--k));margin:var(--s2) 0 var(--s3)}
-.l-head p{margin-top:calc(-1*var(--s2))}
+.l-head{display:flex;align-items:center;gap:var(--s4)}.l-head img{flex:none;width:132px;height:99px;object-fit:cover}.l-head p{margin-top:calc(-1*var(--s2))}
 .l-acts{display:flex;flex-wrap:wrap;gap:14px;margin:var(--s4) 0}
 .l-talk{padding-top:var(--s2);border-top:1px solid var(--line)}
 .l-empty{max-width:34em;padding-top:var(--s2);font-size:20px;line-height:1.4}
@@ -84,6 +84,11 @@
 .l-opt{display:flex;align-items:center;gap:14px;min-height:52px;padding:6px 14px;border-radius:10px;cursor:pointer}
 .l-opt input{flex:none;appearance:none;width:24px;height:24px;margin:0;border:2px solid var(--frost);border-radius:50%}
 .l-opt input:checked{border-color:var(--hero);background:radial-gradient(circle,var(--hero) 0 45%,transparent 50%)}
+/* the ground of that side with its ink on it */
+.l-tone{display:flex;align-items:center;gap:14px}.l-tone i{flex:none;width:44px;height:32px;border:1px solid var(--frost);border-radius:4px;background:linear-gradient(var(--on),var(--on)) 50% 50%/22px 5px no-repeat var(--in-it)}
+.l-tone .light{--in-it:#FBF5E4;--on:#101B23}.l-tone .dark{--in-it:#101B23;--on:#FBF5E4}
+[data-palette=olive] .l-tone .light{--in-it:#FBF1CF;--on:#2F3319}[data-palette=olive] .l-tone .dark{--in-it:#2F3319;--on:#F5E3A6}
+.l-opts+p{margin-top:var(--s2);padding-inline-start:14px}
 .l-opts .l-opt:has(:checked){background:var(--well);box-shadow:var(--in)}
 .l-opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:-3px}.l-opt input:focus-visible{outline:0}
 .l-laila{font-family:var(--laila)}.l-tiro{font-family:var(--tiro)}
