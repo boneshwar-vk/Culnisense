@@ -182,6 +182,8 @@ const Stock = (() => {
     ["Honey", "more", "g", 40, 250, 10, {"cup": 340, "d": 1.42, "keep": 540}, "shahad, madhu, pure honey"],
     ["Vinegar", "more", "ml", 15, 500, 5, {"cup": 240, "d": 1, "keep": 730}, "white vinegar, sirka"],
     ["Tomato ketchup", "more", "g", 80, 500, 20, {"cup": 270, "keep": 270, "open": 45}, "ketchup, tomato sauce"],
+    ["Green chutney", "more", "g", 30, 200, 30, {"cup": 250, "tsp": 5.2, "keep": 5}, "mint chutney, pudina chutney, coriander chutney, hari chutney, mint coriander chutney"],
+    ["Tamarind chutney", "more", "g", 20, 200, 30, {"cup": 290, "tsp": 6, "keep": 60}, "imli chutney, sweet chutney, meethi chutney, sweet tamarind chutney, date and tamarind chutney"],
     ["Soy sauce", "more", "ml", 15, 200, 5, {"cup": 280, "d": 1.17, "keep": 540}, "soya sauce, dark soy sauce"],
     ["Baking soda", "more", "g", 4, 100, 1, {"tsp": 4.8, "keep": 540}, "cooking soda, meetha soda, soda bicarbonate, sodium bicarbonate, appa soda"],
     ["Baking powder", "more", "g", 4, 100, 3, {"tsp": 4.2, "keep": 365}, "double acting baking powder"],

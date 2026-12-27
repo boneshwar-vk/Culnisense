@@ -50,7 +50,7 @@ class KitchenTests(unittest.TestCase):
 
     def test_no_flame_is_left_on_while_the_cook_is_busy_elsewhere(self):
         for rid in ("veg-biryani", "sev-tameta", "misal-pav", "pav-bhaji", "alur-dom", "cholar-dal", "begun-bhaja", "vrat-aloo", "sabudana-khichdi",
-                    "makhana-kheer", "rava-kesari"):
+                    "makhana-kheer", "rava-kesari", "veg-thukpa", "aloo-chaat"):
             off = False
             for step in DISHES[rid]["steps"]:
                 do = step["do"]
@@ -63,10 +63,18 @@ class KitchenTests(unittest.TestCase):
 
     def test_the_word_lists_catch_what_they_should(self):
         for rid in ("dal-tadka", "poha", "masala-chai", "aloo-jeera", "rasam", "plain-dosa", "cabbage-poriyal", "vegetable-pulao", "omelette",
-                    "sabudana-khichdi", "vrat-aloo", "filter-coffee", "begun-bhaja", "cholar-dal", "alur-dom", "misal-pav", "pav-bhaji", "veg-biryani"):
+                    "sabudana-khichdi", "vrat-aloo", "filter-coffee", "begun-bhaja", "cholar-dal", "alur-dom", "misal-pav", "pav-bhaji", "veg-biryani",
+                    "veg-thukpa", "aloo-chaat"):
             self.assertIsNotNone(JAIN.search(text(rid)), rid)
-        for rid in ("khichdi", "aloo-jeera", "sweet-pongal", "semiya-payasam", "rava-kesari", "lemon-rice", "sev-tameta", "vegetable-maggi", "veg-biryani"):
+        for rid in ("khichdi", "aloo-jeera", "sweet-pongal", "semiya-payasam", "rava-kesari", "lemon-rice", "sev-tameta", "vegetable-maggi", "veg-biryani",
+                    "veg-thukpa", "aloo-chaat"):
             self.assertIsNotNone(VRAT.search(text(rid)), rid)
+
+    def test_thukpa_and_aloo_chaat_can_be_found_and_are_vegetarian(self):
+        for rid in ("veg-thukpa", "aloo-chaat"):
+            self.assertIn(rid, LIST["street"][1])
+            self.assertEqual(DISHES[rid]["diet"], "vegetarian", rid)
+            self.assertIsNone(re.search(rf"\b({ANIMAL})\b", text(rid), re.I), rid)
 
     def test_every_step_can_be_used(self):
         self.assertEqual(len(DISHES), len(RECIPES), "an id is used twice")

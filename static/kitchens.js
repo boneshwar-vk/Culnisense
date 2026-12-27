@@ -9,7 +9,7 @@ const Kitchens = (() => {
     { key: 'jain', tag: 'tagjain', title: 'kitjain', note: 'jainnote', dish: 'sev-tameta', ids: ['sev-tameta', 'lemon-rice', 'jeera-rice', 'khichdi', 'curd-rice', 'makhana-kheer', 'semiya-payasam', 'rava-kesari', 'sweet-pongal', 'tea'] },
     { key: 'west', tag: 'tagwest', title: 'kitwest', dish: 'misal-pav', ids: ['misal-pav', 'pav-bhaji', 'poha', 'sev-tameta', 'sabudana-khichdi'] },
     { key: 'east', tag: 'tageast', title: 'kiteast', dish: 'alur-dom', ids: ['alur-dom', 'cholar-dal', 'begun-bhaja'] },
-    { key: 'street', tag: 'tagstreet', title: 'kitstreet', dish: 'pav-bhaji', ids: ['pav-bhaji', 'misal-pav', 'poha', 'egg-bhurji', 'vegetable-maggi', 'masala-chai'] },
+    { key: 'street', tag: 'tagstreet', title: 'kitstreet', dish: 'pav-bhaji', ids: ['pav-bhaji', 'misal-pav', 'poha', 'aloo-chaat', 'veg-thukpa', 'egg-bhurji', 'vegetable-maggi', 'masala-chai'] },
     { key: 'vrat', tag: 'tagvrat', title: 'kitvrat', note: 'vratnote', dish: 'vrat-aloo', ids: ['vrat-aloo', 'sabudana-khichdi', 'makhana-kheer', 'tea', 'masala-chai'] },
     { key: 'sweets', tag: 'tagsweets', title: 'kitsweets', dish: 'rava-kesari', ids: ['rava-kesari', 'semiya-payasam', 'makhana-kheer', 'sweet-pongal'] }
   ];

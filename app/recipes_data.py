@@ -184,6 +184,18 @@ RECIPES = [
         ("Add the potatoes, peas and one cup of water. Mash everything in the pan.", "even mash with no large pieces", SMOKE, 6),
         ("Simmer on low. Stir often, so that it does not stick.", "thick red bhaji bubbling slowly", SMOKE, 6),
         ("Turn off the flame under the bhaji and add lemon juice and coriander. Toast the slit pav on a flat pan in the rest of the butter.", "cut sides of the pav golden brown", SMOKE, 3)]),
+    R("veg-thukpa", "Vegetable thukpa", "Northeast", ["150 g plain noodles", "1 onion, sliced", "1 tbsp ginger, finely chopped", "1 tbsp garlic, finely chopped", "1 carrot, in thin strips", "1 cup cabbage, shredded", "1 capsicum, in thin strips", "2 tbsp soy sauce", "half tsp black pepper, crushed", "2 spring onions, chopped", "1 green chilli, sliced", "1 lemon", "2 tbsp oil", "5 cups water", "salt"], [
+        ("Heat the oil in a deep pot and fry the onion, ginger and garlic.", "onion soft and translucent", SMOKE, 4),
+        ("Turn the flame to high. Add the carrot, cabbage and capsicum and keep stirring.", "vegetables glossy and bright", SMOKE, 3),
+        ("Carefully pour in the water. Add the soy sauce, black pepper and a little salt, and bring it to a boil.", "broth at a rolling boil", BOILOVER, 7),
+        ("Add the noodles and cook until they are soft. Stir, so that they do not stick.", "noodles separated and soft in the broth", BOILOVER, 5),
+        ("Turn off the stove. Add the spring onions, green chilli and lemon juice.", "green spring onions spread over the soup", SMOKE, 1)]),
+    R("aloo-chaat", "Aloo chaat", "All India", ["4 boiled potatoes, peeled and cubed", "3 tbsp oil", "1 tsp chaat masala", "1 tsp roasted cumin powder", "half tsp chilli powder", "salt", "1 onion, finely chopped", "1 tomato, finely chopped", "2 tbsp green chutney", "2 tbsp tamarind chutney", "half cup curd, whisked", "half cup fine sev", "quarter cup pomegranate seeds"], [
+        ("Heat the oil on medium. Gently slide in the potato cubes, which must be dry, or the oil spits. Turn them now and then.", "potato cubes golden brown on most sides", SMOKE, 12),
+        ("Turn off the stove. Toss the potatoes with the chaat masala, roasted cumin powder, chilli powder and salt.", "potato cubes evenly coated in spice", SMOKE, 1),
+        ("Let the potatoes cool for two minutes. Then mix in the onion and tomato.", "onion and tomato spread among the potatoes", "", 3),
+        ("Spoon the green chutney and the tamarind chutney over the top.", "green and brown chutney spread over the potatoes", "", 1),
+        ("Pour the curd over it, then scatter the sev and pomegranate. Serve at once, while the sev is crisp.", "sev and red pomegranate seeds on white curd", "", 1)]),
     R("alur-dom", "Alur dom", "East", ["12 small potatoes, boiled and peeled", "3 tomatoes, finely chopped", "1 tsp grated ginger", "2 green chillies, slit", "1 bay leaf", "half tsp cumin", "a pinch of hing", "half tsp turmeric", "1 tsp Kashmiri chilli powder", "1 tsp cumin powder", "1 tsp sugar", "half tsp garam masala", "3 tbsp mustard oil", "salt", "coriander leaves"], [
         ("Heat the mustard oil on medium until it looks thin and pale.", "oil shimmering and moving easily in the pan", SMOKE, 2),
         ("Fry the potatoes, turning them now and then. Set them aside.", "potatoes golden in patches", SMOKE, 6),
