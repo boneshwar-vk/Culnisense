@@ -142,7 +142,7 @@ Choosing the language adds no model call: the tag comes back with the transcript
 |---|---|
 | Left | New chat, Search, Profile, Saved, BYOM (your recipes), your dishes with their conversations, Sarvam credits |
 | Middle | The dish and the step, the voice signal with Stop, the last two things said |
-| Right | Share, then Docs (ingredients, steps), Images and Videos of the dish |
+| Right | Share, then Recipe (ingredients, steps), Images and Videos of the dish |
 
 Plain HTML, CSS and JavaScript, no build step. `static/app.js` holds cooking and voice; `home.js`, `left.js`, `side.js` and
 `credits.js` hold the panels around it; `records.js` keeps the history in the browser.

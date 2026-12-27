@@ -7,5 +7,10 @@
  "sev-tameta": {"credit": "", "videos": [], "image": "/static/dishes/sev-tameta.webp", "cutout": false},
  "alur-dom": {"credit": "", "videos": [], "image": "/static/dishes/alur-dom.webp", "cutout": false, "focus": "32% 50%"},
  "vrat-aloo": {"credit": "", "videos": [], "image": "/static/dishes/vrat-aloo.webp", "cutout": false, "focus": "26% 50%"},
- "rava-kesari": {"credit": "", "videos": [], "image": "/static/dishes/rava-kesari.webp", "cutout": false}
+ "rava-kesari": {"credit": "", "videos": [], "image": "/static/dishes/rava-kesari.webp", "cutout": false},
+ "masala-chai": {"credit": "", "videos": [], "image": "/static/dishes/masala-chai.webp", "cutout": false, "focus": "54% 50%"},
+ "plain-dosa": {"credit": "", "videos": [], "image": "/static/dishes/plain-dosa.webp", "cutout": false, "focus": "51% 62%"},
+ "upma": {"credit": "", "videos": [], "image": "/static/dishes/upma.webp", "cutout": false, "focus": "59% 65%"},
+ "chana-masala": {"credit": "", "videos": [], "image": "/static/dishes/chana-masala.webp", "cutout": false},
+ "dal-tadka": {"credit": "", "videos": [], "image": "/static/dishes/dal-tadka.webp", "cutout": false}
 }

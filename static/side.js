@@ -1,4 +1,4 @@
-// The right panel: Share, then Docs, Images and Videos of one dish. In a strip it is four icons.
+// The right panel: Share, then Recipe, Images and Videos of one dish. In a strip it is four icons.
 // Nothing here may cover the voice bar, make a sound, or keep a camera picture.
 const Side = (() => {
   const root = $('right'), TABS = ['docs', 'images', 'videos'], ICON = { docs: 'docs', images: 'pics', videos: 'play' };
