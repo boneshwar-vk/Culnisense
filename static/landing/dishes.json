@@ -1,261 +1,193 @@
 {
- "paneer-butter-masala": {
-  "name": "Paneer butter masala",
-  "kitchen": "North",
-  "description": "What goes into paneer butter masala, and the five steps that turn it into the dish. Culnisense talks you through it, hands free.",
-  "parts": [
-   { "key": "tomato", "label": "Tomatoes", "amount": "4", "step": 1 },
-   { "key": "onion", "label": "Onion", "amount": "1", "step": 0 },
-   { "key": "cashew", "label": "Cashews", "amount": "15", "step": 0 },
-   { "key": "ginger", "label": "Ginger, garlic", "amount": "1 tbsp paste", "step": 1 },
-   { "key": "butter", "label": "Butter", "amount": "2 tbsp", "step": 0 },
-   { "key": "paneer", "label": "Paneer", "amount": "200 g", "step": 4 },
-   { "key": "chilli", "label": "Kashmiri chilli", "amount": "1 tsp", "step": 3 },
-   { "key": "garam", "label": "Garam masala", "amount": "half tsp", "step": 4 },
-   { "key": "kasuri", "label": "Kasuri methi", "amount": "1 tsp", "step": 4 },
-   { "key": "cream", "label": "Cream", "amount": "3 tbsp", "step": 4 }
-  ],
-  "again": [
-   { "key": "butter", "step": 3 }
-  ],
-  "rest": "Also oil, cardamom, bay leaf, sugar, water and salt",
-  "steps": [
-   { "title": "Fry onion and cashews in butter", "text": "Use half the butter, with the oil and cardamoms. Fry until the onion is soft and light golden.", "minutes": 6 },
-   { "title": "Add ginger, garlic, tomatoes and salt", "text": "Cover and cook until the tomatoes are soft and mushy.", "minutes": 10 },
-   { "title": "Turn off the stove, cool and blend", "text": "Spread it on a plate until it is no longer hot. Then blend it smooth with the water.", "minutes": 20 },
-   { "title": "Simmer with butter, bay leaf and chilli", "text": "Light the flame again on low. Add the sugar too. Simmer until thick, with butter showing at the edges.", "minutes": 10 },
-   { "title": "Paneer, garam masala, kasuri methi, cream", "text": "Simmer the paneer for three minutes. Stir in the cream last, and turn off the stove.", "minutes": 4 }
-  ],
-  "stages": [
-   "s1",
-   "s2",
-   "s3",
-   "s4",
-   "bowl"
-  ],
-  "drain": "s3",
-  "wet": 3,
-  "tone": [
-   0.8,
-   0.3,
-   0.07,
-   0.42
-  ]
- },
- "veg-biryani": {
-  "name": "Vegetable biryani",
-  "kitchen": "South",
-  "description": "What goes into vegetable biryani, and the six steps that turn it into the dish. Culnisense talks you through it, hands free.",
-  "parts": [
-   { "key": "rice", "label": "Basmati rice", "amount": "1½ cups", "step": 4 },
-   { "key": "vegetables", "label": "Vegetables", "amount": "2 cups", "step": 3 },
-   { "key": "paneer", "label": "Paneer", "amount": "100 g", "step": 0 },
-   { "key": "onion", "label": "Onions", "amount": "2", "step": 1 },
-   { "key": "tomato", "label": "Tomatoes", "amount": "2", "step": 2 },
-   { "key": "ginger", "label": "Ginger, garlic", "amount": "1 tbsp paste", "step": 2 },
-   { "key": "herbs", "label": "Mint, coriander", "amount": "a handful", "step": 2 },
-   { "key": "curd", "label": "Curd", "amount": "quarter cup", "step": 3 },
-   { "key": "masala", "label": "Biryani masala", "amount": "1 tbsp", "step": 2 },
-   { "key": "nuts", "label": "Cashews, raisins", "amount": "10, 1 tbsp", "step": 0 }
-  ],
-  "again": [
-   { "key": "paneer", "step": 4 },
-   { "key": "nuts", "step": 5 },
-   { "key": "onion", "step": 5 },
-   { "key": "herbs", "step": 5 }
-  ],
-  "rest": "Also green chillies, bay leaf, cinnamon, cloves, cardamom, star anise, ghee, water and salt",
-  "steps": [
-   { "title": "Fry paneer, cashews and raisins in ghee", "text": "Paneer first, then the cashews, and the raisins for only half a minute. Set them aside.", "minutes": 5 },
-   { "title": "Fry the whole spices and onions", "text": "Use the same ghee. Fry until golden brown, and keep a third of the onions for the top.", "minutes": 12 },
-   { "title": "Add ginger, garlic, tomatoes and masala", "text": "The green chillies, half of the salt and half of the leaves go in too. Cook until the tomatoes are soft and mushy.", "minutes": 7 },
-   { "title": "Stir in the curd and vegetables", "text": "Whisk the curd, and add it on the lowest flame, or it splits. Then coat the vegetables in the masala.", "minutes": 4 },
-   { "title": "Rice and water on top, boil, then cover", "text": "Mix the rest of the salt into the water. Do not stir. Boil until the rice shows, lay the paneer on top, cook covered on the lowest flame for 15 minutes, then turn off and wait 10.", "minutes": 32 },
-   { "title": "Loosen the rice and add the toppings", "text": "Gently add the cashews, raisins, onions and the rest of the leaves.", "minutes": 1 }
-  ],
-  "stages": [
-   "s1",
-   "s2",
-   "s3",
-   "s4",
-   "s5",
-   "bowl"
-  ],
-  "drain": "s5",
-  "wet": 2,
-  "tone": [
-   0.78,
-   0.5,
-   0.16,
-   0.16
-  ]
- },
- "sev-tameta": {
-  "name": "Sev tameta",
-  "kitchen": "Jain",
-  "description": "What goes into sev tameta, and the six steps that turn it into the dish. Culnisense talks you through it, hands free.",
-  "parts": [
-   { "key": "tomato", "label": "Tomatoes", "amount": "4", "step": 1 },
-   { "key": "sev", "label": "Thick sev", "amount": "1 cup", "step": 5 },
-   { "key": "mustard", "label": "Mustard seeds", "amount": "half tsp", "step": 0 },
-   { "key": "cumin", "label": "Cumin", "amount": "half tsp", "step": 0 },
-   { "key": "greenchilli", "label": "Green chillies", "amount": "2", "step": 0 },
-   { "key": "turmeric", "label": "Turmeric", "amount": "half tsp", "step": 2 },
-   { "key": "chilli", "label": "Chilli powder", "amount": "1 tsp", "step": 2 },
-   { "key": "jaggery", "label": "Jaggery", "amount": "1 tbsp", "step": 3 },
-   { "key": "coriander", "label": "Coriander leaves", "amount": "2 tbsp", "step": 5 }
-  ],
-  "again": [
-   { "key": "tomato", "step": 3 }
-  ],
-  "rest": "Also oil, hing, coriander powder, water and salt",
-  "steps": [
-   { "title": "Pop the mustard seeds in hot oil", "text": "When they pop, add the cumin, hing and slit green chillies. The cumin turns a shade darker.", "minutes": 2 },
-   { "title": "Add two tomatoes, chopped small, and salt", "text": "Stir now and then, until they are soft and mushy.", "minutes": 6 },
-   { "title": "Lower the flame, add the spice powders", "text": "Turmeric, chilli and coriander powder. Cook until thick, with oil showing at the edges.", "minutes": 2 },
-   { "title": "Add water, jaggery and the other tomatoes", "text": "One cup of water. Cut these two tomatoes in large pieces. Bring it to a boil.", "minutes": 4 },
-   { "title": "Lower the flame and simmer", "text": "Simmer until the large pieces are soft, but still whole.", "minutes": 5 },
-   { "title": "Turn off, then add sev and coriander", "text": "Add them just before eating. Read the sev packet: for a Jain meal it must have no onion or garlic.", "minutes": 1 }
-  ],
-  "stages": [
-   "s1",
-   "s2",
-   "s3",
-   "s4",
-   "s5",
-   "bowl"
-  ],
-  "drain": "s5",
-  "wet": 2,
-  "tone": [
-   0.78,
-   0.2,
-   0.05,
-   0.42
-  ]
- },
- "veg-thukpa": {
-  "name": "Vegetable thukpa",
-  "kitchen": "Northeast",
-  "description": "What goes into vegetable thukpa, and the five steps that turn it into the dish. Culnisense talks you through it, hands free.",
-  "parts": [
-   { "key": "noodles", "label": "Noodles", "amount": "150 g", "step": 3 },
-   { "key": "onion", "label": "Onion", "amount": "1", "step": 0 },
-   { "key": "ginger", "label": "Ginger, garlic", "amount": "1 tbsp each", "step": 0 },
-   { "key": "greenchilli", "label": "Green chilli", "amount": "1", "step": 0 },
-   { "key": "tomato", "label": "Tomatoes", "amount": "2", "step": 1 },
-   { "key": "carrot", "label": "Carrot", "amount": "1", "step": 2 },
-   { "key": "cabbage", "label": "Cabbage", "amount": "1 cup", "step": 2 },
-   { "key": "beans", "label": "French beans", "amount": "half cup", "step": 2 },
-   { "key": "springonion", "label": "Spring onions", "amount": "2", "step": 4 },
-   { "key": "lemon", "label": "Lemon", "amount": "1", "step": 4, "aside": true }
-  ],
-  "rest": "Also soy sauce, cumin powder, turmeric, black pepper, coriander leaves, oil, water and salt",
-  "steps": [
-   { "title": "Fry onion, ginger, garlic and chilli", "text": "Use a deep pot. Fry in the oil until the onion is soft and translucent.", "minutes": 4 },
-   { "title": "Cook the tomatoes with the spices", "text": "Add cumin powder, turmeric and salt. Cook until the tomatoes are mushy.", "minutes": 5 },
-   { "title": "Add the vegetables, then the water", "text": "Stir carrot, cabbage and beans on high for two minutes. Pour in the water, soy sauce and pepper, and boil.", "minutes": 8 },
-   { "title": "Boil the noodles, then add them", "text": "Turn off the soup and cover it. Boil the noodles in another pot until just soft, drain them, add them, and heat again.", "minutes": 16 },
-   { "title": "Turn off the stove and finish", "text": "Add the spring onions, coriander and lemon juice. Serve at once.", "minutes": 1 }
-  ],
-  "stages": [
-   "s1",
-   "s2",
-   "s3",
-   "s4",
-   "bowl"
-  ],
-  "drain": "s3",
-  "wet": 2,
-  "tone": [
-   0.78,
-   0.42,
-   0.14,
-   0.24
-  ]
- },
- "pav-bhaji": {
-  "name": "Pav bhaji",
-  "kitchen": "West",
-  "description": "What goes into pav bhaji, and the six steps that turn it into the dish. Culnisense talks you through it, hands free.",
-  "parts": [
-   { "key": "potato", "label": "Potatoes", "amount": "3 boiled", "step": 3 },
-   { "key": "cauliflower", "label": "Cauliflower", "amount": "1 cup, boiled", "step": 3 },
-   { "key": "peas", "label": "Boiled peas", "amount": "half cup", "step": 3 },
-   { "key": "onion", "label": "Onions", "amount": "2", "step": 0 },
-   { "key": "capsicum", "label": "Capsicum", "amount": "1", "step": 1 },
-   { "key": "tomato", "label": "Tomatoes", "amount": "3", "step": 2 },
-   { "key": "masala", "label": "Pav bhaji masala", "amount": "2 tbsp", "step": 2 },
-   { "key": "butter", "label": "Butter", "amount": "6 tbsp", "step": 0 },
-   { "key": "lemon", "label": "Lemon", "amount": "1", "step": 4, "aside": true },
-   { "key": "pav", "label": "Pav", "amount": "8", "step": 5, "aside": true }
-  ],
-  "again": [
-   { "key": "butter", "step": 4 },
-   { "key": "onion", "step": 5 }
-  ],
-  "rest": "Also oil, ginger garlic paste, Kashmiri chilli powder, coriander leaves, water and salt",
-  "steps": [
-   { "title": "Fry the onion in butter", "text": "Use half the onion, 2 tablespoons of butter and the oil. Fry until soft and light golden.", "minutes": 5 },
-   { "title": "Add ginger, garlic and capsicum", "text": "Chop the capsicum finely. Cook until it is soft and shrunk.", "minutes": 5 },
-   { "title": "Add tomatoes, masala, chilli and salt", "text": "Cook until the tomatoes are soft and mushy.", "minutes": 8 },
-   { "title": "Add the boiled vegetables and mash", "text": "Potatoes, cauliflower and peas go in with one and a half cups of water. Mash until no large pieces are left.", "minutes": 6 },
-   { "title": "Simmer, then finish with butter", "text": "Simmer on low and stir often, until thick and red. Turn off the flame. Add butter, lemon juice and coriander.", "minutes": 10 },
-   { "title": "Toast the pav and serve", "text": "Toast the slit pav in the rest of the butter. Turn off the stove. Serve with raw onion and lemon.", "minutes": 9 }
-  ],
-  "stages": [
-   "s1",
-   "s2",
-   "s3",
-   "s4",
-   "s5",
-   "bowl"
-  ],
-  "drain": "s5",
-  "wet": 2,
-  "tone": [
-   0.72,
-   0.27,
-   0.07,
-   0.42
-  ]
- },
- "aloo-chaat": {
-  "name": "Aloo chaat",
-  "kitchen": "Chaat",
-  "description": "What goes into aloo chaat, and the four steps that turn it into the dish. Culnisense talks you through it, hands free.",
-  "parts": [
-   { "key": "potato", "label": "Potatoes", "amount": "4 boiled", "step": 0 },
-   { "key": "chaatmasala", "label": "Chaat masala", "amount": "1 tsp", "step": 1 },
-   { "key": "cumin", "label": "Roasted cumin", "amount": "1 tsp", "step": 1 },
-   { "key": "onion", "label": "Onion", "amount": "1 small", "step": 2 },
-   { "key": "greenchilli", "label": "Green chilli", "amount": "1", "step": 2 },
-   { "key": "greenchutney", "label": "Green chutney", "amount": "2 tbsp", "step": 2 },
-   { "key": "tamarind", "label": "Tamarind chutney", "amount": "2 tbsp", "step": 2 },
-   { "key": "lemon", "label": "Lemon juice", "amount": "1 tbsp", "step": 2, "aside": true },
-   { "key": "sev", "label": "Fine sev", "amount": "quarter cup", "step": 3 },
-   { "key": "pomegranate", "label": "Pomegranate", "amount": "quarter cup", "step": 3 }
-  ],
-  "rest": "Also oil, chilli powder, black salt and coriander leaves",
-  "steps": [
-   { "title": "Fry the potato cubes in hot oil", "text": "Pat them dry first, or the oil spits. Leave them for four minutes, then turn now and then, until golden.", "minutes": 18 },
-   { "title": "Turn off the stove and add the spices", "text": "Lift the potatoes into a bowl. Toss them hot with chaat masala, cumin, chilli powder and black salt.", "minutes": 3 },
-   { "title": "Toss with the chutneys and onion", "text": "Add both chutneys, lemon juice, onion, green chilli and coriander. Toss gently.", "minutes": 2 },
-   { "title": "Top with sev and pomegranate", "text": "Serve at once, while the sev is crisp.", "minutes": 1 }
-  ],
-  "stages": [
-   "s1",
-   "s2",
-   "s3",
-   "bowl"
-  ],
-  "drain": "s2",
-  "wet": 9,
-  "tone": [
-   0.7,
-   0.45,
-   0.15,
-   0.14
-  ]
- }
+  "paneer-butter-masala": {
+    "name": "Paneer butter masala",
+    "kitchen": "North",
+    "description": "What goes into paneer butter masala, and how it is cooked, step by step. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "tomato", "label": "Tomatoes", "amount": "4", "step": 1},
+      {"key": "onion", "label": "Onion", "amount": "1", "step": 0},
+      {"key": "cashew", "label": "Cashews", "amount": "15", "step": 0},
+      {"key": "ginger", "label": "Ginger, garlic", "amount": "1 tbsp paste", "step": 1},
+      {"key": "butter", "label": "Butter", "amount": "2 tbsp", "step": 0},
+      {"key": "paneer", "label": "Paneer", "amount": "200 g", "step": 4},
+      {"key": "chilli", "label": "Kashmiri chilli", "amount": "1 tsp", "step": 3},
+      {"key": "garam", "label": "Garam masala", "amount": "half tsp", "step": 4},
+      {"key": "kasuri", "label": "Kasuri methi", "amount": "1 tsp", "step": 4},
+      {"key": "cream", "label": "Cream", "amount": "3 tbsp", "step": 4}
+    ],
+    "again": [
+      {"key": "butter", "step": 3}
+    ],
+    "rest": "Also oil, cardamom, bay leaf, sugar, water and salt",
+    "steps": [
+      {"title": "Fry onion and cashews in butter", "text": "Use half the butter, with the oil and cardamoms. Fry until the onion is soft and light golden.", "minutes": 6},
+      {"title": "Add ginger, garlic, tomatoes and salt", "text": "Cover and cook until the tomatoes are soft and mushy.", "minutes": 10},
+      {"title": "Turn off the stove, cool and blend", "text": "Spread it on a plate until it is no longer hot. Then blend it smooth with the water.", "minutes": 20},
+      {"title": "Simmer with butter, bay leaf and chilli", "text": "Light the flame again on low. Add the sugar too. Simmer until thick, with butter showing at the edges.", "minutes": 10},
+      {"title": "Paneer, garam masala, kasuri methi, cream", "text": "Simmer the paneer for three minutes. Stir in the cream last, and turn off the stove.", "minutes": 4}
+    ],
+    "stages": ["s1", "s2", "s3", "s4", "bowl"],
+    "drain": "s3",
+    "wet": 3,
+    "tone": [0.8, 0.3, 0.07, 0.42]
+  },
+  "veg-biryani": {
+    "name": "Vegetable biryani",
+    "kitchen": "South",
+    "description": "What goes into vegetable biryani, and how it is cooked, step by step. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "rice", "label": "Basmati rice", "amount": "1½ cups, soaked", "step": 4},
+      {"key": "vegetables", "label": "Vegetables", "amount": "2 cups", "step": 3},
+      {"key": "paneer", "label": "Paneer", "amount": "100 g", "step": 0},
+      {"key": "onion", "label": "Onions", "amount": "2", "step": 1},
+      {"key": "tomato", "label": "Tomatoes", "amount": "2", "step": 2},
+      {"key": "ginger", "label": "Ginger, garlic", "amount": "1 tbsp paste", "step": 2},
+      {"key": "herbs", "label": "Mint, coriander", "amount": "a handful", "step": 2},
+      {"key": "curd", "label": "Curd", "amount": "quarter cup", "step": 3},
+      {"key": "masala", "label": "Biryani masala", "amount": "1 tbsp", "step": 2},
+      {"key": "nuts", "label": "Cashews, raisins", "amount": "10, 1 tbsp", "step": 0}
+    ],
+    "again": [
+      {"key": "paneer", "step": 4},
+      {"key": "nuts", "step": 5},
+      {"key": "onion", "step": 5},
+      {"key": "herbs", "step": 5}
+    ],
+    "rest": "Also green chillies, whole spices, ghee, water and salt",
+    "steps": [
+      {"title": "Fry paneer, cashews and raisins in ghee", "text": "Paneer first, then the cashews, and the raisins for only half a minute. Set them aside.", "minutes": 5},
+      {"title": "Fry the whole spices and onions", "text": "Use the same ghee. Fry until golden brown, and keep a third of the onions for the top.", "minutes": 12},
+      {"title": "Add ginger, garlic, tomatoes and masala", "text": "The green chillies, half of the salt and half of the leaves go in too. Cook until the tomatoes are soft and mushy.", "minutes": 7},
+      {"title": "Stir in the curd and vegetables", "text": "Whisk the curd, and add it on the lowest flame, or it splits. Then coat the vegetables in the masala.", "minutes": 4},
+      {"title": "Rice and water on top, boil, then cover", "text": "Use rice soaked for 30 minutes and drained. Mix the rest of the salt into the water. Do not stir. Boil until the rice shows. Lay the paneer on top, cover, and cook on the lowest flame for 15 minutes. Turn off and wait 10.", "minutes": 32},
+      {"title": "Loosen the rice and add the toppings", "text": "Gently add the cashews, raisins, onions and the rest of the leaves.", "minutes": 1}
+    ],
+    "stages": ["s1", "s2", "s3", "s4", "s5", "bowl"],
+    "drain": "s5",
+    "wet": 2,
+    "tone": [0.78, 0.5, 0.16, 0.16]
+  },
+  "sev-tameta": {
+    "name": "Sev tameta",
+    "kitchen": "Jain",
+    "description": "What goes into sev tameta, and how it is cooked, step by step. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "tomato", "label": "Tomatoes", "amount": "4", "step": 1},
+      {"key": "sev", "label": "Thick sev", "amount": "1 cup", "step": 5},
+      {"key": "mustard", "label": "Mustard seeds", "amount": "half tsp", "step": 0},
+      {"key": "cumin", "label": "Cumin", "amount": "half tsp", "step": 0},
+      {"key": "greenchilli", "label": "Green chillies", "amount": "2", "step": 0},
+      {"key": "turmeric", "label": "Turmeric", "amount": "half tsp", "step": 2},
+      {"key": "chilli", "label": "Chilli powder", "amount": "1 tsp", "step": 2},
+      {"key": "jaggery", "label": "Jaggery", "amount": "1 tbsp", "step": 3},
+      {"key": "coriander", "label": "Coriander leaves", "amount": "2 tbsp", "step": 5}
+    ],
+    "again": [
+      {"key": "tomato", "step": 3}
+    ],
+    "rest": "Also oil, hing, coriander powder, water and salt",
+    "steps": [
+      {"title": "Pop the mustard seeds in hot oil", "text": "When they pop, add the cumin, hing and slit green chillies. The cumin turns a shade darker.", "minutes": 2},
+      {"title": "Add two tomatoes, chopped small, and salt", "text": "Stir now and then, until they are soft and mushy.", "minutes": 6},
+      {"title": "Lower the flame, add the spice powders", "text": "Turmeric, chilli and coriander powder. Cook until thick, with oil showing at the edges.", "minutes": 2},
+      {"title": "Add water, jaggery and the other tomatoes", "text": "One cup of water. Cut these two tomatoes in large pieces. Bring it to a boil.", "minutes": 4},
+      {"title": "Lower the flame and simmer", "text": "Simmer until the large pieces are soft, but still whole.", "minutes": 5},
+      {"title": "Turn off, then add sev and coriander", "text": "Add them just before eating. Read the sev packet: for a Jain meal it must have no onion or garlic.", "minutes": 1}
+    ],
+    "stages": ["s1", "s2", "s3", "s4", "s5", "bowl"],
+    "drain": "s5",
+    "wet": 2,
+    "tone": [0.78, 0.2, 0.05, 0.42]
+  },
+  "veg-thukpa": {
+    "name": "Vegetable thukpa",
+    "kitchen": "Northeast",
+    "description": "What goes into vegetable thukpa, and how it is cooked, step by step. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "noodles", "label": "Noodles", "amount": "150 g", "step": 3},
+      {"key": "onion", "label": "Onion", "amount": "1", "step": 0},
+      {"key": "ginger", "label": "Ginger, garlic", "amount": "1 tbsp each", "step": 0},
+      {"key": "greenchilli", "label": "Green chilli", "amount": "1", "step": 0},
+      {"key": "tomato", "label": "Tomatoes", "amount": "2", "step": 1},
+      {"key": "carrot", "label": "Carrot", "amount": "1", "step": 2},
+      {"key": "cabbage", "label": "Cabbage", "amount": "1 cup", "step": 2},
+      {"key": "beans", "label": "French beans", "amount": "half cup", "step": 2},
+      {"key": "springonion", "label": "Spring onions", "amount": "2", "step": 4},
+      {"key": "lemon", "label": "Lemon", "amount": "1", "step": 4, "aside": true}
+    ],
+    "rest": "Also soy sauce, cumin, turmeric, pepper, coriander, oil, water and salt",
+    "steps": [
+      {"title": "Fry onion, ginger, garlic and chilli", "text": "Use a deep pot. Fry in the oil until the onion is soft and translucent.", "minutes": 4},
+      {"title": "Cook the tomatoes with the spices", "text": "Add cumin powder, turmeric and salt. Cook until the tomatoes are mushy.", "minutes": 5},
+      {"title": "Add the vegetables, then the water", "text": "Stir carrot, cabbage and beans on high for two minutes. Pour in the water, soy sauce and pepper, and boil.", "minutes": 8},
+      {"title": "Boil the noodles, then add them", "text": "Turn off the soup and cover it. Boil the noodles in another pot until just soft, drain them, add them, and heat again.", "minutes": 16},
+      {"title": "Turn off the stove and finish", "text": "Add the spring onions, coriander and lemon juice. Serve at once.", "minutes": 1}
+    ],
+    "stages": ["s1", "s2", "s3", "s4", "bowl"],
+    "drain": "s3",
+    "wet": 2,
+    "tone": [0.78, 0.42, 0.14, 0.24]
+  },
+  "pav-bhaji": {
+    "name": "Pav bhaji",
+    "kitchen": "West",
+    "description": "What goes into pav bhaji, and how it is cooked, step by step. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "potato", "label": "Potatoes", "amount": "3 boiled", "step": 3},
+      {"key": "cauliflower", "label": "Cauliflower", "amount": "1 cup, boiled", "step": 3},
+      {"key": "peas", "label": "Boiled peas", "amount": "half cup", "step": 3},
+      {"key": "onion", "label": "Onions", "amount": "2", "step": 0},
+      {"key": "capsicum", "label": "Capsicum", "amount": "1", "step": 1},
+      {"key": "tomato", "label": "Tomatoes", "amount": "3", "step": 2},
+      {"key": "masala", "label": "Pav bhaji masala", "amount": "2 tbsp", "step": 2},
+      {"key": "butter", "label": "Butter", "amount": "6 tbsp", "step": 0},
+      {"key": "lemon", "label": "Lemon", "amount": "1", "step": 4, "aside": true},
+      {"key": "pav", "label": "Pav", "amount": "8", "step": 5, "aside": true}
+    ],
+    "again": [
+      {"key": "butter", "step": 4},
+      {"key": "onion", "step": 5}
+    ],
+    "rest": "Also ginger garlic paste, chilli powder, coriander, oil, water and salt",
+    "steps": [
+      {"title": "Fry the onion in butter", "text": "Use half the onion, 2 tablespoons of butter and the oil. Fry until soft and light golden.", "minutes": 5},
+      {"title": "Add ginger, garlic and capsicum", "text": "Chop the capsicum finely. Cook until it is soft and shrunk.", "minutes": 5},
+      {"title": "Add tomatoes, masala, chilli and salt", "text": "Cook until the tomatoes are soft and mushy.", "minutes": 8},
+      {"title": "Add the boiled vegetables and mash", "text": "Potatoes, cauliflower and peas go in with one and a half cups of water. Mash until no large pieces are left.", "minutes": 6},
+      {"title": "Simmer, then finish with butter", "text": "Simmer on low and stir often, until thick and red. Turn off the flame. Add butter, lemon juice and coriander.", "minutes": 10},
+      {"title": "Toast the pav and serve", "text": "Toast the slit pav in the rest of the butter. Turn off the stove. Serve with raw onion and lemon.", "minutes": 9}
+    ],
+    "stages": ["s1", "s2", "s3", "s4", "s5", "bowl"],
+    "drain": "s5",
+    "wet": 2,
+    "tone": [0.72, 0.27, 0.07, 0.42]
+  },
+  "aloo-chaat": {
+    "name": "Aloo chaat",
+    "kitchen": "Chaat",
+    "description": "What goes into aloo chaat, and how it is cooked, step by step. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "potato", "label": "Potatoes", "amount": "4 boiled", "step": 0},
+      {"key": "chaatmasala", "label": "Chaat masala", "amount": "1 tsp", "step": 1},
+      {"key": "cumin", "label": "Roasted cumin", "amount": "1 tsp", "step": 1},
+      {"key": "onion", "label": "Onion", "amount": "1 small", "step": 2},
+      {"key": "greenchilli", "label": "Green chilli", "amount": "1", "step": 2},
+      {"key": "greenchutney", "label": "Green chutney", "amount": "2 tbsp", "step": 2},
+      {"key": "tamarind", "label": "Tamarind chutney", "amount": "2 tbsp", "step": 2},
+      {"key": "lemon", "label": "Lemon juice", "amount": "1 tbsp", "step": 2, "aside": true},
+      {"key": "sev", "label": "Fine sev", "amount": "quarter cup", "step": 3},
+      {"key": "pomegranate", "label": "Pomegranate", "amount": "quarter cup", "step": 3}
+    ],
+    "rest": "Also oil, chilli powder, black salt and coriander leaves",
+    "steps": [
+      {"title": "Fry the potato cubes in hot oil", "text": "Pat them dry first, or the oil spits. Leave them for four minutes, then turn now and then, until golden.", "minutes": 18},
+      {"title": "Turn off the stove and add the spices", "text": "Lift the potatoes into a bowl. Toss them hot with chaat masala, cumin, chilli powder and black salt.", "minutes": 3},
+      {"title": "Toss with the chutneys and onion", "text": "Add both chutneys, lemon juice, onion, green chilli and coriander. Toss gently.", "minutes": 2},
+      {"title": "Top with sev and pomegranate", "text": "Serve at once, while the sev is crisp.", "minutes": 1}
+    ],
+    "stages": ["s1", "s2", "s3", "bowl"],
+    "drain": "s2",
+    "wet": 9,
+    "tone": [0.7, 0.45, 0.15, 0.14]
+  }
 }

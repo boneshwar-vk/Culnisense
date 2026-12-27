@@ -22,7 +22,7 @@ a{color:inherit}
 .live .still{position:absolute;opacity:0;pointer-events:none}
 #lines path{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-.live .say{position:absolute;left:var(--edge);max-width:min(25em,38vw);top:50%;translate:0 -50%;opacity:0;visibility:hidden;will-change:opacity,transform}
+.live .say{position:absolute;left:var(--edge);max-width:min(25em,38vw);top:50%;translate:0 -50%;opacity:0;pointer-events:none;will-change:opacity,transform}
 h1{font-size:clamp(23px,2.7vw,42px);line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
 .step p,.served p{color:var(--mist)}
 .say h2{font-size:clamp(28px,3.1vw,50px);line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
@@ -30,14 +30,14 @@ h1{font-size:clamp(23px,2.7vw,42px);line-height:1.15;letter-spacing:-.01em;text-
 .step p,.served p{margin-top:.7em}
 .step .min{color:var(--ink)}
 .live .name{left:0;right:0;top:clamp(16px,3.4vh,34px);translate:none;max-width:none;padding:0 150px;text-align:center}
-.rest{color:var(--mist);font-size:clamp(16px,1.1vw,18px);text-align:center}
+.rest{text-wrap:balance;color:var(--mist);font-size:clamp(16px,1.1vw,18px);text-align:center}
 .live .rest{left:0;right:0;top:calc(clamp(16px,3.4vh,34px) + clamp(23px,2.7vw,42px)*1.15 + 6px);translate:none;max-width:none;padding:0 150px}
 .home{display:inline-flex;align-items:center;gap:4px;min-height:52px;padding:0 16px 0 8px;font-weight:600;text-decoration:none;border-radius:16px}
 .home svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .live .home{position:absolute;z-index:4;left:calc(var(--edge) - 12px);top:clamp(12px,2.8vh,28px)}
 html:not(.live) .home{justify-self:start}
 
-.live .parts li{position:absolute;left:0;top:0;opacity:0;visibility:hidden;white-space:nowrap;line-height:1.2;will-change:transform,opacity}
+.live .parts li{position:absolute;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;line-height:1.2;will-change:transform,opacity}
 .parts b{display:block;font-size:clamp(17px,1.35vw,22px)}
 .parts span{color:var(--mist);font-size:clamp(15px,1vw,17px)}
 .live .parts li.left{text-align:right}
@@ -69,9 +69,9 @@ html:not(.live) .play{justify-self:center;grid-row:4}
 @media (max-aspect-ratio:1/1){
   .live .say{left:var(--edge);right:var(--edge);max-width:none;top:auto;bottom:112px;translate:none}
   .live .name{left:0;right:0;top:20px;bottom:auto;padding:0 62px}
-  .live .rest{top:50px;bottom:auto;padding:0 40px;font-size:15px}
+  .live .rest{top:48px;bottom:auto;padding:0 14px;font-size:14px;line-height:1.3}
   .live .home{left:6px;top:8px;padding:0 12px}.live .home span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .live .parts li{white-space:normal;width:max-content;max-width:84px;line-height:1.12}
+  .live .parts li{white-space:normal;width:max-content;max-width:84px;min-width:min-content;line-height:1.12}
   .parts b{font-size:16px}.parts span{display:block;font-size:14.5px;margin-top:2px}
   .live .hint{top:auto;bottom:98px;font-size:16px}.hint span{display:none}
   .try{padding:0 22px}
@@ -79,15 +79,18 @@ html:not(.live) .play{justify-self:center;grid-row:4}
   .live .play{right:14px}
 }
 @media (min-aspect-ratio:1/1) and (max-height:520px){.live .hint{display:none}.live .say h2{font-size:26px}.live .name{font-size:23px}.try,.play{min-height:48px}.live :is(.try,.play){bottom:12px}.live .try{left:var(--edge);translate:none}
-  .live .home span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.live .step i{margin-bottom:.1em}.live .say:not(.name){top:44%}}
+  .live .home span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.live .step i{margin-bottom:.1em}.live .say:not(.name){top:44%}
+  .live .say.rest{top:42px;left:35vw;right:35vw;padding:0;font-size:14px;line-height:1.2}.live .step i{display:none}}
 @media (max-aspect-ratio:1/1) and (max-width:430px){.live .try{left:14px;translate:none;padding:0 18px;white-space:nowrap}}
 @media (max-aspect-ratio:1/1) and (max-width:360px){h1{font-size:21px}.try,.play{min-height:48px;font-size:17px}.live :is(.try,.play){bottom:12px}.live .hint{bottom:78px}.say h2{font-size:24px}.live .step{bottom:92px}.step i{margin-bottom:.2em}}
 
 /* ---- without WebGL, or for people who asked for less movement: the same page, standing still ---- */
-html:not(.live) .pin{padding:40px var(--edge);display:grid;gap:44px;max-width:980px;margin:auto}
-html:not(.live) :is(.say,.parts li){opacity:1!important;visibility:visible!important;transform:none!important}
+html:not(.live) .pin{padding:40px var(--edge) 120px;display:grid;gap:44px;max-width:980px;margin:auto}
+html:not(.live) :is(.say,.parts li){opacity:1!important;transform:none!important}
 html:not(.live) .still{width:min(100%,640px);height:auto;justify-self:center}
 html:not(.live) .name{text-align:center;font-size:clamp(32px,6vw,52px)}
 html:not(.live) .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
 html:not(.live) .steps{display:grid;gap:34px}
+/* the film is on its way: the words it will move are not shown first */
+.soon:not(.live) :is(.parts,.steps,.served,.play){visibility:hidden}
 @media (prefers-reduced-motion:reduce){.try{transition:none}.hint svg{animation:none}}

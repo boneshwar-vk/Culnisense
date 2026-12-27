@@ -98,7 +98,7 @@
     DONE = STEP + LAST * PACE + 1.15; END = DONE + .55;
     root.style.setProperty('--long', END + 1);
     parts.forEach(p => { p.box = [p.offsetWidth, p.offsetHeight]; });
-    if (parts.some(p => p.box[1] > 90 || (tall && p.box[0] > 100))) return leave();             // very large letters do not fit round the bowl: the still page reads better
+    if (parts.some(p => p.box[1] > 90 || (tall && p.box[0] > 112))) return leave();             // very large letters do not fit round the bowl: the still page reads better
     if (was && was !== high && seat > 0) scrollTo({ top: seat * high, behavior: 'instant' });   // the phone was turned: stay at the same step
     lines.setAttribute('viewBox', `0 0 ${innerWidth} ${$('pin').clientHeight}`);
   }
@@ -172,7 +172,7 @@
     for (let i = 0; i <= LAST; i++) { const m = STEP + i * PACE; on['s' + i] = ramp(s, m - .5, m - .28) * (1 - ramp(s, m + .5, m + .72)); }
     for (const e of says) {
       const v = on[e.dataset.scene], m = e.dataset.scene;
-      e.style.opacity = v.toFixed(3); e.style.visibility = v > .01 ? 'visible' : 'hidden';
+      e.style.opacity = v.toFixed(3);
       const past = m[0] === 's' && m.length === 2 && s > STEP + m[1] * PACE, drift = m === 'dish' ? 0 : (1 - v) * (past ? -26 : 26);
       e.style.transform = `translateY(${drift.toFixed(1)}px)`;
     }
@@ -181,9 +181,10 @@
   function labels(s) {
     const W = innerWidth;
     parts.forEach((li, n) => {
+      if (!SET[li.dataset.part].some(([pic]) => cells[pic])) { li.style.opacity = paths[n].style.opacity = 0; return; }      // no picture of it: no arrow to nothing
       const name = li.dataset.part, at = place(name), k = names.indexOf(name), dir = Math.sign(at[0]);
       const v = ramp(intro, .55 + k * .02, .8 + k * .02) * (1 - ramp(s, GO - .12, GO + .12)), [w, h] = li.box;
-      li.style.visibility = v > .01 ? 'visible' : 'hidden'; li.style.opacity = paths[n].style.opacity = v.toFixed(3);
+      li.style.opacity = paths[n].style.opacity = v.toFixed(3);
       if (!v) return;
       const [x, y, unit] = Stage.screen(at, view), reach = reachOf(name, dir) * unit;
       const near = tall ? (dir < 0 ? 14 + w : W - 14 - w) : clamp(x + dir * (reach + unit * .5), edge + w, W - edge - w);       // the end of the word that is nearer to the piece
@@ -198,15 +199,17 @@
   if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   const scrolled = () => -$('film').getBoundingClientRect().top / $('pin').clientHeight;
   // extra: what was asked for beyond the scrolling, for a window that does not let the page scroll. auto: where Play is.
-  let extra = 0, stuck = false, auto = -1;
+  let extra = 0, stuck = false, auto = -1, put = -1;        // put: where Play left the page
   const target = () => clamp(auto >= 0 ? auto : scrolled() + extra, 0, END);
   let s = 0, last = 0, seen = true, running = false;
   function frame(now) {
     if (!seen || Stage.lost) { running = false; return; }
     const dt = clamp((now - last) / 1000, 0, .05);           // the first frame can be stamped a moment before the start
      last = now;
-    if (auto >= 0) { auto += dt * .4; scrollTo(0, scrollY + (auto - scrolled()) * $('pin').clientHeight); if (auto >= END) pause(); }
-    seat = scrolled(); const to = target(); s += (to - s) * (1 - Math.exp(-dt * 8)); if (Math.abs(to - s) < .0005) s = to;
+    if (auto >= 0 && put >= 0 && Math.abs(scrollY - put) > 4) { auto = -1; extra = 0; face(); }      // moved by hand in another way, such as the scrollbar
+    if (auto >= 0) { auto += dt * .4; scrollTo(0, scrollY + (auto - scrolled()) * $('pin').clientHeight); put = scrollY; if (auto >= END) pause(); } else put = -1;
+    seat = scrolled(); const to = pans ? target() : Math.min(target(), .15);      // cooking waits for the pictures of the pan
+    s += (to - s) * (1 - Math.exp(-dt * 8)); if (Math.abs(to - s) < .0005) s = to;
     intro = Math.min(1, intro + dt / 1.9);
     mouse.x += (mouse.tx - mouse.x) * dt * 4; mouse.y += (mouse.ty - mouse.y) * dt * 4;
     paint(now / 1000); requestAnimationFrame(frame);
@@ -215,7 +218,7 @@
   const run = () => { if (!running && seen) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   $('stage').addEventListener('webglcontextlost', e => { e.preventDefault(); leave(); });      // the phone took the memory back
   $('stage').addEventListener('webglcontextrestored', () => { if (performance.now() > 1e4) location.reload(); });
-  function leave() { pause(); seen = false; root.classList.remove('live'); $('play').hidden = true; }      // the still page takes over
+  function leave() { pause(); seen = false; root.classList.remove('live', 'soon'); $('play').hidden = true; }      // the still page takes over
 
   /* ---- Play: the film without scrolling ---- */
   const face = () => { const on = auto >= 0; $('play').lastElementChild.textContent = on ? 'Pause' : 'Play'; $('play').querySelector('path').setAttribute('d', on ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'); };
@@ -224,41 +227,42 @@
   $('play').onclick = async () => {
     if (auto >= 0) return pause();
     if (!root.classList.contains('live')) {                  // less movement was asked for, and now this film after all
-      if (!Stage.start($('stage')) || !await begin()) { $('play').hidden = true; return; }
+      if (!Stage.start($('stage')) || !await begin(true)) { $('play').hidden = true; return; }
       scrollTo(0, 0); s = 0;
     }
     play();
   };
   // A hand on the page takes over from Play. If the window swallows the scrolling, the film follows the hand itself.
-  let way = 0, from = 0, since = 0, finger = 0;
+  let way = 0, from = 0, since = 0, finger = 0, zoomed = false;      // zoomed: fingers or the wheel are zooming, not scrolling
+  const zoom = on => { zoomed = on || (window.visualViewport?.scale || 1) > 1.01; };
   const hand = at => { pause(); way = 0; from = scrolled(); since = at; };
   const push = (px, at) => {
-    if (!root.classList.contains('live')) return;
+    if (zoomed || !root.classList.contains('live')) return;
     way += px;
     if (!stuck && Math.abs(way) > 120 && at - since > 200 && Math.abs(scrolled() - from) < .001 && (way > 0 || extra > 0)) stuck = true;
     if (stuck) extra = clamp(scrolled() + extra + px * 1.4 / $('pin').clientHeight, 0, END) - scrolled();
   };
-  addEventListener('touchstart', e => { if (!e.target.closest?.('#play')) hand(e.timeStamp); finger = e.touches[0].clientY; }, { passive: true });
-  addEventListener('touchmove', e => { const y = e.touches[0].clientY; push(finger - y, e.timeStamp); finger = y; }, { passive: true });
+  addEventListener('touchstart', e => { zoom(e.touches.length > 1); if (!e.target.closest?.('#play')) hand(e.timeStamp); finger = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', e => { zoom(e.touches.length > 1); const y = e.touches[0].clientY; push(finger - y, e.timeStamp); finger = y; }, { passive: true });
   let turned = 0;
-  addEventListener('wheel', e => { if (e.timeStamp - turned > 400) hand(e.timeStamp); else pause(); turned = e.timeStamp; push(e.deltaMode ? e.deltaY * 30 : e.deltaY, e.timeStamp); }, { passive: true });
+  addEventListener('wheel', e => { zoom(e.ctrlKey); if (e.timeStamp - turned > 400) hand(e.timeStamp); else pause(); turned = e.timeStamp; push(e.deltaMode ? e.deltaY * 30 : e.deltaY, e.timeStamp); }, { passive: true });
   addEventListener('scroll', () => { if (auto < 0 && Math.abs(scrolled() - from) > .001 && stuck) { stuck = false; extra = 0; } }, { passive: true });
   addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) pause(); });
 
   // After a reload or on the way back from the app the film goes on where it was. The browser cannot do it: the page is still short then.
   const KEY = 'culnisense-place-' + DISH.id, kept = performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? 0 : +(sessionStorage.getItem(KEY) || 0);
-  history.scrollRestoration = 'manual';
   addEventListener('pagehide', () => sessionStorage.setItem(KEY, seat));
 
-  async function begin() {
+  async function begin(asked) {
     try {
       cells = await (await fetch(HOME + 'pieces.json')).json();
       await Promise.all([Stage.load('bowl', HOME + 'bowl'), Stage.load('parts', HOME + 'parts')]);
     } catch (_) { return false; }                            // the still page stays
     const more = () => Stage.load('pans', HOME + 'pans').then(() => { pans = true; });
     more().catch(() => more().catch(leave));
-    root.classList.add('live'); measure(); if (!root.classList.contains('live')) return false;
-    if (kept > .05) { scrollTo({ top: kept * high, behavior: 'instant' }); intro = 1; }
+    if (!root.classList.contains('soon') && scrollY > 200 && auto < 0 && !asked) return null;      // it came late, and the still page is being read
+    history.scrollRestoration = 'manual'; root.classList.remove('soon'); root.classList.add('live'); measure(); if (!root.classList.contains('live')) return false;
+    if (kept > .05) { scrollTo({ top: kept * high, behavior: 'instant' }); intro = 1; } else scrollTo({ top: 0, behavior: 'instant' });
     s = target(); paint(0); run();
     addEventListener('resize', measure); document.fonts?.ready.then(measure);
     new IntersectionObserver(([e]) => { seen = e.isIntersecting && root.classList.contains('live'); run(); }).observe($('film'));
@@ -266,5 +270,6 @@
     return true;
   }
   face(); $('play').hidden = false;
-  if (!still) begin().then(ok => { $('play').hidden = !ok; });
+  if (still) root.classList.remove('soon');
+  else { setTimeout(() => root.classList.remove('soon'), 6000); begin().then(ok => { root.classList.remove('soon'); $('play').hidden = ok === false; }); }
 })();
