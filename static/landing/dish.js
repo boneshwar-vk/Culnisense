@@ -62,6 +62,7 @@
     pav: [['pav', 1.1, 0, 0, .2, 0]],
     noodles: [['noodles', .98, 0, 0, .2, 0]],
     carrot: [['carrot', 1, 0, 0, .2, -.1]],
+    cauliflower: [['cauliflower', .9, 0, 0, .2, 0]],
     cabbage: [['cabbage', .96, 0, 0, .2, 0]],
     springonion: [['springonion', .8, 0, 0, .2, .3]],
     soy: [['soy', .78, 0, 0, .2, 0]],
