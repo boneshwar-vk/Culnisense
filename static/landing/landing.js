@@ -19,7 +19,7 @@
     }));
   }).catch(() => { document.querySelector('.more').hidden = true; });
 
-  if (still || !Stage.start($('stage'))) return;
+  if (!still && !Stage.start($('stage'))) return;            // no 3D here: the still page stays
 
   /* ---- the timeline, in screens ---- */
   let tall = false, half = 5;                                // upright screen; half the width of the stage in stage units
@@ -179,28 +179,63 @@
   /* ---- run ---- */
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
-  const target = () => clamp(-$('film').getBoundingClientRect().top / $('pin').clientHeight, 0, END);
+  const scrolled = () => -$('film').getBoundingClientRect().top / $('pin').clientHeight;
+  // extra: what was asked for beyond the scrolling, for a window that does not let the page scroll. auto: where Play is.
+  let extra = 0, stuck = false, auto = -1;
+  const target = () => clamp(auto >= 0 ? auto : scrolled() + extra, 0, END);
   let s = 0, last = 0, seen = true, running = false;
   function frame(now) {
     if (!seen || Stage.lost) { running = false; return; }
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    if (auto >= 0) { auto += dt * .4; scrollTo(0, scrollY + (auto - scrolled()) * $('pin').clientHeight); if (auto >= END) pause(); }
     const to = target(); s += (to - s) * (1 - Math.exp(-dt * 8)); if (Math.abs(to - s) < .0005) s = to;
     mouse.x += (mouse.tx - mouse.x) * dt * 4; mouse.y += (mouse.ty - mouse.y) * dt * 4;
     paint(now / 1000); requestAnimationFrame(frame);
   }
   function paint(time) { view.time = time; Stage.draw(pieces(s, time), view); words(s); labels(s); }
   const run = () => { if (!running && seen) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
-  $('stage').addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('live'); });      // the phone took the memory back: the still page takes over
+  $('stage').addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); root.classList.remove('live'); $('play').hidden = true; });      // the phone took the memory back: the still page takes over
 
-  (async () => {
+  /* ---- Play: the film without scrolling ---- */
+  const face = () => { const on = auto >= 0; $('play').lastElementChild.textContent = on ? 'Pause' : 'Play'; $('play').querySelector('path').setAttribute('d', on ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'); };
+  function pause() { if (auto < 0) return; const at = Math.min(auto, END); auto = -1; extra = at - scrolled(); if (Math.abs(extra) < .02) extra = 0; face(); }
+  function play() { auto = target() >= END - .05 ? 0 : target(); face(); run(); }
+  $('play').onclick = async () => {
+    if (auto >= 0) return pause();
+    if (!root.classList.contains('live')) {                  // less movement was asked for, and now this film after all
+      if (!Stage.start($('stage')) || !await begin()) { $('play').hidden = true; return; }
+      scrollTo(0, 0); s = 0;
+    }
+    play();
+  };
+  // A hand on the page takes over from Play. If the window swallows the scrolling, the film follows the hand itself.
+  let way = 0, from = 0, since = 0, finger = 0;
+  const hand = at => { pause(); way = 0; from = scrolled(); since = at; };
+  const push = (px, at) => {
+    if (!root.classList.contains('live')) return;
+    way += px;
+    if (!stuck && Math.abs(way) > 120 && at - since > 200 && Math.abs(scrolled() - from) < .001 && (way > 0 || extra > 0)) stuck = true;
+    if (stuck) extra = clamp(scrolled() + extra + px * 1.4 / $('pin').clientHeight, 0, END) - scrolled();
+  };
+  addEventListener('touchstart', e => { if (!e.target.closest?.('#play')) hand(e.timeStamp); finger = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', e => { const y = e.touches[0].clientY; push(finger - y, e.timeStamp); finger = y; }, { passive: true });
+  let turned = 0;
+  addEventListener('wheel', e => { if (e.timeStamp - turned > 400) hand(e.timeStamp); else pause(); turned = e.timeStamp; push(e.deltaMode ? e.deltaY * 30 : e.deltaY, e.timeStamp); }, { passive: true });
+  addEventListener('scroll', () => { if (auto < 0 && Math.abs(scrolled() - from) > .001 && stuck) { stuck = false; extra = 0; } }, { passive: true });
+  addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) pause(); });
+
+  async function begin() {
     try {
       cells = await (await fetch('/static/landing/pieces.json')).json();
       await Stage.load('bowl', '/static/landing/bowl');
-    } catch (_) { return; }                                  // the still page stays
+    } catch (_) { return false; }                            // the still page stays
     root.classList.add('live'); measure(); s = target(); paint(0); run();
     addEventListener('resize', measure); document.fonts?.ready.then(measure);
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe($('film'));
     for (const n of ['parts', 'pans']) Stage.load(n, '/static/landing/' + n).catch(() => {});
     window.Film = { set(v) { s = v; seen = false; paint(3); }, get marks() { return { OPEN, SHOWN, STEP, PACE, DONE, END }; } };   // used by the checks
-  })();
+    return true;
+  }
+  face(); $('play').hidden = false;
+  if (!still) begin().then(ok => { $('play').hidden = !ok; });
 })();

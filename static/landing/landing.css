@@ -38,9 +38,18 @@ h1{font-size:clamp(46px,6.6vw,104px);line-height:1;letter-spacing:-.02em}
 .live .parts li.left{text-align:right}
 
 .hint{display:none}
-.live .hint{display:block;position:absolute;right:var(--edge);bottom:max(30px,env(safe-area-inset-bottom));color:var(--mist);font-size:16px}
+.live .hint{display:block;position:absolute;left:var(--edge);bottom:max(30px,env(safe-area-inset-bottom));color:var(--mist);font-size:16px}
 .hint::after{content:"";display:block;width:1px;height:34px;background:var(--frost);margin:8px auto 0;transform-origin:top;animation:fall 2.2s cubic-bezier(.6,0,.2,1) infinite}
 @keyframes fall{0%{transform:scaleY(0)}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---- the film without scrolling ---- */
+.play{display:inline-flex;align-items:center;gap:6px;min-height:56px;padding:0 20px 0 14px;border:0;border-radius:16px;background:var(--ground);color:var(--ink);font:600 18px/1 var(--font);cursor:pointer;
+  box-shadow:5px 7px 16px var(--dk),-2px -2px 6px var(--lt)}
+.play[hidden]{display:none}.play svg{width:24px;height:24px;fill:currentColor}
+.play:active{box-shadow:inset 3px 3px 8px var(--dk),inset -2px -2px 5px var(--lt)}
+.play:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.live .play{position:absolute;z-index:4;right:var(--edge);bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px))}
+html:not(.live) .play{order:-1;justify-self:center}
 
 /* ---- the way into the app: always there ---- */
 .try{position:fixed;z-index:5;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));translate:-50% 0;display:grid;place-items:center;min-height:56px;padding:0 34px;
@@ -67,7 +76,9 @@ footer{padding:20px var(--edge) 120px;color:var(--mist);font-size:16px;text-alig
   .live .hero h1{font-size:clamp(46px,14.5vw,92px)}
   .live .hero .big{margin:.45em 0 .35em}
   .live .apart{left:0;right:0;top:20px;bottom:auto}
-  .live .hint{right:22px;bottom:max(24px,env(safe-area-inset-bottom));font-size:15px}
+  .live .hint{left:22px;bottom:max(24px,env(safe-area-inset-bottom));font-size:15px}
+  .play{padding:0 12px 0 8px}
+  .live .play{right:14px}
   #dishes{grid-template-columns:1fr 1fr;gap:20px 16px}
 }
 @media (max-aspect-ratio:1/1) and (max-height:700px){.live .hero p:last-child{display:none}}
