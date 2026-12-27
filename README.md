@@ -2,12 +2,12 @@
 
 [![Checks](https://github.com/boneshwar-vk/Culnisense/actions/workflows/checks.yml/badge.svg)](https://github.com/boneshwar-vk/Culnisense/actions/workflows/checks.yml)
 
-**Try it: https://culnisense.onrender.com** (no login). No stove? Tap **No stove? Try it on a sample video of tea**.
-The free server can take a minute to wake.
+<a href="https://culnisense.onrender.com"><img src="docs/hero.webp" width="1600" alt="Culnisense. Talks you through Indian home cooking in your language, and watches the pan. On the left, Indian dishes in hammered copper pots, among them paneer butter masala, vegetable biryani, sev tameta, pav bhaji and aloo chaat. On the right, the app on a phone at step 3 of 4 of making tea. It shows the pan and says: Not yet. The liquid is light brown and still. It is not rising with froth."></a>
+
+**Try it: https://culnisense.onrender.com** (no login). No stove? Open the [app](https://culnisense.onrender.com/app) and tap
+**No stove? Try it on a sample video of tea**. The free server can take a minute to wake.
 
 **[Watch the explainer, 1:07](docs/culnisense-explainer.mp4)**
-
-<img src="docs/cooking.png" alt="Culnisense while cooking: dish history and credits on the left, the dish, the step and the voice signal in the middle, ingredients and steps on the right">
 
 **The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time.
 A recipe says "fry for 6 minutes", but every stove is different.
@@ -16,12 +16,20 @@ Point a camera at the pan. Culnisense guides you step by step in your own Indian
 done, and says so when it cannot tell. It is for anyone who wants help while cooking, including people who are blind or have
 low vision.
 
+| See what goes in | See how it is cooked |
+|---|---|
+| <img src="docs/dish.webp" alt="The page for paneer butter masala: the finished dish in the middle, and around it each ingredient with its name and amount, such as 4 tomatoes and 200 g paneer"> | <img src="docs/step.webp" alt="The same page further down, at step 2: add ginger, garlic, tomatoes and salt, 10 minutes, with the ingredients falling into the pan"> |
+
+<sub>The phone shows the app on its sample video. The words under the pan are what the vision model answered for that moment of the
+video in our [recorded test](docs/results.md). The dish and ingredient pictures are computer made.</sub>
+
 ## Try it in one minute
 
 1. Open https://culnisense.onrender.com and tap one of the six kitchens, such as **North**: scroll to see what goes
    into the dish and how it is cooked, then tap **Start cooking**. Or go straight to https://culnisense.onrender.com/app.
-2. Tap **No stove? Try it on a sample video of tea**, then **Start cooking**. The real vision model watches a rendered video
-   of tea being made, and the app moves through all four steps by itself, speaking each one.
+2. In the app, tap once to begin, open **New chat** and tap **No stove? Try it on a sample video of tea**, then **Start step 1**.
+   The real vision model watches a rendered video of tea being made, and the app moves through all four steps by itself,
+   speaking each one.
 3. Ask something in your language, such as "पानी कब उबलेगा?". The answer comes back in Hindi, with nothing to select.
 4. Open **Profile**, then **Under the hood**, to see every model call and why the app decided what it did.
 
@@ -94,7 +102,7 @@ Also in the code, not yet tried against the live service:
 ## Results
 
 Measured numbers, how to repeat them, and what is not measured yet: [docs/results.md](docs/results.md).
-Every push runs the offline tests in GitHub Actions; `python -m scripts.eval_live` measures the deployed app with the real models.
+Every push to `main` and every pull request runs the offline tests in GitHub Actions; `python -m scripts.eval_live` measures the deployed app with the real models.
 
 ## Run it yourself (about 5 minutes)
 
@@ -109,7 +117,7 @@ python -m scripts.check_apis       # PASS or FAIL for each Sarvam product
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000 and tap once. **On a phone** the camera and mic need HTTPS: run
+Open http://localhost:8000/app and tap once (http://localhost:8000 is the home page). **On a phone** the camera and mic need HTTPS: run
 `cloudflared tunnel --url http://localhost:8000` and open the `https://` address it prints.
 
 | Command | What it does |
@@ -142,14 +150,16 @@ Choosing the language adds no model call: the tag comes back with the transcript
 
 | Place | What is there |
 |---|---|
-| Left | New chat, Search, Profile, Saved, BYOM (your recipes), your dishes with their conversations, Sarvam credits |
-| Middle | The dish and the step, the voice signal with Stop, the last two things said |
+| Left | New chat, Inventory, Search, Profile, Saved, BYOM (your recipes), your dishes with their conversations, Sarvam credits |
+| Middle | The dish or the pan, the step and what to look for, the voice signal with Stop, Repeat and Next, the last two things said |
 | Right | Share, then Recipe (ingredients, steps), Images and Videos of the dish |
 
-Plain HTML, CSS and JavaScript, no build step. `static/app.js` holds cooking and voice; `home.js`, `left.js`, `side.js` and
-`credits.js` hold the panels around it; `records.js` keeps the history in the browser.
+Plain HTML, CSS and JavaScript, no build step. `static/app.js` holds cooking and voice; `home.js`,
+`new.js`, `left.js`, `side.js`, `pantry.js`, `reviews.js` and `credits.js` hold the pages and panels around it; `records.js`
+keeps the history and `stock.js` the kitchen inventory in the browser. The home page and the six dish pages are in
+`static/landing/`; their words are in `dishes.json`.
 
-**Pictures and videos** are listed in `static/media.json`, by dish id: `image`; `cutout` (a see-through picture); `round` (cut to
+**Pictures and videos** are listed in `static/media.json`, by dish id: `image`; `focus` (the point that must stay in the frame); `cutout` (a see-through picture); `round` (cut to
 a circle); `credit`; `videos`, each `{id, title}` for YouTube or `{src, label}` for a file in `static/`.
 
 **Sarvam credits.** Sarvam has no documented call that returns the balance. Copy "Credits Left" from the dashboard into
@@ -201,8 +211,8 @@ port private. While this is on, Token Factory is not used.
 
 ## Privacy and safety
 
-- Camera frames and speech go to Sarvam (or your own GPU) to be processed. The app does not save them.
-- Your history, name, saved dishes and videos stay in your browser. Playing a YouTube video contacts YouTube.
+- Camera frames, photos of packs and speech go to Sarvam (camera pictures to your own GPU, if you set one) to be processed. The app does not save them.
+- Your history, name, saved dishes, videos and kitchen inventory stay in your browser. Playing a YouTube video contacts YouTube.
 - It saves recipes you add, private to their link, and the text of a reply when you press "That sounded wrong".
 - A review (stars, words, and a name if you give one) is public. It is kept on the server with a hash of a random key that only your
   browser has, so you can change or remove it from the same browser. Links and phone numbers are refused, and the owner can delete any
