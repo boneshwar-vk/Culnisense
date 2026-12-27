@@ -51,7 +51,6 @@
     "again": [
       {"key": "paneer", "step": 4},
       {"key": "nuts", "step": 5},
-      {"key": "onion", "step": 5},
       {"key": "herbs", "step": 5}
     ],
     "rest": "Also green chillies, whole spices, ghee, water and salt",
@@ -146,8 +145,7 @@
       {"key": "pav", "label": "Pav", "amount": "8", "step": 5, "aside": true}
     ],
     "again": [
-      {"key": "butter", "step": 4},
-      {"key": "onion", "step": 5}
+      {"key": "butter", "step": 4}
     ],
     "rest": "Also ginger garlic paste, chilli powder, coriander, oil, water and salt",
     "steps": [

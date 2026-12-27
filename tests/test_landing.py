@@ -74,7 +74,8 @@ class Landing(unittest.TestCase):
         for dish, d in DISHES.items():
             with self.subTest(dish):
                 cells = json.loads((HERE / dish / "pieces.json").read_text())
-                need = {pic for p in d["parts"] for pic in kit[p["key"]]} | {"empty", "bowl", d["drain"], *d["stages"]}
+                need = {pic for p in d["parts"] for pic in kit[p["key"]]} | {a["pic"] for a in d.get("again", []) if "pic" in a}
+                need |= {"empty", "bowl", d["drain"], *d["stages"]}
                 self.assertFalse(need - set(cells))
                 for sheet in {c["sheet"] for c in cells.values()}:
                     for end in (".webp", "-depth.webp"):

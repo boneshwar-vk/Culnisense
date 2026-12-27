@@ -30,7 +30,7 @@
   });
   // the pieces of each ingredient: picture, width, and where it sits in its group [x, y, z, turn]
   const SET = {
-    tomato: [['tomato', .92, -.12, .1, 0, -.1], ['tomatohalf', .74, .52, -.34, .45, .18]],
+    tomato: [['tomato', .92, -.12, .1, 0, -.1], ['tomatohalf', .6, .5, -.18, .45, .18]],
     onion: [['onionhalf', .92, .05, 0, .2, .12], ['onionring', .52, -.6, .34, -.3, .5], ['onionring', .42, .62, .4, .3, -.6]],
     cashew: [['cashew', .42, 0, 0, .3, .2], ['cashew2', .36, -.42, .22, -.1, 1.3], ['cashew', .36, .4, .24, .1, -.8], ['cashew2', .34, -.3, -.3, .1, 2.6], ['cashew', .34, .32, -.28, .4, -2]],
     ginger: [['ginger', .84, -.1, .05, 0, -.15], ['garlic', .34, .52, -.22, .4, .4], ['garlic', .3, .34, .34, .1, -.6]],
@@ -61,7 +61,7 @@
     lemon: [['lemon', .76, 0, 0, .2, .1]],
     pav: [['pav', 1.1, 0, 0, .2, 0]],
     noodles: [['noodles', .98, 0, 0, .2, 0]],
-    carrot: [['carrot', 1, 0, 0, .2, -.1]],
+    carrot: [['carrot', .8, 0, -.04, .2, -.1]],
     cauliflower: [['cauliflower', .9, 0, 0, .2, 0]],
     cabbage: [['cabbage', .96, 0, 0, .2, 0]],
     springonion: [['springonion', .66, 0, 0, .2, .3]],
@@ -75,7 +75,7 @@
   const names = Object.keys(PLAN), items = [];
   const seed = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
   for (const [k, name] of names.entries()) SET[name].forEach(([pic, w, x, y, z, turn], i) => items.push({ name, pic, w, off: [x, y, z], turn, k, i, r: seed(items.length + 1), r2: seed(items.length + 40) }));
-  for (const { key, step } of DISH.again || []) items.push({ name: key, pic: SET[key][0][0], w: .62, off: [0, 0, .1], turn: .5, k: names.indexOf(key), i: 1, r: .3, r2: .6, late: step });      // the rest of it goes in later
+  for (const { key, step, pic } of DISH.again || []) items.push({ name: key, pic: pic || SET[key][0][0], w: .62, off: [0, 0, .1], turn: .5, k: names.indexOf(key), i: 1, r: .3, r2: .6, late: step });      // the rest of it goes in later
   const ASIDE = DISH.parts.filter(p => p.aside).map(p => p.key);      // held over the pan but not put in: a lemon is squeezed, bread is toasted beside it
   const row = p => { const st = p.late ?? PLAN[p.name][4], all = names.filter(n => PLAN[n][4] === st || (DISH.again || []).some(a => a.step === st && a.key === n)), n = all.length; return n < 2 ? 0 : all.indexOf(p.name) / (n - 1) * 2 - 1; };
   const SPREAD = DISH.stages.map((_, st) => names.filter(n => PLAN[n][4] === st).length > 3 ? 1.7 : 1.25);      // how wide they hang over the pan
@@ -147,7 +147,7 @@
         if (f > .02) { line = surface - .12 + (p.r2 - .5) * .1; over = 6; dry = step < DISH.wet; }
         if (WHOLE.includes(p.pic)) alpha *= 1 - ramp(f, 0, .25);
         if (p.late) alpha *= ramp(s, mid - .9, mid - .6);
-        alpha *= 1 - ramp(f, .8, 1); if (ASIDE.includes(p.name)) alpha *= 1 - ramp(s, mid + .3, mid + .55);
+        alpha *= 1 - ramp(f, .8, 1); if (ASIDE.includes(p.name)) alpha *= 1 - ramp(s, mid + (step === LAST ? .55 : .3), mid + (step === LAST ? .8 : .55));
       }
       p.at = [x, y, z];
       if (Math.abs(x) > half + 1.5) continue;
