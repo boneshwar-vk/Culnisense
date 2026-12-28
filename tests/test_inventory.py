@@ -1,5 +1,5 @@
 """The kitchen inventory: reading a label (app/labels.py), and the list of products in static/stock.js. Offline."""
-import base64, json, re, unittest
+import base64, json, re, subprocess, unittest
 from datetime import date
 from unittest import mock
 from tests import test_app as base  # sets up the fake Sarvam network first
@@ -318,6 +318,27 @@ class StockListTests(unittest.TestCase):
         for rid, lines in dishes.items():
             self.assertEqual(lines, real[rid], rid)
         self.assertEqual(set(re.findall(r"'([a-z-]+)'", re.search(r"const DIARY = \{(.*?)\};", SOURCE, re.S)[1])), set(dishes))
+
+
+class StartMyOwnTests(unittest.TestCase):
+    def test_undo_brings_back_exactly_what_was_there(self):
+        """With what was used, finished and removed, not a new example kitchen; and what the cook adds in between stays."""
+        code = """
+const kept = {}, localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: k => { delete kept[k]; } };
+const window = { addEventListener() {}, dispatchEvent() {} }, addEventListener = () => {}, dispatchEvent = () => {}, document = { addEventListener() {} };
+""" + SOURCE + """
+const all = () => JSON.stringify(Stock.all());
+Stock.example(); Stock.add({ name: 'Ragi flour', cat: 'grains', unit: 'g', size: 500 });
+const item = Stock.all().find(i => i.sample && i.packs.some(p => p.left > 100)), pack = item.packs.find(p => p.left > 100);
+Stock.changePack(item.id, pack.id, { left: 7 }); Stock.remove(Stock.all().find(i => i.sample && i.id !== item.id).id);
+const before = all(), was = Stock.clear(), left = Stock.all().map(i => i.name);
+Stock.unclear(was); const same = all() === before;
+const again = Stock.clear(); Stock.add({ name: 'Jaggery', cat: 'more', unit: 'g', size: 250 }); Stock.unclear(again);
+console.log(JSON.stringify({ left, same, used: Stock.get(item.id).packs.find(p => p.id === pack.id).left, added: Stock.all().filter(i => /jaggery/i.test(i.name) && !i.sample).length }));
+"""
+        out = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr[-800:])
+        self.assertEqual(json.loads(out.stdout), {"left": ["Ragi flour"], "same": True, "used": 7, "added": 1})
 
 
 if __name__ == "__main__":

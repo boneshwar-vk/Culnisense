@@ -214,8 +214,6 @@ const Explore = (() => {
     const other = Object.fromEntries(words.map(w => [w, kinds.some(g => begins(w, g.text)) || items().some(r => low(`${r.name} ${r.en || ''}`).includes(w)) ? [w] : OTHER[w] ? [OTHER[w]] : nearly(w, every)]));
     return exact.length ? exact : kinds.filter(g => words.every(w => other[w].some(t => begins(t, g.text))));
   }
-  const nofind = () => S.t[Voice.ready && Voice.listening ? 'nofind' : 'nofindtap'];                      // "or say the dish" only while somebody listens
-  addEventListener('c-ears', () => { const p = body.querySelector('.x-nofind'); if (p) p.textContent = nofind(); });
   function results() {
     const typed = low(field.value).split(/\s+/).filter(Boolean), few = typed.filter(w => !/^(food|dish|dishes|recipe|recipes|with|and|the)$/.test(w)), words = few.length ? few : typed;      // 'jain food' is 'jain'
     const has = text => words.every(w => low(text).includes(w)), starts = r => [r.name, r.en, r.id].some(t => low(t).startsWith(words[0]));
@@ -243,6 +241,8 @@ const Explore = (() => {
     const at = low(text).indexOf(word), from = at > 60 ? text.lastIndexOf(' ', at - 30) + 1 : 0, rest = text.slice(from);
     return (from ? '…' : '') + (rest.length > 160 ? rest.slice(0, rest.lastIndexOf(' ', 160)) + '…' : rest);
   }
+  const nofind = () => S.t[Voice.ready && Voice.listening ? 'nofind' : 'nofindtap'];                      // "or say the dish" only while somebody listens
+  addEventListener('c-ears', () => { const p = body.querySelector('.x-nofind'); if (p) p.textContent = nofind(); });
 
   // ---- the field, and what was searched for before ----
   const field = Object.assign(el('input', 'well'), { type: 'search', autocomplete: 'off', enterKeyHint: 'search', spellcheck: false, maxLength: 60 }), heading = el('h1', 'sr');
