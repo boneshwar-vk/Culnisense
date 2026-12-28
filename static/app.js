@@ -739,6 +739,7 @@ async function heard(wav, whileSpeaking) {
   if ($('notice').textContent === S.t.nonet) notice('');      // it is back
   if (offs !== S.offs && !['stop', 'wait'].includes(out.intent)) return;      // the voice was switched off meanwhile
   S.said = out.heard; showHeard();
+  if (window.Added && await Added.heard(out, whileSpeaking)) return;      // the name of something that goes in (added.js)
   // While the app is talking only "stop", "wait" and real questions ("it's burning!") count.
   if (whileSpeaking && !['stop', 'wait'].includes(out.intent) && !(out.intent === 'question' ? !ownVoice(out.heard) : out.intent === 'open' && !ownOrder(out.heard))) return;
   S.heard = out.heard;

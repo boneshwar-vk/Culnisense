@@ -146,15 +146,19 @@ async function api(path, opts = {}) {
   if (!res.ok) throw Object.assign(new Error(data.error || 'No answer'), { status: res.status }); return data;
 }
 let voiceOn = false, soundOn = false, turnOf = 0, saidLast = ['', {}]; const spokenBefore = new Map(), speaker = new Audio();
-const hush = () => { turnOf++; Voice.stop(); speaker.pause(); window.speechSynthesis?.cancel(); };
+let queued = 0; const later = ms => new Promise(ok => setTimeout(ok, ms));
+const hush = () => { turnOf++; queued++; X.answer = null; Voice.stop(); speaker.pause(); window.speechSynthesis?.cancel(); };
 async function say(text, opts = {}) {                                      // english: app words, which the server translates
-  if (!text) return; const { urgent = false, english = true } = opts, mine = ++turnOf; saidLast = [text, opts];
+  if (!text) return; const { urgent = false, english = true, now = false, still = () => true } = opts, place = ++queued;
+  if (!urgent && !now && X.answer) { await Promise.race([X.answer, later(12000)]); if (place !== queued || !still()) return; }      // an answer to the cook is heard out; of what waits, only the newest is said
+  const mine = ++turnOf; saidLast = [text, opts];
   const c = $('#caption'); c.textContent = text; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new');
   if (!voiceOn && !soundOn) return;
   try {
     const key = X.lang + english + text; let clips = spokenBefore.get(key);        // what was said once is not paid for again
     if (!clips) { const sentAt = performance.now(); clips = (await api('/api/speak', { wait: urgent ? 6000 : 20000, json: { lang: X.lang, text, translate: english } })).audio; spokenBefore.set(key, clips); under('speak', `“${text}” in ${X.lang}`, performance.now() - sentAt); }
-    if (mine !== turnOf) return; Voice.stop(); speaker.pause(); if (voiceOn) return void await Voice.play(clips);
+    if (mine !== turnOf) return; if (voiceOn && !urgent && !now && X.clip) { await Promise.race([X.clip, later(3500)]); if (mine !== turnOf || !still()) return; }      // and a sentence is not broken off, except by a warning
+    Voice.stop(); speaker.pause(); if (voiceOn) { const clip = X.clip = Voice.play(clips); await clip; if (X.clip === clip) X.clip = null; return; }
     for (const clip of clips) { if (mine !== turnOf) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
   } catch (_) { if (mine !== turnOf) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-IN' })); } }
 }
@@ -174,7 +178,7 @@ async function heard(wav, whileSpeaking) {
   if (out.intent === 'ignore') return;
   const i = out.intent; if (whileSpeaking && !['stop', 'wait', 'question'].includes(i)) return;
   if (out.detected) speakLanguage(out.lang);
-  if (i === 'stop' || i === 'wait') { Voice.stop(); X.paused = true; return; }
+  if (i === 'stop' || i === 'wait') { hush(); X.paused = true; return; }
   if (i === 'resume') { X.paused = false; return speakBeat(); }
   if (X.phase === 'sure' || X.phase === 'fit') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
   if (['next', 'yes', 'start'].includes(i)) { if (at === X.beat && X.phase === 'cook') next(); return; }
@@ -182,7 +186,7 @@ async function heard(wav, whileSpeaking) {
   if (i === 'repeat') return speakBeat(true);
   if (i === 'cue') X.guide = X.real; if (i === 'cue') return say(X.recipe?.steps[BEATS[X.beat].s].cue, { english: false });
   if (i === 'look') { const frame = grab(true); if (!frame) return say('I cannot see your pan.'); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); return l && say(l.reply, { english: false }), l && under('look', l.reply, 0, frame); }
-  if (out.reply) say(out.reply, { english: false });
+  if (out.reply) { const a = X.answer = say(out.reply, { english: false, now: true }); a.finally(() => { if (X.answer === a) X.answer = null; }); }
 }
 
 // ---- the moments of the recipe ----
@@ -211,7 +215,7 @@ async function spot() {                                                    // wh
     if (X.sworn >= 0 && X.sworn === X.shown && out.held) return;            // the cook has said what this is
     if (out.guessed && X.shown < 0 && ++odd < 2) return;                    // look twice before guessing
     if (now !== undefined && !put.has(now)) {                              // known: say so once, and let it lead
-      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); X.guess = out.guessed ? now : -1; X.labelled = { i: now, at: T() }; say(out.guessed ? `That looks like ${nameOf(now)}. Put it in, or say no if it is not.` : thatIs(now)); }
+      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); X.guess = out.guessed ? now : -1; X.labelled = { i: now, at: T() }; say(out.guessed ? `That looks like ${nameOf(now)}. Put it in, or say no if it is not.` : thatIs(now), { still: () => X.shown === now }); }
     } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; const soon = BEATS.find(b => b.add && b.s === BEATS[X.beat].s + 1 && nameOf(BEATS.indexOf(b)).split(' ').some(w => w.length > 2 && out.held.toLowerCase().includes(w.replace(/(es|s)$/, '')))); if (soon) { X.asking = null; say(`That is for the next step. First add the ${nameOf(list[0])}.`); } else say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
     else {
       odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) { const i = X.shown; mark(i); X.labelled = { i, at: T() }; }      // it was shown over the pan and now the hand is empty
