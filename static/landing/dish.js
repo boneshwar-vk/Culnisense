@@ -10,7 +10,7 @@
   if (!still && !Stage.start($('stage'))) return;            // no 3D here: the still page stays
 
   /* ---- the timeline, in screens ---- */
-  let tall = false, half = 5, fit = 1, lift = 0, low = false, edge = 48;                                // upright screen; half the width of the stage in stage units
+  let tall = false, tab = false, tiny = false, half = 5, fit = 1, lift = 0, low = false, edge = 48;                                // upright screen; an upright tablet; a short phone; half the width of the stage in stage units
   const GO = .3, OUT = 1.05, STEP = 2.1;                     // the names go; all but the first ingredients are away and the bowl is empty; the first step is centred
   let DONE, END;                                             // on the table; the end
   const PACE = 1.15;
@@ -18,15 +18,15 @@
 
   /* ---- the dish: what goes in, the steps and the pictures come from dishes.json, through the page ---- */
   const DISH = JSON.parse($('dish').textContent), LAST = DISH.stages.length - 1, HOME = `/static/landing/${DISH.id}/`;
-  // Round the bowl, from the top down: [x, y] on a wide screen, [x, y] on a phone; the left half has the first ones
+  // Round the bowl, from the top down: [x, y] on a wide screen, [x, y] on a phone, [x, y] on an upright tablet; the left half has the first ones
   const ROWS = {
-    5: [[2.42, 1.7, .45, 2], [2.92, .49, .45, 1.3], [2.94, -.5, .52, -.7], [2.62, -1.46, .45, -1.38], [1.3, -2.16, .45, -2.06]],
-    4: [[2.42, 1.7, .45, 2], [2.92, .4, .45, 1.3], [2.9, -.8, .52, -.7], [2.1, -1.9, .45, -1.45]]
+    5: [[2.42, 1.7, .45, 1.78, .8, 2.05], [2.92, .49, .45, 1.16, 1.36, 1.28], [2.94, -.5, .52, -.76, 1.46, -.68], [2.62, -1.46, .45, -1.4, 1.2, -1.42], [1.3, -2.16, .45, -2.06, .62, -2.1]],
+    4: [[2.42, 1.7, .45, 1.78, .8, 2.05], [2.92, .4, .45, 1.16, 1.36, 1.28], [2.9, -.8, .52, -.76, 1.5, -.84], [2.1, -1.9, .45, -1.45, .9, -1.72]]
   };
   const PLAN = {}, middle = Math.ceil(DISH.parts.length / 2);
   DISH.parts.forEach((p, i) => {
-    const left = i < middle, rows = ROWS[(left ? middle : DISH.parts.length - middle) > 4 ? 5 : 4], [x, y, u, v] = rows[left ? i : i - middle], d = left ? -1 : 1;
-    PLAN[p.key] = [d * x, y, d * u, v, p.step];
+    const left = i < middle, rows = ROWS[(left ? middle : DISH.parts.length - middle) > 4 ? 5 : 4], [x, y, u, v, a, b] = rows[left ? i : i - middle], d = left ? -1 : 1;
+    PLAN[p.key] = [d * x, y, d * u, v, p.step, d * a, b];
   });
   // the pieces of each ingredient: picture, width, and where it sits in its group [x, y, z, turn]
   const SET = {
@@ -84,7 +84,7 @@
     const mine = items.filter(p => (p.late ?? PLAN[p.name][4]) === st).sort((a, b) => row(a) * SPREAD[st] + a.off[0] * .85 - row(b) * SPREAD[st] - b.off[0] * .85);
     mine.forEach((p, i) => { p.slot = (i + .5) / mine.length - .5; });
   }
-  let cells = {}, pans = false, width = 1, space = 10, intro = 0;         // intro: the page has just opened, 0 to 1
+  let pot = [0, 0, 1], cells = {}, pans = false, width = 1, space = 10, intro = 0;         // intro: the page has just opened, 0 to 1
   const view = { dist: DIST, lens: LENS, shift: 0, rise: 0, tilt: 0, ground: [16 / 255, 27 / 255, 35 / 255], tone: DISH.tone, time: 0 };
   const parts = [...$('parts').children], says = [...document.querySelectorAll('.say')], lines = $('lines');
   const paths = parts.map(() => lines.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')));
@@ -92,29 +92,29 @@
   let high = 0, seat = 0;                                    // the height of the screen the page was laid out for; the place in the film
   function measure() {
     const was = high; high = $('pin').clientHeight;
-    width = innerWidth / $('pin').clientHeight; tall = width < 1; half = HALF * width; space = half * 2 + 3.2; fit = tall ? Math.min(1, half / 1.5) : Math.min(1, half / 5);
+    width = innerWidth / $('pin').clientHeight; tall = width < 1; tab = tall && innerWidth >= 560; tiny = tall && !tab && high < 700; root.classList.toggle('tab', tab); half = HALF * width; space = half * 2 + 3.2; fit = tall ? Math.min(1, half / 1.5) : Math.min(1, half / 5);
     lift = $('pin').clientHeight < 520 ? .34 : 0;           // a phone on its side: up, clear of the buttons
     low = $('pin').clientHeight < 960; edge = innerWidth > 1200 ? 48 : 24;
     DONE = STEP + LAST * PACE + 1.15; END = DONE + .55;
     root.style.setProperty('--long', END + 1);
     parts.forEach(p => { p.box = [p.offsetWidth, p.offsetHeight]; });
-    if (parts.some(p => p.box[1] > 90 || (tall && p.box[0] > 112))) return leave();             // very large letters do not fit round the bowl: the still page reads better
+    if (parts.some(p => p.box[1] > 90 || (tall && !tab && p.box[0] > 112))) return leave();             // very large letters do not fit round the bowl: the still page reads better
     if (was && was !== high && seat > 0) scrollTo({ top: seat * high, behavior: 'instant' });   // the phone was turned: stay at the same step
     lines.setAttribute('viewBox', `0 0 ${innerWidth} ${$('pin').clientHeight}`);
   }
   // Where an ingredient stands: as planned, or nearer to the bowl if its name and arrow would not fit beside it.
   const place = name => {
-    const [x, y, u, v] = PLAN[name], X = tall ? u * fit : x * fit, unit = LENS / (DIST - .2) * $('pin').clientHeight / 2, li = parts.find(p => p.dataset.part === name);
-    const most = innerWidth / 2 / unit - (li.box[0] + (tall ? 40 : edge + 42)) / unit - reachOf(name, Math.sign(X));
-    return [Math.sign(X) * Math.min(Math.abs(X), most), tall ? v : y + lift + (low && !lift && y < -1 ? (y < -2 ? .24 : .12) : 0), .2];
+    const [x, y, u, v, , a, b] = PLAN[name], X = tab ? a : tall ? u * fit : x * fit, unit = LENS / (DIST - .2) * $('pin').clientHeight / 2, li = parts.find(p => p.dataset.part === name);
+    const most = innerWidth / 2 / unit - (li.box[0] + (tab ? edge + 32 : tall ? 40 : edge + 42)) / unit - reachOf(name, Math.sign(X));
+    return [Math.sign(X) * Math.min(Math.abs(X), most), tab ? b : tall ? v - (tiny ? v > 0 ? .13 : v > -1 ? .09 : 0 : 0) : y + lift + (low && !lift && y < -1 ? (y < -2 ? .24 : .12) : 0), .2];
   };
   const reachOf = (name, dir) => Math.max(...SET[name].map(([, w, x, y]) => Math.abs(y) < .5 ? dir * x + w * .52 : 0)) * GROUP() + (tall ? .03 : .08);      // from its middle to its outer edge
-  const GROUP = () => tall ? .42 : (low ? .66 : .74) * Math.min(1, fit * 1.05);          // how large the ingredients are round the bowl
+  const GROUP = () => tab ? Math.min(.56, half * .24) : tall ? .42 : (low ? .66 : .74) * Math.min(1, fit * 1.05);          // how large the ingredients are round the bowl
 
   /* ---- the bowl and the pans ---- */
-  const ringAt = () => tall ? { x: 0, y: .28, w: Math.min(half * 1.42, 2.6) } : { x: 0, y: .02 + lift, w: 4.05 * fit };
-  const bowlAt = () => tall ? { x: 0, y: .5, w: Math.min(half * 1.95, 5) } : { x: half * .42, y: -.1, w: Math.min(half * 1.12, 6.4) };
-  const panAt = () => tall ? { x: 0, y: .6 + ramp(width, .48, .56) * .42, w: Math.min(half * 1.8, 4.6) } : { x: half * .4, y: lift ? -.4 : -.75, w: Math.min(half * 1.05, 5.6) };
+  const ringAt = () => tab ? { x: 0, y: .36, w: Math.min(half * 1.1, 2.7) } : tall ? { x: 0, y: tiny ? .12 : .2, w: Math.min(half * 1.42, 2.6) * (tiny ? .86 : 1) } : { x: 0, y: .02 + lift, w: 4.05 * fit };
+  const bowlAt = () => tall ? { x: 0, y: tiny ? 1.05 : .5, w: Math.min(half * 1.95, 5) } : { x: half * .42, y: -.1, w: Math.min(half * 1.12, 6.4) };
+  const panAt = () => tall ? { x: 0, y: (tiny ? .95 : .72) + ramp(width, .48, .56) * .42, w: Math.min(half * 1.8, 4.6) } : { x: half * .4, y: lift ? -.4 : -.75, w: Math.min(half * 1.05, 5.6) };
   const TOP = .06;                                           // the food in a pan is this far above its middle (part of its width)
 
   function pieces(s, time) {
@@ -125,6 +125,7 @@
     const inside = ['empty', ...DISH.stages], n = inside.map((_, i) => i ? ramp(s, STEP + (i - 1) * PACE - .06, STEP + (i - 1) * PACE + .26) : 1);
     let top = n.length - 1; while (top && !n[top]) top--;
     const left = 1 - ramp(s, GO + .1, OUT);
+    pot = [bx, by, bw];
     out.push(...dish(bx, by, bw, top ? [[inside[top], n[top]], [inside[top - 1], 1]] : [['bowl', 1 - ramp(s, GO, GO + .22)], [DISH.drain, ramp(left, .01, .1), left], ['empty', 1]], 1, time));
     for (const p of items) {
       const c = cells[p.pic]; if (!c) continue;
@@ -166,15 +167,21 @@
     const n = (s - STEP) / PACE, i = Math.floor(n); return space * (i + ramp(n - i, .25, .66));
   };
 
-  /* ---- words ---- */
-  function words(s) {
-    const on = { dish: 1 - ramp(s, GO, GO + .3), served: ramp(s, DONE - .35, DONE) };
-    for (let i = 0; i <= LAST; i++) { const m = STEP + i * PACE; on['s' + i] = ramp(s, m - .5, m - .28) * (1 - ramp(s, m + .5, m + .72)); }
+  // the veg mark stays at the lower right of the pot, wherever the pot goes
+  function mark() { const [x, y] = Stage.screen([pot[0] + pot[2] * .37, pot[1] - pot[2] * .28, -.9], view); $('mark').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+
+  /* ---- words: the scroll says which text belongs here, the clock changes it. The old one is gone before the new one comes, and wherever the scrolling stops one of them is there in full ---- */
+  let told = 'dish', full = 1, side = 1;                     // the text on the page, how much of it shows, and to which side it goes
+  const ORDER = ['dish', ...DISH.stages.map((_, i) => 's' + i), 'served'];
+  const scene = s => s < GO + .2 ? 'dish' : s < OUT + .15 ? '' : s > DONE - .5 ? 'served' : 's' + clamp(Math.floor((s - STEP) / PACE + .45), 0, LAST);
+  function words(s, dt) {
+    const want = scene(s);
+    if (want === told) full = Math.min(1, full + dt / .24);
+    else { side = want ? Math.sign(ORDER.indexOf(want) - ORDER.indexOf(told)) : 1; full = told ? Math.max(0, full - dt / .16) : 0; if (!full || dt === 1) { told = want; full = dt === 1 ? 1 : 0; } }      // dt 1: at once, for the checks
     for (const e of says) {
-      const v = on[e.dataset.scene], m = e.dataset.scene;
-      e.style.opacity = v.toFixed(3);
-      const past = m[0] === 's' && m.length === 2 && s > STEP + m[1] * PACE, drift = m === 'dish' ? 0 : (1 - v) * (past ? -26 : 26);
-      e.style.transform = `translateY(${drift.toFixed(1)}px)`;
+      const mine = e.dataset.scene === told, v = mine ? full * full * (3 - 2 * full) : 0;
+      e.style.opacity = v.toFixed(3); e.style.visibility = v ? '' : 'hidden';
+      if (mine) e.style.transform = `translateY(${told === 'dish' ? 0 : ((1 - v) * (want === told ? 18 : -18) * side).toFixed(1)}px)`;
     }
     $('hint').style.opacity = (1 - ramp(s, .05, .25)) * ramp(intro, .8, 1);
   }
@@ -187,8 +194,8 @@
       li.style.opacity = paths[n].style.opacity = v.toFixed(3);
       if (!v) return;
       const [x, y, unit] = Stage.screen(at, view), reach = reachOf(name, dir) * unit;
-      const near = tall ? (dir < 0 ? 14 + w : W - 14 - w) : clamp(x + dir * (reach + unit * .5), edge + w, W - edge - w);       // the end of the word that is nearer to the piece
-      li.classList.toggle('left', dir < 0 && !tall); li.style.transform = `translate(${(dir < 0 ? near - w : near).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
+      const near = tall && !tab ? (dir < 0 ? 14 + w : W - 14 - w) : clamp(x + dir * (reach + (tab ? 30 : unit * .5)), edge + w, W - edge - w);       // the end of the word that is nearer to the piece
+      li.classList.toggle('left', dir < 0 && (tab || !tall)); li.style.transform = `translate(${(dir < 0 ? near - w : near).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
       const ax = near - dir * (tall ? 5 : 10), bx = x + dir * reach, ex = mix(ax, bx, ramp(v, .1, .9)), q = tall ? 5 : 8;
       paths[n].setAttribute('d', (ax - bx) * dir < 6 ? '' : `M${ax.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${y.toFixed(1)}m${dir * q} ${-q * .65}l${-dir * q} ${q * .65}l${dir * q} ${q * .65}`);
     });
@@ -212,9 +219,9 @@
     s += (to - s) * (1 - Math.exp(-dt * 8)); if (Math.abs(to - s) < .0005) s = to;
     intro = Math.min(1, intro + dt / 1.9);
     mouse.x += (mouse.tx - mouse.x) * dt * 4; mouse.y += (mouse.ty - mouse.y) * dt * 4;
-    paint(now / 1000); requestAnimationFrame(frame);
+    paint(now / 1000, dt); requestAnimationFrame(frame);
   }
-  function paint(time) { view.time = time; Stage.draw(pieces(s, time), view); words(s); labels(s); }
+  function paint(time, dt = 1) { view.time = time; Stage.draw(pieces(s, time), view); mark(); words(s, dt); labels(s); }
   const run = () => { if (!running && seen) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   $('stage').addEventListener('webglcontextlost', e => { e.preventDefault(); leave(); });      // the phone took the memory back
   $('stage').addEventListener('webglcontextrestored', () => { if (performance.now() > 1e4) location.reload(); });

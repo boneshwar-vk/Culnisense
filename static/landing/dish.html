@@ -23,9 +23,8 @@
       {{ar}}
       <h1 class="say name" data-scene="dish">{{name}}</h1>
       {{rest}}
-      <img class="still" src="/static/landing/{{id}}/bowl.webp" alt="{{name}} in a copper bowl" width="880" height="580">
       <canvas id="stage" aria-hidden="true"></canvas>
-      <i class="vm" role="img" aria-label="Vegetarian"></i>
+      <div class="pot"><img class="still" src="/static/landing/{{id}}/bowl.webp" alt="{{name}} in a copper bowl" width="880" height="580"><i class="vm" id="mark" role="img" aria-label="Vegetarian"></i></div>
       <svg id="lines" aria-hidden="true"></svg>
 
       <ul class="parts" id="parts">
@@ -38,16 +37,16 @@
 
       <div class="say served" data-scene="served">
         <h2>Ready to serve</h2>
-        <p>That was reading. In the kitchen you only listen, and say <b>next</b>.</p>
-        <p class="small">The pictures of the dishes and ingredients are computer made.</p>
+        <p>In the kitchen each step is read aloud to you. Tap the microphone once, and you can also say <b>next</b>.</p>
+        <p class="small">Culnisense cannot detect gas or fire. Please stay with the stove. The pictures of the dishes and ingredients are computer made.</p>
       </div>
       <p class="hint" id="hint">Scroll <span>to cook</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></p>
       <button class="play" id="play" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Play</span></button>
+      <a class="try" id="try" href="/app/{{id}}">Start cooking</a>
     </div>
   </section>
 
 </main>
-<a class="try" id="try" href="/app/{{id}}">Start cooking</a>
 <script type="application/json" id="dish">{{data}}</script>
 <script src="/static/landing/stage.js"></script>
 <script src="/static/landing/dish.js"></script>
