@@ -1,0 +1,12 @@
+This can boil over within seconds, so look at the liquid first. Add one more key right after "seen":
+"level": "still|first bubbles|boiling|climbing|at the rim|spilled|none"
+
+- still: flat, no bubbles, or only steam or a skin that lies flat. Milk just poured in is still.
+- first bubbles: a few small ones, at the edge or from the bottom.
+- boiling: bubbles break in clear water, tea without milk, or a gravy, and the top stays where it was. This meets "boiling" and "rolling boil" in "Done when" if they break over most of the surface; churning, broken up or blurred clear water is boiling too.
+- climbing: froth, foam or a skin swells up. In milk, milky tea, dal, rice water or starchy water, small bubbles or foam that cover the whole top, or a dome in the middle, are climbing, not boiling. This meets "rising" and "froth" in "Done when". So is any top that stands higher than in an earlier image, or hides more of the inside wall.
+- at the rim: froth or liquid is level with the rim, or a finger's width below it and swelling.
+- spilled: it runs down the outside, or lies on the stove.
+- none: no liquid can be seen in the pan.
+Compare how much of the inside wall shows in the first and in the last image. Patches of white foam that drift on a calm or bubbling top are not climbing. A pan that is full to near its rim but calm is still or boiling.
+At the rim and spilled are always a warning: listed. The other levels are not.
