@@ -71,6 +71,32 @@ export function find(levels, cam, y, near, [least, most] = KADHAI, reach = 0.17)
   }
   const pan = rim || top; return pan.r > least * 0.98 ? pan : null;                              // a burner is smaller than any pan
 }
+// The vision model says where the rim is as a box in the picture: which level circle at the height y would fill that box? box: [top, left, bottom, right], 0 to 1.
+export function fromBox(cam, box, y) {
+  const want = [box[1] * cam.w, box[0] * cam.h, box[3] * cam.w, box[2] * cam.h], d = rayOf(cam, (want[0] + want[2]) / 2, (want[1] + want[3]) / 2), k = (y - cam.p[1]) / d[1]; if (!(k > 0.1 && k < 2.5)) return null;
+  const filled = p => { const b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < N; i += 2) { const q = project(cam, [p[0] + p[2] * RING[i][0], y, p[1] + p[2] * RING[i][1]]); if (!q) return null; b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); } return b; };
+  const off = p => { const b = filled(p); return b && b.map((v, i) => v - want[i]); }; let p = [cam.p[0] + d[0] * k, cam.p[2] + d[2] * k, (want[2] - want[0]) / 2 / cam.f * k], r = off(p); if (!r) return null;
+  for (let round = 0; round < 12; round++) {                              // least squares: four sides of a box, three things to find
+    const J = [0, 1, 2].map(i => { const q = [...p]; q[i] += 1e-3; const m = off(q); return m ? m.map((v, n) => (v - r[n]) / 1e-3) : [0, 0, 0, 0]; }), A = J.map((a, i) => [...J.map((b, j) => a.reduce((t, v, n) => t + v * b[n], 0) + (i === j ? 1e-6 : 0)), -a.reduce((t, v, n) => t + v * r[n], 0)]);
+    for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) if (n !== i) { const f = A[n][i] / A[i][i]; for (let j = i; j < 4; j++) A[n][j] -= f * A[i][j]; }
+    const q = p.map((v, i) => v + A[i][3] / A[i][i]), m = off(q); if (!m || !q.every(Number.isFinite)) return null; const small = Math.hypot(...q.map((v, i) => v - p[i])) < 1e-5; p = q; r = m; if (small) break;
+  }
+  return p[2] > 0.04 && p[2] < 0.3 ? { x: p[0], y, z: p[1], r: p[2], score: 1 } : null;
+}
+// From about where it is to exactly where it is, if there is a clear edge close by. Otherwise it is left as it was.
+export function snap(levels, cam, c) {
+  const before = fit(levels[1], cam, c), s = climb(levels[0], cam, climb(levels[1], cam, c, 0.006), 0.003);
+  return s.score > Math.max(0.6, before + 0.03) && Math.hypot(s.x - c.x, s.z - c.z) < 0.02 && Math.abs(s.r - c.r) < 0.012 ? s : c;
+}
+// Looks that came from the model, together: the pan, its height and the camera's angle. A look that does not fit the others is left out.
+export function gather(looks, y, off, size) {
+  let use = [...looks], k = null;
+  while (use.length > 1) {
+    const s = settle(use, y) || { ...use[0], x: use.reduce((t, l) => t + l.x, 0) / use.length, z: use.reduce((t, l) => t + l.z, 0) / use.length, r: use.reduce((t, l) => t + l.r, 0) / use.length }; k = calibrate(use, s, off, size); if (!k) return null; if (k.miss < 1.4 || use.length < 4) break;
+    const worst = use.map((_, i) => { const rest = use.filter((_, j) => j !== i), c = calibrate(rest, s, off, size); return c ? c.miss : 99; }); use.splice(worst.indexOf(Math.min(...worst)), 1);
+  }
+  if (!k) return null; const mid = [0, 1, 2].map(i => use.reduce((t, l) => t + l.cam[i], 0) / use.length); return { ...k, n: use.length, wide: Math.max(...use.map(l => Math.hypot(...l.cam.map((v, i) => v - mid[i])))) };
+}
 // Follow a pan we know: same size, not far from where it was.
 export function follow(levels, cam, c, reach = 0.05) {
   let top = { ...c, score: fit(levels[1], cam, c) * 1.04 };

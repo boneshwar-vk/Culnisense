@@ -386,6 +386,35 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str) -> dict:
     return result
 
 
+def find_pan(frame: str) -> dict:
+    """The box round the rim of the pan, as [ymin, xmin, ymax, xmax] from 0 to 1, for the ring in AR."""
+    out = sv.see(load("eyes", "eyes_pan"), "Where is the pan?", [frame])
+    box = out.get("box")
+    ok = isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1000 for v in box)
+    if not ok or box[2] - box[0] < 30 or box[3] - box[1] < 50 or out.get("sure") == "low":
+        box = None
+    trace.add("App decision", "pan finder", "a picture from the headset", f"rim at {box}" if box else "no pan")
+    return {"box": [v / 1000 for v in box] if box else None}
+
+
+def see_added(frame: str, items: dict[str, str]) -> dict:
+    """What the cook holds up and what already lies in the pan, out of what the step still needs."""
+    out = sv.see(load("eyes", "eyes_added"), "List: " + "; ".join(f"{k} = {v}" for k, v in items.items()), [frame])
+    held = str(out.get("held") or "")[:80]
+    which = out.get("held_id") if held and out.get("held_id") in items else "other" if held and out.get("held_id") == "other" else ""
+    inside = [i for i in dict.fromkeys(v for v in out["in_pan"] if isinstance(v, str)) if i in items] if isinstance(out.get("in_pan"), list) else []
+    sure = out.get("sure") if out.get("sure") in ("high", "medium") else "low"
+    if sure == "low":  # a guess is worse than asking
+        which, inside = "other" if held else "", []
+    trace.add("App decision", "what is being added", f'camera sees: "{held or "nothing held"}"', f"held: {which or 'none'}, in the pan: {', '.join(inside) or 'none'}, sure={sure}")
+    return {"held": held, "held_id": which, "in_pan": inside, "sure": sure}
+
+
+def name_added(heard: str, items: dict[str, str]) -> str:
+    out = sv.chat_json(load("voice_name"), "List: " + "; ".join(f"{k} = {v}" for k, v in items.items()) + f"\nThe cook said: {heard}", max_tokens=60)
+    return out["id"] if out.get("id") in items else ""
+
+
 def look(question: str, frame: str, lang: str, step: str = "") -> str:
     out = sv.see(load("eyes", "eyes_look"), (f"Step: {step}\n" if step else "") + f"Question: {question}", [frame])
     return sv.translate(str(out.get("answer") or "I can't tell from here."), lang)

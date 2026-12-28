@@ -337,6 +337,43 @@ def watch(body: Frames):
     return brain.judge(r, body.step, body.frames, lang_ok(body.lang))
 
 
+class PanPicture(Frames):
+    camera: str = Field("", max_length=160, pattern=r"^[\w .,:;()/+-]*$")  # size and name of the headset's camera, for the log
+
+
+@app.post("/api/pan")
+def pan(body: PanPicture):
+    if not body.frames:
+        raise HTTPException(400, "No frame")
+    out = brain.find_pan(body.frames[-1])
+    print("AR pan:", out["box"], "camera:", body.camera)  # no picture is kept
+    return out
+
+
+Items = Annotated[dict[Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")], Annotated[str, Field(max_length=60)]], Field(min_length=1, max_length=10)]
+
+
+class Adding(Frames):
+    items: Items
+
+
+@app.post("/api/added")
+def added(body: Adding):
+    if not body.frames:
+        raise HTTPException(400, "No frame")
+    return brain.see_added(body.frames[-1], body.items)
+
+
+class Named(BaseModel):
+    heard: str = Field(max_length=300)
+    items: Items
+
+
+@app.post("/api/name")
+def name(body: Named):
+    return {"id": brain.name_added(body.heard, body.items)}
+
+
 @app.post("/api/camera-check")
 def camera_check(body: Frames):
     if not body.frames:

@@ -360,12 +360,41 @@ class Showcase(unittest.TestCase):
                     self.assertTrue(any(line.lower().split(",")[0] in label for label in labels), f"{rid}: {line} is not in AR")
 
     @unittest.skipUnless(__import__("shutil").which("node"), "needs node")
+    def ask(self, path, answer, **body):
+        with mock.patch("app.sarvam_api.see", return_value=answer) as eyes, mock.patch("app.sarvam_api.chat_json", return_value=answer):
+            r = TestClient(app).post(path, json=body)
+        return r, eyes
+
+    def test_the_eyes_point_at_the_pan(self):
+        frame = {"lang": "en-IN", "frames": ["data:image/jpeg;base64,AAAA"], "camera": "1280x960 camera 1, facing back"}
+        self.assertEqual(self.ask("/api/pan", {"box": [200, 100, 600, 800], "sure": "high"}, **frame)[0].json(), {"box": [.2, .1, .6, .8]})
+        for wrong in ({"box": None}, {}, {"box": [1, 2, 3]}, {"box": ["a", 1, 2, 3]}, {"box": [600, 100, 200, 800]}, {"box": [0, 0, 2000, 500]},
+                      {"box": [200, 100, 600, 800], "sure": "low"}):
+            self.assertEqual(self.ask("/api/pan", wrong, **frame)[0].json(), {"box": None}, wrong)
+        self.assertEqual(self.ask("/api/pan", {}, lang="en-IN", frames=[])[0].status_code, 400)
+        self.assertEqual(self.ask("/api/pan", {}, **{**frame, "camera": "a\nb"})[0].status_code, 422)
+
+    def test_what_is_added_comes_from_the_list_or_is_asked(self):
+        body = {"lang": "en-IN", "frames": ["data:image/jpeg;base64,AAAA"], "items": {"butter": "butter", "onion": "onion, chopped"}}
+        said = lambda **a: self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": [], "sure": "high", **a}, **body)[0].json()
+        r, eyes = self.ask("/api/added", {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion", "onion", "gold", 3], "sure": "high"}, **body)
+        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion"], "sure": "high"})
+        self.assertIn("onion = onion, chopped", eyes.call_args[0][1])
+        self.assertEqual(said()["held_id"], "")
+        self.assertEqual(said(held="tomato", held_id="other")["held_id"], "other")
+        self.assertEqual(said(held="something", held_id="butter", in_pan=["onion"], sure="low"), {"held": "something", "held_id": "other", "in_pan": [], "sure": "low"})      # a guess is asked about
+        self.assertEqual(self.ask("/api/added", {}, **{**body, "items": {}})[0].status_code, 422)
+        self.assertEqual(self.ask("/api/name", {"id": "butter"}, heard="vennai", items=body["items"])[0].json(), {"id": "butter"})
+        self.assertEqual(self.ask("/api/name", {"id": "gold"}, heard="thangam", items=body["items"])[0].json(), {"id": ""})
+
     def test_the_pan_is_found_and_followed(self):
         import json, subprocess
         out = json.loads(subprocess.run(["node", str(config.ROOT / "tests" / "pan" / "check.mjs")], capture_output=True, text=True, check=True).stdout)
         for name in ("found", "height", "size", "followed"):                        # metres
             self.assertLess(out[name], 0.01, name)
         self.assertLess(out["learnt"], 0.3)                                          # degrees left after the cook marks it
+        self.assertLess(out["pointed"], 0.02)                                        # from the rough boxes of the vision model
+        self.assertLess(out["pointedSize"], 0.01)
         self.assertLess(out["calibrated"], 0.01)                                     # the camera's angle was wrong and nobody marked the pan
         self.assertLess(out["angle"], 0.6)
         self.assertLess(out["miss"], 0.6)                                            # pixels: the most xr.js accepts before it says it has found the pan

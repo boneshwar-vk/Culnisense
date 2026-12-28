@@ -1,0 +1,3 @@
+Task: the cook was asked what they are adding, or tells you. Which one on the list is it? The list gives "id = what it is". They may speak any language or mix them.
+{"id": "an id from the list, or empty"}
+Empty if it is none of them, or they say something else.

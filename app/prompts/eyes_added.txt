@@ -1,0 +1,8 @@
+Task: see what the cook is adding. The list gives what this step still needs, as "id = what it is".
+{"held": str, "held_id": "an id from the list|other|none", "in_pan": ["ids from the list"], "sure": "high|medium|low"}
+
+held: in plain words, the food the cook holds up, pours or shows near the camera or over the pan: in a hand, on a spoon, in a small bowl, a jar or a packet. Read a label if there is one. "" if there is none, or only an empty hand or tool.
+held_id: the list id only if what you see fits it. "other" if it is food that is not on the list, or you cannot tell which. "none" if held is "".
+in_pan: list ids whose food can be seen lying in the pan. Leave out what only lies beside it.
+sure: how sure you are of held, or of in_pan when nothing is held.
+Name what you see before you look at the list, and never pick an id because the recipe needs it. Butter is yellow and smooth, paneer white and grainy. White powders look alike: if two on the list could be it, say other.
