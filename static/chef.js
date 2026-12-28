@@ -4,16 +4,18 @@
 //   { say: 'ask', id }        not sure: "Is it sugar?"                 { say: 'what' }         no idea: "What is it?"
 //   { say: 'in', id }         it went into the pan: "Sugar is in."     { say: 'later', id }    it belongs to a later step
 //   { say: 'missing', id }    "Did you add the salt?"                  { say: 'done?' }        "Is this step done?"
-//   { say: 'notyet' }         they said next, and the pan says no      { put: id }  { unput: id }  { show: id or '' }  for the screen
+//   { say: 'soon' }           it may boil over any moment: stay close  { say: 'notyet' }  they said next, and the pan says no
+//       { put: id }  { unput: id }  { show: id or '' }  for the screen
 //   { next: true, seen }      the step is over. seen: by the camera, not because the cook said so
 // Apart from these the app speaks only when it is asked something, when there is danger, and when it is stopped or the dish is done.
 var Chef = (() => {
   const HIDDEN = /^(sugar|salt|sweet|jaggery|hing|water)/;          // once in the pan no camera can see these
   const ANSWER = 25000, AGAIN = 60000;                               // how long a question waits for its answer, and when the same one may be asked again
-  // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long it takes
-  function step({ items = [], later = [], look = true, minutes = 0, now = 0 } = {}) {
-    const put = new Set(), told = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false };
-    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false;      // hand: what is being held. open: the question that waits for an answer
+  // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long the recipe says it takes.
+  // rises: something in it can boil over, such as milk
+  function step({ items = [], later = [], look = true, minutes = 0, rises = false, now = 0 } = {}) {
+    const put = new Set(), told = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
+    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = false;      // hand: what is being held. open: the question that waits for an answer
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
     const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
     const ask = (say, t, id) => { open = { say, id, t }; return id === undefined ? { say } : { say, id }; };
@@ -51,17 +53,20 @@ var Chef = (() => {
     }
     // A look at the food. out: { status, view, warning }, as from /api/watch. cooked: the time this step has been cooking, in ms
     function pan(out, t, cooked) {
-      if (s.over) return []; warned = !!out.warning && !out.listed;
+      if (s.over) return []; warned = !!out.warning && !out.listed; close = !!out.soon || !!out.warning;
       s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0;
-      if (s.ready >= 2) return finish(t, true);
+      if (s.ready >= (minutes && cooked < minutes * 24000 ? 4 : 2)) return finish(t, true);      // far earlier than the recipe says: look twice as often before believing it
+      if (rises && !out.warning && s.ready === 0 && (out.soon || (minutes && cooked >= minutes * 36000)) && may('soon', t, 1e9)) return [{ say: 'soon' }];
       return time(t, cooked);
     }
-    // The time alone never moves a step on: it makes the app ask, once in a while.
+    // The time alone never moves a step on. When it is over the app asks, once; after a "not yet" once more, when half as long again has gone by.
     function time(t, cooked) {
-      if (s.over || warned || waits(t) || hand) return [];
-      const due = minutes ? cooked >= minutes * 60000 * (look ? 1.5 : 1) : !look && !left().length && t - lastPut > 12000;
-      return due && may('done?', t, Math.max(AGAIN * 2, minutes * 20000)) ? [ask('done?', t)] : [];
+      s.time = cooked; if (s.over || warned || waits(t) || hand) return [];
+      const due = minutes ? cooked >= minutes * 60000 : !look && !left().length && t - lastPut > 12000;
+      return due && (!asked.has('done?') || (s.notyet && cooked >= s.notyet)) && !(s.notyet = 0) && may('done?', t, 0) ? [ask('done?', t)] : [];
     }
+    // How long to wait until the next look at the food, in ms: short when it can boil over soon
+    const gap = () => close || (rises && minutes && s.time >= minutes * 30000) || s.ready ? 1000 : 2500;
     function finish(t, bySight) {                                    // it looks done, or they say it is: was everything put in?
       const gone = left(), hidden = gone.filter(i => HIDDEN.test(i.id) && i.id !== 'water'), acts = gone.filter(i => !hidden.includes(i)).flatMap(i => goesIn(i.id, t, false));
       if (hidden.length && waits(t) && open.say === 'missing') return acts;
@@ -85,7 +90,7 @@ var Chef = (() => {
     }
     function no(t) {
       const w = waits(t); if (s.over) return []; open = null;
-      if (w && w.say !== 'ask') { s.ready = 0; if (w.say === 'missing') asked.delete('missing:' + w.id); return []; }
+      if (w && w.say !== 'ask') { s.ready = 0; s.notyet = s.time + Math.max(60000, minutes * 30000); if (w.say === 'missing') asked.delete('missing:' + w.id); return []; }
       const id = w ? w.id : last && t - last.t < 20000 ? last.id : ''; if (!id) return null;                                                       // not about an ingredient
       denied.set(id, t + 12000); told.delete(id); const was = put.delete(id); hand = null; lastIn = []; last = null; asked.set('what', t);
       return [...(was ? [{ unput: id }] : []), { show: '' }, ask('what', t)];
@@ -97,7 +102,7 @@ var Chef = (() => {
       return goesIn(id, t);
     }
     const tap = (id, t) => put.has(id) ? (put.delete(id), [{ unput: id }]) : goesIn(id, t, false);
-    return { seen, pan, time, next, yes, no, named, tap, left, state: t => ({ put: [...put], hand: hand && hand.id, open: (waits(t) || {}).say || '', ready: s.ready, over: s.over }) };
+    return { seen, pan, time, gap, next, yes, no, named, tap, left, state: t => ({ put: [...put], hand: hand && hand.id, open: (waits(t) || {}).say || '', ready: s.ready, over: s.over }) };
   }
   return { step, HIDDEN };
 })();
