@@ -48,6 +48,8 @@ class BargeTests(unittest.TestCase):
     def test_everything_else_stops_it(self):
         self.all(each(ORDERS), "stop", intent="question")
         self.all(each(STOPS), "stop", intent="question")
+        self.all(["जीरा डाल दिया।", "சீரகம் போட்டாச்சு.", "I added the cumin"], "stop", intent="yes")
+        self.all(["yes yes absolutely fine by me", "हाँ हाँ ठीक है चलेगा"], "keep", intent="yes")
 
     def test_stop_and_danger_win_even_if_the_model_heard_noise(self):
         self.all(each(STOPS), "stop", intent="ignore")
@@ -93,6 +95,51 @@ class BargeTests(unittest.TestCase):
     def test_a_yes_is_known_without_the_model(self):
         code = f"const B = require({json.dumps(str(STATIC / 'barge.js'))}); console.log(JSON.stringify(['okay', 'சரி', 'haan theek hai', 'hmm', 'okay but why', ''].map(B.yes)))"
         self.assertEqual(json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=30).stdout), [True, True, True, False, False, False])
+
+
+# audio.js in a room that is not there: blocks of 43 ms go in, and it is written down what the loudspeaker does
+ROOM = r"""
+globalThis.document = { addEventListener() {}, hidden: false }; globalThis.dispatchEvent = () => {};
+let now = 0, node, starts = [], sources = []; const RATE = 48000, param = v => ({ value: v, setTargetAtTime(x) { this.value = x; }, setValueAtTime() {} }), tie = o => Object.assign(o, { connect() {}, disconnect() {} });
+class Ctx {
+  constructor() { this.sampleRate = RATE; this.destination = {}; } get currentTime() { return now; } resume() { return Promise.resolve(); }
+  createGain() { return tie({ gain: param(1) }); } createOscillator() { return tie({ frequency: param(0), start() {}, stop() {} }); } createMediaStreamSource() { return tie({}); } createScriptProcessor(size) { return node = tie({ size }); }
+  createBufferSource() { const s = tie({ start(_, at) { this.at = at; starts.push(+at.toFixed(2)); }, stop() { this.gone = true; } }); sources.push(s); return s; }
+  async decodeAudioData() { const x = new Float32Array(RATE * 6); for (let i = 0; i < x.length; i++) x[i] = .2 * Math.sin(i / 20) * (i % 48000 > 40000 ? 0 : 1); return { sampleRate: RATE, getChannelData: () => x }; }
+}
+globalThis.window = { AudioContext: Ctx }; Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => ({ getAudioTracks: () => [{}], getTracks: () => [] }) } } });
+const later = () => new Promise(r => setTimeout(r)), heard = []; const open = [], answer = () => open.splice(0).forEach(f => f()); let phase = 0;
+const block = kind => { const x = new Float32Array(node.size); for (let i = 0; i < x.length; i++, phase++) x[i] = kind === 'voice' ? [1, 2, 3, 4].reduce((s, n) => s + .1 / n * Math.sin(6.283 * 180 * n * phase / RATE), 0) : (Math.random() - .5) * (kind === 'clatter' ? 1 : .002); now += x.length / RATE; node.onaudioprocess({ inputBuffer: { getChannelData: () => x } }); };
+const hear = async (kind, ms) => { for (let t = 0; t < ms; t += 43) { block(kind); await later(); } };
+const Voice = eval(require('fs').readFileSync(FILE, 'utf8') + ';Voice'), out = {};
+(async () => {
+  await Voice.init((wav, during) => { heard.push(during); return new Promise(r => open.push(r)); }); await hear('quiet', 500);
+  const say = async options => { let ended = false; Voice.play([''], options).then(() => { ended = true; }); await later(); await hear('quiet', 2000); return () => ended; };
+  let ended = await say(); await hear('clatter', 90); out.clatter = Voice.held; await hear('quiet', 600); out.nothingSent = heard.length;
+  await hear('voice', 220); out.quick = Voice.held; await hear('voice', 300); await hear('quiet', 500); out.sent = heard.slice(); out.still = Voice.held; Voice.resume(); out.on = !Voice.held; out.from = starts.slice(-1)[0]; answer(); await later();
+  await hear('quiet', 1000); await hear('voice', 500); out.again = Voice.held; Voice.stop(); await later(); out.ended = ended(); out.free = !Voice.held;
+  ended = await say({ urgent: true }); await hear('voice', 500); out.warning = [Voice.held, sources.slice(-1)[0].gone || false]; Voice.stop(); await later();
+  ended = await say(); await hear('voice', 500); await hear('quiet', 500); answer(); await later(); await later(); out.forgotten = !Voice.held;
+  Voice.stop(); await later(); console.log(JSON.stringify(out)); process.exit();
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class AudioTests(unittest.TestCase):
+    def test_the_sound_stops_for_a_voice_and_goes_on(self):
+        code = f"const FILE = {json.dumps(str(STATIC / 'audio.js'))};" + ROOM
+        out = json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=60).stdout)
+        self.assertFalse(out["clatter"], "one clatter of a pan is no voice")
+        self.assertEqual(out["nothingSent"], 0)
+        self.assertTrue(out["quick"], "it is quiet a fifth of a second after the first sound")
+        self.assertEqual(out["sent"], [True], "the page is told that the app was talking")
+        self.assertTrue(out["still"], "it waits for the page")
+        self.assertTrue(out["on"])
+        self.assertTrue(1.5 < out["from"] < 2.7, f"a little before the place where it was held: {out['from']}")
+        self.assertTrue(out["again"] and out["ended"] and out["free"], "stop() ends the clip and its promise")
+        self.assertEqual(out["warning"], [False, False], "a warning is not silenced")
+        self.assertTrue(out["forgotten"], "a page that decides nothing does not leave it silent")
 
 
 if __name__ == "__main__":

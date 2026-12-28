@@ -114,7 +114,8 @@ var Barge = (() => {
     if (only(said, HUMS, NODS)) return open ? 'stop' : 'keep';
     if (echo(text, saying, open, halt, intent)) return 'echo';
     if (halt) return 'stop';
-    return (intent === 'ignore' && !(open && said.length < 4)) || (intent === 'yes' && !open) ? 'keep' : 'stop';      // a short word after a question is hardly noise
+    // A yes in words that are not on the lists. "I added the cumin" is sometimes taken for a yes too, so at least half of the words have to be known.
+    return (intent === 'ignore' && !(open && said.length < 4)) || (intent === 'yes' && !open && said.filter(w => NODS.has(w) || HUMS.has(w) || WITH.has(w)).length * 2 >= said.length) ? 'keep' : 'stop';      // a short word after a question is hardly noise
   }
   const yes = text => { const said = words(text); return only(said, HUMS, NODS) && !only(said, HUMS); };
   return { verdict, yes };
