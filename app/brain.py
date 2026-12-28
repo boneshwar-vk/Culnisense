@@ -291,7 +291,7 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     intent = intent.strip().lower()
     if free and intent == "open" and (place := places.known(str(out.get("place") or ""))):
         trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: open, page: {place}")
-        return {"intent": "open", "dish": "", "place": place, "reply": ""}
+        return {"intent": "open", "dish": "", "place": place, "reply": "", "asks": place.startswith("inventory")}      # said in one's own words, so perhaps about one product: the app looks for its name
     if intent not in INTENTS:  # the model strayed from the list: still give its answer, if it wrote one
         intent = "question" if reply else "ignore"
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))

@@ -110,10 +110,11 @@ class LabelTests(unittest.TestCase):
         base.SEEN.clear()
         with mock.patch.dict(base.VISION, {**LABEL, "best_before": "9 months"}):
             out = self.scan([JPEG, "data:image/jpeg;base64," + JPEG])
-        self.assertEqual(out.json(), {"name": "Turmeric powder", "brand": "Asha", "cat": "masala", "unit": "g", "size": 500, "made": "2026-03-12", "expires": "2026-12-12", "unsure": []})
-        (path, sent), = base.SEEN                                    # one call to the eyes, with both pictures
-        self.assertEqual(path, "/v2/chat/completions")
-        self.assertEqual(sent.count(b"data:image/jpeg;base64," + JPEG.encode()), 2)
+        self.assertEqual(out.json(), {"name": "Turmeric powder", "brand": "Asha", "cat": "masala", "unit": "g", "size": 500, "made": "2026-03-12", "expires": "2026-12-12", "unsure": [], "nutrition": None})
+        self.assertEqual(len(base.SEEN), 2)                          # the label and the nutrition table, each with both pictures
+        for path, sent in base.SEEN:
+            self.assertEqual(path, "/v2/chat/completions")
+            self.assertEqual(sent.count(b"data:image/jpeg;base64," + JPEG.encode()), 2)
 
     def test_under_the_hood_shows_that_a_label_was_read_and_nothing_of_it(self):
         head = {"X-Session": "label-session"}
@@ -121,13 +122,45 @@ class LabelTests(unittest.TestCase):
             c.post("/api/inventory/scan", json={"images": [JPEG]}, headers=head)
         with mock.patch.object(base.sv, "parse_json", side_effect=ValueError("Asha 12/03/26")):
             c.post("/api/inventory/scan", json={"images": [JPEG]}, headers=head)
-        good, bad = c.get("/api/trace", headers=head).json()
-        self.assertEqual((good["product"], good["sent"], good["ok"], bad["ok"]), ("Vision", "A label was read.", True, False))
-        self.assertIsNotNone(good["ms"])
+        seen = c.get("/api/trace", headers=head).json()
+        self.assertEqual([(e["product"], e["sent"], e["ok"]) for e in seen], [("Vision", "A label was read.", ok) for ok in (True, True, False, False)])
+        self.assertIsNotNone(seen[0]["ms"])
         for word in ("Asha", "urmeric", "12/03", "2026", "500", "months", "Read this"):
-            self.assertNotIn(word, json.dumps([{**e, "ms": 0, "id": 0} for e in (good, bad)]))
+            self.assertNotIn(word, json.dumps([{**e, "ms": 0, "id": 0} for e in seen]))
         c.post("/api/watch", json={"lang": "en-IN", "recipe_id": "tea", "step": 0, "frames": [base.IMG]}, headers=head)
         self.assertIn("onion is golden", json.dumps(c.get("/api/trace", headers=head).json()))       # everything else is shown as before
+
+    TABLE = {"per": "100 g", "energy": "354 kcal", "protein": "7.8 g", "carbs": "64.9 g", "sugars": "3.2 g", "added": "0 g", "fat": "9.9 g", "saturated": "3.1 g",
+             "trans": "<0.1 g", "fibre": "21.1 g", "cholesterol": "0 mg", "sodium": "38 mg", "calcium": "", "unclear": []}
+
+    def test_nutrition_table(self):
+        out = labels.nutrition(self.TABLE)
+        self.assertEqual((out["per"], out["unit"], out["less"], out["unsure"]), (100, "g", ["trans"], []))
+        self.assertEqual(out["rows"], {"energy": 354, "protein": 7.8, "carbs": 64.9, "sugars": 3.2, "added": 0, "fat": 9.9, "saturated": 3.1, "trans": 0.1,
+                                       "fibre": 21.1, "cholesterol": 0, "sodium": 38})
+        for key, printed, want in (("energy", "1481 kJ", 354), ("energy", "1481 kJ / 354 kcal", 354), ("sodium", "0.038 g", 38), ("calcium", "1,200 mg", 1200), ("fat", "9,9 g", 9.9)):
+            self.assertEqual(labels.nutrition({**self.TABLE, key: printed})["rows"][key], want, printed)
+
+    def test_a_number_that_is_not_clear_is_left_out_and_doubted(self):
+        for key, printed in (("protein", "7.? g"), ("protein", "7.8"), ("protein", "354 kcal"), ("energy", "12 g"), ("protein", "7.8 g 16 g"), ("fat", "990 g"), ("sodium", "38%")):
+            out = labels.nutrition({**self.TABLE, key: printed})
+            self.assertNotIn(key, out["rows"], printed)
+            self.assertIn(key, out["unsure"], printed)
+        self.assertNotIn("protein", labels.nutrition({**self.TABLE, "unclear": ["protein"]})["rows"])
+        self.assertEqual(labels.nutrition({**self.TABLE, "saturated": "12 g"})["unsure"], ["fat", "saturated"])          # more than all the fat
+        self.assertEqual(labels.nutrition({**self.TABLE, "energy": "54 kcal"})["unsure"], ["energy", "protein", "carbs", "fat"])   # does not add up
+        for junk in ({}, None, [], "x", {**self.TABLE, "per": ""}, {**self.TABLE, "per": "1 serving"}, {"per": "100 g", "energy": "354 kcal"}, {k: [1] for k in self.TABLE}):
+            self.assertIsNone(labels.nutrition(junk), junk)
+
+    def test_the_table_comes_with_the_label_and_never_costs_it(self):
+        def see(table):
+            return lambda prompt, question, images: table() if "nutrition" in question else LABEL
+        with mock.patch.object(labels.sv, "see", side_effect=see(lambda: self.TABLE)):
+            self.assertEqual(self.scan([JPEG] * 4).json()["nutrition"]["rows"]["protein"], 7.8)
+        def broken(): raise RuntimeError("busy")
+        with mock.patch.object(labels.sv, "see", side_effect=see(broken)):
+            out = self.scan().json()
+        self.assertEqual((out["name"], out["size"], out["nutrition"]), ("Turmeric powder", 500, None))
 
     def test_an_answer_that_is_not_json_leaves_the_form_empty(self):
         with mock.patch.object(labels.sv, "see", side_effect=ValueError("The model did not return JSON")):
@@ -141,7 +174,7 @@ class LabelTests(unittest.TestCase):
     def test_too_many_too_large_or_no_pictures(self):
         base.SEEN.clear()
         large = base64.b64encode(b"\xff\xd8\xff" + b"0" * 1_200_000).decode()
-        for images in ([], [JPEG] * 4, [large], [""], ["not base64!"], [base64.b64encode(b"<svg>").decode()], ["https://example.com/a.jpg"]):
+        for images in ([], [JPEG] * 5, [large], [""], ["not base64!"], [base64.b64encode(b"<svg>").decode()], ["https://example.com/a.jpg"]):
             self.assertEqual(self.scan(images).status_code, 422)
         self.assertEqual(self.scan(lang="xx").status_code, 400)
         self.assertEqual(c.post("/api/inventory/scan", content=b"0" * (main.MAX_UPLOAD + 1)).status_code, 413)

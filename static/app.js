@@ -19,6 +19,14 @@ async function api(path, opts = {}) {
   return data;
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
+// The mark every food in India carries, small, in the lower right corner of a picture or film of a dish: a green dot, or a brown triangle for egg, fish and meat.
+// A dish whose diet is not known, such as a recipe somebody wrote, gets none.
+function vegMark(id, into) {
+  const diet = S.items?.find(r => r.id === id)?.diet, veg = diet === 'vegetarian' || diet === 'vegan'; let m = into.querySelector(':scope>.vm');
+  if (!diet) { m?.remove(); return into; }
+  if (!m) { into.append(m = el('span')); m.setAttribute('role', 'img'); }
+  m.className = 'vm' + (veg ? '' : ' non'); m.setAttribute('aria-label', S.t[veg ? 'isveg' : diet === 'egg' ? 'hasegg' : 'hasmeat'] || ''); return into;
+}
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
 const tell = name => dispatchEvent(new CustomEvent('c-' + name));     // the panels around the cooking screen listen to these
 let Media = {};                                      // static/media.json: a picture and videos per dish
@@ -373,7 +381,7 @@ function renderRecipe() {
   $('cmissing').textContent = S.recipe.missing.length ? `${S.t.missing}: ${S.recipe.missing.join(', ')}` : '';
   const mins = minutes(S.recipe.steps), media = Media[S.recipe.id] || {};
   $('cfacts').textContent = `${mins ? `${mins} ${S.t.min}, ` : ''}${S.recipe.steps.length} ${S.t.steps}`;
-  dishPhoto(media); showSaved();
+  dishPhoto(media); vegMark(S.recipe.id, $('dishimg').parentNode); showSaved();
 }
 // The last dish's photograph must never stand beside this recipe, so it goes at once and the new one is shown when it is there.
 // One that cannot be loaded is as good as none: the page without a picture, and the camera over the whole box.
@@ -708,7 +716,7 @@ async function heard(wav, whileSpeaking) {
   if ((i === 'next' || i === 'previous') && from !== S.run) return;   // the step already moved while this was being heard
   if (i === 'resume' && S.finished && S.screen === 'cooking') return;
   if (i === 'resume') { S.paused = false; S.alerted = 0; }              // watch the pan again at once
-  if (i === 'open') return Steer.open(out.place, ready, turn);
+  if (i === 'open') return Steer.open(out.place, ready, turn, out.asks ? out.heard : '');
   if (S.screen !== 'cooking' && (i === 'previous' || i === 'next')) return Steer.turn(i);
   if (S.screen === 'home' && (i === 'start' || i === 'resume')) return Steer.start(i);
   if (S.finished && S.screen === 'cooking') {        // the dish is done: the step before is the last one, and "start" cooks it again
@@ -821,14 +829,15 @@ $('begin').onclick = async () => {
   if (S.begun) return; S.begun = true;
   const open = () => { $('begin').hidden = true; };
   if (S.t.what) open(); else booted.then(open);
-  const deaf = await Voice.init(heard, meter).then(() => false, () => true); Ears.start();
+  Voice.wake(meter).catch(() => {}); const deaf = await Ears.start();
   const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
   awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
-  await booted; if (deaf && Voice.listening) notice(S.t.nomic);
+  await booted; if (deaf) notice(S.t.nomic);
   const link = new URLSearchParams(location.search), asked = decodeURIComponent(location.pathname.split('/')[2] || '') || link.get('dish'), page = link.get('open');      // a shared link opens its dish; the menu of the home page opens a page
   const was = Way.resume();                          // after a reload: where the cook was
   if (!was && ['search', 'saved', 'inventory', 'profile'].includes(page)) view(page);
   if (!was && asked) Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]).then(() => { if (S.screen === 'home' && !S.opening) openRecipe(asked, null, { interrupt: false }); });
+  else if (!Voice.listening) say(`${S.t.chef} ${S.t.chefhow}`, { logged: true }).then(() => S.screen === 'home' && !S.opening && !Voice.listening && sayKey('safety', { logged: true }));      // by touch: the chef says hello, and asks for nothing
   else sayKey('safety', { logged: true }).then(() => S.screen === 'home' && !S.opening && sayKey('say', { logged: true }));
 };
 

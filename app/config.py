@@ -46,16 +46,18 @@ LANG_MIN_CONFIDENCE = float(os.getenv("LANG_MIN_CONFIDENCE", "0.5"))
 
 # Languages the app can answer in, which are the ones Bulbul can speak.
 # code: (name in its own script, default Bulbul v4 voice)
+# Only Indian voices made for conversation. Tamil, Malayalam and Odia have none with that name: theirs are the customer care and companion ones,
+# never narration or stories. https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices
 LANGUAGES = {
     "kn-IN": ("ಕನ್ನಡ", "chaitra_kn_conversation"),
-    "ta-IN": ("தமிழ்", "gokul_ta_narration"),
-    "hi-IN": ("हिन्दी", "simran_hi_assistant"),
-    "en-IN": ("English", "aparna_en_companion"),
+    "ta-IN": ("தமிழ்", "nila_ta_customer"),
+    "hi-IN": ("हिन्दी", "roopa_hi_conversational"),
+    "en-IN": ("English", "roopa_en_conversational"),
     "te-IN": ("తెలుగు", "pooja_te_conversation"),
-    "ml-IN": ("മലയാളം", "simran_hi_assistant"),
+    "ml-IN": ("മലയാളം", "anagha_ml_companion"),
     "mr-IN": ("मराठी", "ishita_mr_conversational"),
     "bn-IN": ("বাংলা", "roopa_bn_conversational"),
     "gu-IN": ("ગુજરાતી", "pooja_gu_conversational"),
     "pa-IN": ("ਪੰਜਾਬੀ", "anand_pa_conversation"),
-    "od-IN": ("ଓଡ଼ିଆ", "simran_hi_assistant"),
+    "od-IN": ("ଓଡ଼ିଆ", "rashmita_or_companion"),
 }

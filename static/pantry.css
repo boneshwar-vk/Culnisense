@@ -11,7 +11,7 @@
 
 /* ---- the rack ---- */
 /* ---- what stands above the cupboard: as high on every page of it ---- */
-.pt-top{display:grid;grid-template:"name say acts" minmax(56px,auto)/fit-content(50%) minmax(0,1fr) auto;align-items:center;gap:var(--s2) var(--s4)}
+.pt-top{display:grid;grid-template:"name say voice acts" minmax(56px,auto)/fit-content(40%) minmax(0,1fr) auto auto;align-items:center;gap:var(--s2) var(--s4)}
 .pt-title{grid-area:name;display:flex;align-items:center;gap:var(--s4)}
 .pt-title .back{flex:none}
 #v-inventory .pt-title h1{margin:0}
@@ -20,8 +20,8 @@
 .pt-none{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4)}
 .pt-first{display:grid;width:100%;min-height:48px;align-content:center;text-align:start;font-size:calc(17px*max(.9,var(--k)))}
 .pt-names{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pt-first .pt-sign{display:inline-block;width:19px;margin-inline-end:7px;vertical-align:-3px}
-@container page (max-width:899px){.pt-top{grid-template:"name acts" minmax(56px,auto) "say say" 48px/minmax(0,1fr) auto;gap:0 var(--s4)}.pt-say:has(.pt-none){grid-row-end:span 1;min-height:max-content}}
-@container page (max-width:639px){.pt-top{grid-template:"name" auto "say" auto "acts" auto/minmax(0,1fr);gap:0}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}.pt-title .back{display:none}.pt-say{min-height:48px}.pt-say.none{min-height:10px}.pt-say:has(.pt-none){padding-bottom:12px}.pt-first{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}.pt-first b{font-weight:var(--w);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.pt-who{display:none}}
+@container page (max-width:899px){.pt-top{grid-template:"name acts" minmax(56px,auto) "say voice" 56px/minmax(0,1fr) auto;gap:0 var(--s4)}.pt-say:has(.pt-none){grid-row-end:span 1;min-height:max-content}}
+@container page (max-width:639px){.pt-top{grid-template:"name voice" auto "say say" auto "acts acts" auto/minmax(0,1fr) auto;gap:0 12px}.pt-voice{min-height:48px;font-size:16px;gap:8px;max-width:46cqw}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}.pt-title .back{display:none}.pt-say{min-height:48px}.pt-say.none{min-height:10px}.pt-say:has(.pt-none){padding-bottom:12px}.pt-first{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}.pt-first b{font-weight:var(--w);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.pt-who{display:none}}
 .pt-example{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--s3);padding:0 var(--s3);text-align:center;color:var(--ink)}
 #v-inventory .pt-example .link{color:inherit}
 @container page (min-width:640px){#v-inventory[data-page=item] .pt-title h1{font-size:calc(34px*var(--k))}}
@@ -227,3 +227,20 @@
 .reviewing .pt-taken{display:none}
 :root:not(:lang(en)) [data-size=phone] .pt-taken{order:1}      /* longer words: the stars first */
 @container page (max-width:639px){.pt-top+.pt-told{margin-top:12px}.in-item .pt-state{margin-top:10px}}
+
+/* ---- voice control: a switch like a real one, sunk, with a raised knob ---- */
+.pt-voice{grid-area:voice;justify-self:end;display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 4px;font-size:calc(18px*max(.9,var(--k)));line-height:1.2;text-align:start}
+.pt-voice i{flex:none;position:relative;width:62px;height:34px;border-radius:17px;background:var(--well);box-shadow:var(--in);transition:background .2s}
+.pt-voice i::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:26px;height:26px;border-radius:50%;background:var(--mist);transition:transform .2s var(--ease),background .2s}
+.pt-voice[aria-checked=true] i{background:var(--hero)}.pt-voice[aria-checked=true] i::after{background:var(--hero-ink);transform:translateX(28px)}
+.pt-voice:hover i{outline:2px solid var(--frost);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.pt-voice i,.pt-voice i::after{transition:none}}
+.pt-cam{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.pt-count{margin:0}
+/* ---- the nutrition table ---- */
+.pt-food{min-width:0;margin:0;padding:0;border:0}.pt-food legend{padding:0;margin-bottom:var(--s2);font-size:calc(20px*var(--k));font-weight:var(--wb)}
+.pt-foods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px 32px}
+.pt-foodrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.pt-foodrow label{flex:1;min-width:0;line-height:1.25}
+.pt-foodrow>span{flex:none;display:flex;align-items:center;gap:8px}.pt-foodrow .well{width:96px;min-height:48px;text-align:end}.pt-foodrow .mist{min-width:2.4em}
+.pt-foodrow label{margin:0;padding:0}.drawer>.pt-facts~section:last-child:not(:first-child),.drawer>p+section{margin-top:var(--s4)}
+.pt-voice span{overflow-wrap:anywhere;min-width:0}

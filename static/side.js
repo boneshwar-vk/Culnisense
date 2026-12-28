@@ -126,7 +126,7 @@ const Side = (() => {
   const photo = (src, alt, onerror) => Object.assign(new Image(), { onerror, alt, src });
   function picture(dish, key, src, alt, cls, caption) {
     const f = el('figure', cls), b = button('', () => { big = { dish, key }; render(); box.querySelector('.link').focus(); });
-    b.className = 'frame'; b.append(photo(src, alt, () => f.replaceWith(el('p', 'mist', S.t.nopicture)))); if (key === 'dish') b.firstChild.style.objectPosition = media(dish).focus || ''; b.title = S.t.enlarge; f.append(b);
+    b.className = 'frame'; b.append(photo(src, alt, () => f.replaceWith(el('p', 'mist', S.t.nopicture)))); vegMark(dish, b); if (key === 'dish') b.firstChild.style.objectPosition = media(dish).focus || ''; b.title = S.t.enlarge; f.append(b);
     if (caption) f.append(el('figcaption', '', caption));
     return f;
   }
@@ -136,7 +136,7 @@ const Side = (() => {
       const snap = snaps[big.key], close = button('link', () => { big = null; render(); }, S.t.back);
       if (snap || big.key === 'dish') {
         const f = el('figure', 'large ' + (snap ? '' : look)), frame = el('div', 'frame');
-        frame.append(photo(snap ? snap.url : m.image, snap ? S.t.yourpan : r.name, () => f.replaceWith(el('p', 'mist', S.t.nopicture))));
+        frame.append(photo(snap ? snap.url : m.image, snap ? S.t.yourpan : r.name, () => f.replaceWith(el('p', 'mist', S.t.nopicture)))); vegMark(r.id, frame);
         f.append(frame, el('figcaption', '', snap ? `${S.t.yourpan}, ${stepName(snap).toLocaleLowerCase()}` : m.credit ? Local.line(m.credit) : r.name));
         return [close, f];
       }
@@ -175,7 +175,7 @@ const Side = (() => {
     let n = 0;
     rows.append(...vids.map(v => {
       const li = el('li', ''), row = el('div', 'row'), title = v.title || S.t[v.label] || `${S.t.ytvideo} ${++n}`;
-      const play = button('play', () => player && player.li === li ? closePlayer() : openPlayer(li, play, v, title));
+      const play = button('play', () => player && player.li === li ? closePlayer() : openPlayer(li, play, v, title, r.id));
       play.append(icon('play'), el('span', '', title)); play.setAttribute('aria-expanded', false); row.append(play);
       if (v.own) row.append(button('link', () => { Records.removeVideo(r.id, v.id); render(); tabs.videos.focus(); }, S.t.remove));
       li.append(row);
@@ -198,7 +198,7 @@ const Side = (() => {
       away(S.t.ytsearch, 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r.name + ' recipe')), el('p', 'mist away', S.t.ytaway)];
   }
   // The microphone would hear a video say "next" and skip a step, so a video is kept silent for as long as it is open.
-  function openPlayer(li, play, v, title) {
+  function openPlayer(li, play, v, title, dish) {
     closePlayer();
     const slot = el('div', 'slot');
     let screen, timer;
@@ -215,7 +215,7 @@ const Side = (() => {
       screen.setAttribute('aria-label', title);
       screen.onvolumechange = () => { if (!screen.muted) screen.muted = true; };
     }
-    slot.append(screen);
+    const film = el('span', 'side-film'); film.append(screen); slot.append(vegMark(dish, film));
     const links = el('div', 'row'); links.append(button('link', () => { closePlayer(); play.focus(); }, S.t.close));
     if (v.id) links.prepend(away(S.t.ytopen, 'https://www.youtube.com/watch?v=' + v.id));
     slot.append(links); li.append(slot);

@@ -396,7 +396,7 @@ def look(body: Question):
 
 class Label(BaseModel):
     lang: str = "en-IN"
-    images: list[str] = Field(min_length=1, max_length=3)
+    images: list[str] = Field(min_length=1, max_length=4)
 
     @field_validator("images")
     @classmethod

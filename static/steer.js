@@ -17,6 +17,7 @@ const Steer = (() => {
   // ---- what is said when a page is open: for who cannot look. It comes after the page, and nothing waits for it ----
   function words(place) {
     const [name, arg = ''] = place.split(':');
+    if (arg === 'item') return Pantry.say(place.slice(10));
     if (name === 'inventory') return [Pantry.say(arg).replace(/[\s.।]*$/, '.'), ...(arg ? warned() : [])].join(' ');
     return name === 'group' ? Home.label(arg) : name === 'plan' ? S.t[arg] : S.t[{ home: 'what', new: 'what' }[name] || name];
   }
@@ -53,8 +54,9 @@ const Steer = (() => {
   }
   const next = what => reels() ? open(what === 'next' ? 'down' : 'up') : what === 'previous' ? open('back') : S.screen === 'home' && S.view !== 'inventory' && !Way.overs().length ? start('start') : undefined;       // no dish yet: which one?
 
-  async function open(place, ready, said = 0) {
-    const mine = ++turn;
+  // asks: the words themselves, when somebody asked about their kitchen: "how much curd is left" opens the curd, and not only its shelf
+  async function open(place, ready, said = 0, asks = '') {
+    const mine = ++turn; let answer = '';
     if (place === 'down' || place === 'up') {
       if (reels()) return void press(place === 'down' ? '.x-reels .x-down' : '.x-reels .x-up');
       const box = [$('words'), main].find(b => b.offsetParent && b.scrollHeight > b.clientHeight + 12) || main;
@@ -66,7 +68,13 @@ const Steer = (() => {
     if (!sure()) return;
     S.opening = null; Voice.stop();
     if (place === 'back') { if (S.screen !== 'home' || S.view !== 'browse') Way.back(); return; }
-    const [name, arg] = place.split(':');
+    let [name, arg] = place.split(':');
+    if (name === 'inventory' && asks && arg !== 'scan') {
+      if (ready) { await Promise.race([ready, new Promise(r => setTimeout(r, MAX_WAIT))]); if (mine !== turn) return; }      // the products are looked up by their names in this language
+      const { items, none } = Stock.asked(asks, arg && arg !== 'first' ? arg : '');
+      if (items.length === 1) place = 'inventory:' + (arg = 'item:' + items[0].id);
+      answer = [...(items.length > 1 ? items.map(i => Pantry.say('item:' + i.id)) : []), ...none.map(n => `${n}: ${S.t.invnot}.`)].join(' ');
+    }
     if (name === 'inventory') {
       if (arg && arg !== 'scan' && !(S.screen === 'home' && S.view === 'inventory')) {      // from another page: first the whole cupboard opens, then the shelf that was asked for
         view('inventory'); const at = S.run; await new Promise(r => setTimeout(r, still.matches ? 300 : DOORS));
@@ -77,39 +85,48 @@ const Steer = (() => {
     const at = page() + S.arg, here = () => mine === turn && page() + S.arg === at;
     if (arg === 'scan') return void told('.pt-steps h2', 1200);
     if (ready) await Promise.race([ready, new Promise(r => setTimeout(r, MAX_WAIT))]);
-    if (here()) say(words(place), { interrupt: true, still: here, turn: said });
+    if (here()) say(answer || words(place), { interrupt: true, still: here, turn: said });
   }
-  return { page, open, start, turn: next, sure, stop: () => { turn++; } };
+  return { page, open, start, turn: next, sure, words: () => words(S.view + (S.arg ? ':' + S.arg : '')), stop: () => { turn++; } };
 })();
 
-// The voice is on all the time. Who does not want that switches it off with the signal at the foot of the page, and on again; it is remembered.
+// The app starts by touch: it talks, but it does not listen, and the microphone is not even asked for. "Voice control" in the inventory, or the signal at the
+// foot of the page, switches the ears on for the whole app, until they are switched off or the app is closed. A reload in the middle of a dish keeps them.
 const Ears = (() => {
   const KEY = 'culnisense.voice', b = $('ears'); let asking = false;
-  const wish = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch (_) { return Voice.listening; } };
+  const wish = () => { try { return sessionStorage.getItem(KEY) === 'on'; } catch (_) { return false; } };
   function set(on) {
-    try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (_) {}
-    Voice.listen(on); if (!on) { S.offs++; Steer.stop(); if (!S.alarm) Voice.stop(); } show();      // a pan warning is heard out, and spoken with the voice switched off too
+    try { sessionStorage.setItem(KEY, on ? 'on' : 'off'); } catch (_) {}
+    Voice.listen(on); if (!on) { S.offs++; Steer.stop(); if (!S.alarm) Voice.stop(); } changed();      // a pan warning is heard out, and spoken with the voice switched off too
   }
+  const on = () => Voice.ready && Voice.listening, changed = () => dispatchEvent(new CustomEvent('c-ears'));
   function show() {
-    const on = Voice.ready && Voice.listening; b.setAttribute('aria-label', S.t[on ? 'voiceoff' : 'voiceon'] || '');      // the name says what a tap does, so there is no pressed state beside it
-    if (!Voice.capturing) setMic(Voice.ready ? on ? 'listening' : 'off' : 'micoff');
+    b.setAttribute('aria-label', S.t[on() ? 'voiceoff' : 'voiceon'] || '');      // the name says what a tap does, so there is no pressed state beside it
+    if (!Voice.capturing) setMic(on() ? 'listening' : Voice.listening ? 'micoff' : 'off');
   }
   async function ask(loud) {                                       // the microphone was refused or is gone: once more
     if (asking || Voice.ready) return; asking = true;
-    try { await Voice.init(heard, meter); if (loud) set(true); if ($('notice').textContent === S.t.nomic) notice(''); } catch (_) { if (loud) notice(S.t.nomic); } finally { asking = false; show(); }
+    try { await Voice.init(heard, meter); if (loud) set(true); if ($('notice').textContent === S.t.nomic) notice(''); } catch (_) { if (loud) notice(S.t.nomic); } finally { asking = false; changed(); }
     return Voice.ready;
   }
-  b.onclick = () => Voice.ready ? set(!Voice.listening) : ask(true);
+  async function turn(yes = !on()) {
+    if (!yes) return set(false);
+    if (Voice.ready) set(true); else if (!await ask(true)) return;
+    if (S.screen !== 'home') return;                                // at the stove nothing is said over a step
+    const at = S.view + S.arg; say([S.t.voicehi, S.view === 'inventory' && Steer.words()].filter(Boolean).join(' '), { interrupt: true, still: () => on() && at === S.view + S.arg });
+  }
+  b.onclick = () => turn();
   // Dictating a recipe needs the microphone too, also while the voice is off
   document.addEventListener('click', async e => {
     const d = e.target.closest?.('#dictate'); if (!d || Voice.ready || Voice.capturing) return;
     e.stopPropagation(); e.preventDefault(); if (await ask()) d.click(); else notice(S.t.nomic);
   }, true);
-  function start() {
+  async function start() {                                         // true: the voice should be on, but nobody can be heard
     Voice.listen(wish()); show();
-    navigator.permissions?.query({ name: 'microphone' }).then(p => { p.onchange = () => p.state === 'granted' && ask(); }, () => {});      // allowed later, in the browser's own settings
-    navigator.mediaDevices?.addEventListener?.('devicechange', () => ask());        // plugged in again
+    navigator.permissions?.query({ name: 'microphone' }).then(p => { p.onchange = () => p.state === 'granted' && Voice.listening && ask(); }, () => {});      // allowed later, in the browser's own settings
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => Voice.listening && ask());        // plugged in again
+    return Voice.listening && !await ask();
   }
   addEventListener('c-language', show); addEventListener('c-ears', show); addEventListener('c-way', () => setMic());
-  return { start, set };
+  return { start, set, turn, get on() { return on(); } };
 })();

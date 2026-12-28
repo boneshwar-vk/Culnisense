@@ -111,6 +111,7 @@
 .x-frame :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:top}      /* whole, so that no word in a film is cut off; its lower end lies under the name */
 .x-frame video{opacity:0}.x-frame video.on{opacity:1}.x-frame video.wide{object-position:center}
 .x-frame:has(video.wide.on) img{filter:blur(26px) brightness(.45);transform:scale(1.15);object-fit:cover}
+.x-frame{--vm:20px;--vm-at:12px}@media (max-width:899px){.x-frame .vm{bottom:34%}}      /* on a phone the words stand below it */
 .x-tap{position:absolute;inset:0;display:grid;place-items:center}
 .x-tap:focus-visible{outline-offset:-6px}
 .x-tap .i{width:76px;height:76px;fill:#FBF5E4;color:#FBF5E4;opacity:0;transition:opacity .2s;filter:drop-shadow(0 2px 8px rgb(3 7 10/.8))}
@@ -157,3 +158,4 @@
 }
 @media (prefers-reduced-motion:reduce){.x-pic img,.x-pic video{transition:none}}
 @media (max-width:379px){:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .x-mosaic :not(.big)>.x-what .x-name{font-size:14px}}      /* long words stay whole on a small tile */
+.x-mosaic .x-what{padding-inline-end:30px}      /* the mark stands there */

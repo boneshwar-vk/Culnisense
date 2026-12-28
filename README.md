@@ -45,9 +45,9 @@ With a real stove: say **"tea"** and point the camera at the pan.
 | **Says when it is not sure** | Only a sure "done", twice in a row, moves you on. Otherwise it asks you to stir or look |
 | **Warns you** | Speaks up at once if it sees a boil-over, heavy smoke or flames in the pan, in your language or, if translation fails, in English |
 | **Any Indian language, no setting** | Speak Tamil, and it answers in Tamil, and every dish, step and button changes with it. The words for ten languages ship with the app. "Next" or "okay" never switch the language |
-| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait". "Open the inventory", "South Indian food" or "go back" turns the pages too. One tap switches the voice off |
+| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait". "Open the inventory", "South Indian food" or "go back" turns the pages too. The app starts by touch, and speaks as your chef; the **Voice control** switch in the inventory, or a tap on the signal, turns the microphone on for the whole app |
 | **Your own recipes** | Type, paste, speak, or upload a PDF or photo. It becomes a dish with steps |
-| **Knows your kitchen** | **Inventory** is a kitchen cupboard with nine shelves: masalas, dals, milk products, vegetables and more. Open one and its doors swing shut and open again with what is on that shelf, how much is left and until when. A red sign means expired, a yellow one means use it soon. Photograph a pack, check what was read, and it keeps the amount, the made date and the expiry. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
+| **Knows your kitchen** | **Inventory** is a kitchen cupboard with nine shelves: masalas, dals, milk products, vegetables and more. Open one and its doors swing shut and open again with what is on that shelf, how much is left and until when. A red sign means expired, a yellow one means use it soon. Photograph a pack, front, back and nutrition table, check what was read, and it keeps the amount, the made date, the expiry and the table. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
 | **Remembers** | Every dish keeps its entire conversation, and an unfinished one can be continued. Kept in your browser only |
 | **Search in pictures** | Photos and short reels by what is trending, high in protein, quick or right for the day. It forgives spelling ("panner", "biriyani") and keeps your last searches |
 | **A recipe site around it** | Browse 49 dishes by kitchen (South, North, East, West, Jain, vrat, street food, sweets), by meal and by time, or follow a week plan with its shopping list. Cooks can rate a dish and leave a tip |
@@ -145,7 +145,8 @@ it ignores its own voice.
 **Pages, too.** While nothing is on the stove: "open the inventory", "open the milk products", "what is expired", "show me South
 Indian food", "open saved", "scroll down", "go back". Plain orders like these are recognised on the server without a model call
 ([`app/places.py`](app/places.py)), also by the names on the labels in the cook's language; anything put differently goes to the
-voice model. The microphone listens from the first tap on. Tap the signal at the foot of the page to switch it off or on.
+voice model. The app starts by touch: the microphone
+is asked for only when the cook turns on **Voice control** in the inventory or taps the signal at the foot of the page. It stays on for that visit.
 
 Short forms are written on the screen and said in full: "2 tbsp" is heard as "2 tablespoons" ([`app/spoken.py`](app/spoken.py)).
 

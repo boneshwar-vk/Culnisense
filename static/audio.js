@@ -31,10 +31,17 @@ const Voice = (() => {
     playing = o; o.start(); o.stop(t + 1.3);
   }
 
-  async function init(callback, meter) {
-    onSpeech = callback; onMeter = meter || onMeter;
+  // The speaker alone, without asking for the microphone. It has to be called from a tap.
+  function wake(meter) {
+    onMeter = meter || onMeter;
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    await ctx.resume();
+    return ctx.resume();
+  }
+  // While there is no microphone nobody measures anything, so the speaker itself says when it talks.
+  function tellMeter() { if (!mic) onMeter(0, playing ? 'speaking' : on ? 'micoff' : 'off'); }
+
+  async function init(callback, meter) {
+    onSpeech = callback; await wake(meter);
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     drop(); mic = stream; hearing();
     stream.getAudioTracks()[0].onended = () => { if (mic === stream) { drop(); onMeter(0, 'micoff'); dispatchEvent(new CustomEvent('c-ears')); } };      // unplugged, or no longer allowed
@@ -76,8 +83,8 @@ const Voice = (() => {
         const buffer = await ctx.decodeAudioData(bytes.buffer);
         await new Promise(done => {
           const s = ctx.createBufferSource(); s.buffer = buffer; s.connect(ctx.destination);
-          s.onended = () => { if (playing === s) playing = null; done(); };
-          playing = s; s.start();
+          s.onended = () => { if (playing === s) playing = null; tellMeter(); done(); };
+          playing = s; s.start(); tellMeter();
         });
       }
     }).catch(err => console.warn(err));
@@ -85,7 +92,7 @@ const Voice = (() => {
   }
 
   return {
-    init, play, stop, alarm,
+    init, wake, play, stop, alarm,
     startCapture: () => { capture = []; hearing(); },
     endCapture: () => { const c = capture || []; capture = null; hearing(); return toWav(c, ctx.sampleRate); },
     listen: yes => { on = !!yes; hearing(); },

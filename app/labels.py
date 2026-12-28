@@ -3,6 +3,8 @@
 Nothing is invented. What was not read clearly, or cannot be true, stays empty and its field is named in "unsure".
 The photos and what was read are not stored, and not shown in "Under the hood" either."""
 import calendar, re
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import date, datetime, timedelta, timezone
 from . import sarvam_api as sv, trace
 from .prompts import load
@@ -206,10 +208,81 @@ def understood(out: dict) -> dict:
     return result
 
 
+# What a nutrition table can say, and the unit in which it is kept
+FOOD = {"energy": "kcal", "protein": "g", "carbs": "g", "sugars": "g", "added": "g", "fat": "g", "saturated": "g", "trans": "g", "fibre": "g",
+        "cholesterol": "mg", "sodium": "mg", "calcium": "mg"}
+MEASURE = re.compile(r"(<|less than\s*)?\s*(\d+(?:[.,]\d+)?)\s*(kcal|kj|cal|mcg|µg|μg|mg|gm?)(?![a-z])")
+GRAMS = {"g": 1, "gm": 1, "mg": 1e-3, "mcg": 1e-6, "µg": 1e-6, "μg": 1e-6}
+
+
+def measured(printed: str, unit: str) -> tuple[float, bool] | None:
+    """The number of one row in the unit it is kept in, and whether "less than" stands before it. None if it is not clear."""
+    said = printed.lower()
+    if UNREAD.search(said):
+        return None
+    found = {}
+    for less, n, of in MEASURE.findall(said):
+        n = float(n.replace(",", "" if re.fullmatch(r"[1-9]\d*,\d{3}", n) else "."))
+        of = "kcal" if of == "cal" else of                             # food packs write Cal for kcal
+        if (of in GRAMS) == (unit == "kcal") or n != found.setdefault(of, (n, bool(less)))[0]:
+            return None                                                # grams of energy, or two numbers: which one?
+    if unit == "kcal":
+        if "kcal" in found:
+            return found["kcal"]
+        return (round(found["kj"][0] / 4.184), found["kj"][1]) if "kj" in found else None
+    if len(found) != 1:
+        return None
+    (of, (n, less)), = found.items()
+    return round(n * GRAMS[of] / GRAMS[unit], 3), less
+
+
+def nutrition(out: dict) -> dict | None:
+    """The table as the app keeps it: {"per": 100, "unit": "g", "rows": {"energy": 354}, "less": [], "unsure": []}, or None if there is no clear one."""
+    if not isinstance(out, dict):
+        return None
+    per = amount(text(out.get("per")))
+    if not per or per[1] not in ("g", "ml") or per[0] > 1000:         # numbers without their amount mean nothing
+        return None
+    said, most = out.get("unclear"), per[0]
+    unsure = {k for k in (said if isinstance(said, list) else [said]) if isinstance(k, str) and k in FOOD}
+    rows, less = {}, []
+    for key, unit in FOOD.items():
+        printed = text(out.get(key))
+        if not printed or key in unsure:
+            continue
+        got = measured(printed, unit)
+        if not got or got[0] * {"kcal": 1 / 9.2, "g": 1, "mg": 1e-3}[unit] > most:   # not even pure fat has more, and nothing holds more than itself
+            unsure.add(key)
+            continue
+        rows[key] = got[0]
+        if got[1]:
+            less.append(key)
+    for part, whole in (("saturated", "fat"), ("trans", "fat"), ("sugars", "carbs"), ("added", "sugars")):
+        if part in rows and whole in rows and rows[part] > rows[whole] + 0.5:
+            unsure |= {part, whole}
+    if all(k in rows for k in ("energy", "protein", "carbs", "fat")):  # the four belong together: 4, 4 and 9 kcal a gram
+        sums = 4 * rows["protein"] + 4 * rows["carbs"] + 9 * rows["fat"]
+        if rows["protein"] + rows["carbs"] + rows["fat"] > most * 1.05 or abs(sums - rows["energy"]) > 0.3 * max(sums, rows["energy"]) + most / 10:
+            unsure |= {"energy", "protein", "carbs", "fat"}
+    if len(rows) < 2:
+        return None
+    return {"per": per[0], "unit": per[1], "rows": rows, "less": less, "unsure": [k for k in FOOD if k in unsure]}
+
+
 def scan(images: list[str]) -> dict:
-    try:
-        with trace.private("A label was read."):
-            out = sv.see(load("eyes_label"), "Read this pack.", images)
-    except ValueError:  # the model wrote something else than JSON: the cook fills in the form by hand
-        out = {}
-    return understood(out)
+    """The label and the nutrition table are two questions, asked at the same time, so that a long table never costs the dates."""
+    def ask(prompt: str, question: str) -> dict:
+        try:
+            with trace.private("A label was read."):
+                return sv.see(load(prompt), question, images)
+        except ValueError:  # the model wrote something else than JSON: the cook fills in the form by hand
+            return {}
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        table = pool.submit(copy_context().run, ask, "eyes_nutrition", "Read the nutrition table.")
+        out = understood(ask("eyes_label", "Read this pack."))
+        try:
+            food = nutrition(table.result())
+        except Exception:  # the dates are worth more than the table: they are kept without it
+            food = None
+    return {**out, "nutrition": food}

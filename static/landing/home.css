@@ -181,3 +181,9 @@ footer b{color:var(--ink)}
 @media (max-width:18em){.grid{grid-template-columns:1fr}}
 @media (min-width:1000px) and (max-height:760px){.panel>a{padding-inline:18px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,.ring i,.ring img{transition:none!important;animation-play-state:paused!important}}
+
+/* ---- the mark for vegetarian and not vegetarian on a picture. Its colours are the ones on every packet in India ---- */
+.vm{position:absolute;z-index:1;right:var(--vm-at,7px);bottom:var(--vm-at,7px);display:grid;place-items:center;box-sizing:border-box;width:var(--vm,16px);height:var(--vm,16px);border:1.5px solid #0A7A2F;border-radius:2px;background:#FFF;pointer-events:none}
+.vm::before{content:"";width:54%;height:54%;border-radius:50%;background:#0A7A2F}
+.vm.non{border-color:#8A3B12}.vm.non::before{width:64%;height:58%;border-radius:0;background:#8A3B12;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.scene .vm{right:16px;bottom:2px}.shot{position:relative;flex:none;font-style:normal}.shot .vm{--vm-at:0px}.frame .vm{--vm-at:12px}

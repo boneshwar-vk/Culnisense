@@ -22,10 +22,10 @@
   }
   const kept = {};                                          // the same picture is used again, so nothing blinks when the page is redrawn
   function photo(id) {
-    if (kept[id]) return kept[id];
-    const m = Media[id], img = Object.assign(new Image(), { alt: '', width: 800, height: 600, onerror() { this.hidden = true; } });
+    if (kept[id]) return vegMark(id, kept[id]);
+    const m = Media[id], img = Object.assign(new Image(), { alt: '', width: 800, height: 600, onerror() { this.parentNode.hidden = true; } });
     img.style.objectPosition = m.focus || ''; img.src = m.image;
-    return kept[id] = img;
+    const ph = kept[id] = el('span', 'n-photo'); ph.append(img); return vegMark(id, ph);
   }
   function photos() {
     const four = tall.matches ? SHOW.map(known).filter(r => r && Media[r.id]?.image) : [];

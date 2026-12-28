@@ -100,3 +100,9 @@ html:not(.live) .steps{display:grid;gap:34px}
 /* the film is on its way: the words it will move are not shown first */
 .soon:not(.live) :is(.parts,.steps,.served,.play){visibility:hidden}
 @media (prefers-reduced-motion:reduce){.try{transition:none}.hint svg{animation:none}}
+
+/* ---- the mark for vegetarian and not vegetarian on a picture. Its colours are the ones on every packet in India ---- */
+.vm{position:absolute;z-index:1;right:var(--vm-at,7px);bottom:var(--vm-at,7px);display:grid;place-items:center;box-sizing:border-box;width:var(--vm,16px);height:var(--vm,16px);border:1.5px solid #0A7A2F;border-radius:2px;background:#FFF;pointer-events:none}
+.vm::before{content:"";width:54%;height:54%;border-radius:50%;background:#0A7A2F}
+.vm.non{border-color:#8A3B12}.vm.non::before{width:64%;height:58%;border-radius:0;background:#8A3B12;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pin .vm{right:26px;bottom:88px;z-index:3}      /* above the Play button */.shot{position:relative;width:fit-content}

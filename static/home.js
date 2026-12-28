@@ -32,12 +32,12 @@ const Home = (() => {
   const kept = {}, shot = id => { const m = (typeof Media === 'object' && Media || {})[id]; return m?.image && !m.cutout ? m : null; };
   function picture(id, where) {
     const key = where + id, m = shot(id);
-    if (!m || kept[key]) return m && kept[key];
+    if (!m || kept[key]) return m && vegMark(id, kept[key]);
     const ph = kept[key] = el('span', 'photo'), img = new Image();
     img.alt = ''; img.loading = 'lazy'; img.width = 800; img.height = 600; img.style.objectPosition = m.focus || '';
     img.onerror = () => ph.classList.add('lost'); img.sizes = '(min-width: 900px) 30vw, 46vw';
     if (/^\/static\/dishes\/[^/]+$/.test(m.image)) img.srcset = `${m.image.replace('dishes/', 'dishes/small/')} 720w, ${m.image} 1200w`;      // scripts/small_pictures.py
-    img.src = m.image; ph.append(img); return ph;
+    img.src = m.image; ph.append(img); return vegMark(id, ph);
   }
   function ink(id) {                                          // a pen drawing from index.html
     const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');

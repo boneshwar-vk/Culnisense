@@ -37,7 +37,7 @@
 .kitchens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .kitchens>li{display:flex;flex-direction:column}
 .kitchens .open{display:flex;flex-direction:column;align-items:center;width:100%}
-.photo{display:block;overflow:hidden;background:var(--well)}
+.photo{position:relative;display:block;overflow:hidden;background:var(--well)}
 .photo img{display:block;width:100%;height:100%;object-fit:cover}
 .photo.lost{display:none}.kitchens .photo.lost{display:block}.photo.lost img{visibility:hidden}
 .kitchens .photo{width:100%;aspect-ratio:4/5}
@@ -74,7 +74,7 @@
 
 /* the seven dishes of a week, the first one large */
 .week7{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
-.week7 .photo{aspect-ratio:1}
+.week7 .photo{--vm:11px;--vm-at:4px;aspect-ratio:1}
 .week7 .photo:first-child{grid-area:1/1/3/3}
 
 /* ---- today's dish from the plan ---- */

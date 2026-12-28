@@ -265,6 +265,21 @@ const Stock = (() => {
     return null;
   }
   const kindOf = item => BY.get(item.kind) || null;
+  // The products somebody speaks of, "how much curd is left": {items: what is in the kitchen, none: the names of what is not}. cat: only on this shelf.
+  // Other languages hang small words on a name ("தக்காளியை"), so there its beginning counts.
+  function asked(text, cat) {
+    const said = words(text), stem = w => w.replace(/\p{M}+$/u, ''), items = [], none = [], own = data().items.filter(i => !cat || i.cat === cat); inOwnWords('');
+    const stems = new Map([...ALIAS, ...native].filter(([k, p]) => p && !/[a-z]/.test(k) && stem(k).length > 2).map(([k, p]) => [stem(k), p]));
+    const near = s => { if (!/[a-z]/.test(s)) for (let cut = 0; cut < 4; cut++) { const p = stems.get(stem(s.slice(0, s.length - cut))); if (p) return p; } };
+    for (let i = 0; i < said.length; i++) for (let n = Math.min(4, said.length - i); n; n--) {
+      const s = said.slice(i, i + n).join(' '), named = own.filter(x => words(x.name).join(' ') === s), p = known(s) ?? near(s);
+      const got = named.length ? named : p ? own.filter(x => x.kind === p.name) : [];
+      if (!got.length && !(p && (!cat || p.cat === cat))) continue;
+      if (got.length) items.push(...got.filter(x => !items.includes(x))); else none.push(typeof S === 'object' && S.t?.names?.[p.name] || p.name);
+      i += n - 1; break;
+    }
+    return { items: items.slice(0, 4), none: [...new Set(none)].slice(0, 2) };
+  }
 
   // ---- amounts ----
   const round = n => Math.round(n * 1000) / 1000;
@@ -394,10 +409,17 @@ const Stock = (() => {
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const list = v => Array.isArray(v) ? v.filter(isObj) : [];
+  // The nutrition table of a pack: {per: 100, unit: 'g', rows: {energy: 354}, less: ['trans']}. The units belong to the rows (app/labels.py).
+  const FOOD = { energy: 'kcal', protein: 'g', carbs: 'g', sugars: 'g', added: 'g', fat: 'g', saturated: 'g', trans: 'g', fibre: 'g', cholesterol: 'mg', sodium: 'mg', calcium: 'mg' };
+  const cleanFood = f => {
+    if (!isObj(f) || !isObj(f.rows) || !amountOf(f.per)) return null;
+    const rows = Object.keys(FOOD).filter(k => f.rows[k] != null && String(f.rows[k]).trim() !== '' && Number(f.rows[k]) >= 0 && Number(f.rows[k]) < 1e5).map(k => [k, round(Number(f.rows[k]))]);
+    return rows.length ? { per: amountOf(f.per), unit: f.unit === 'ml' ? 'ml' : 'g', rows: Object.fromEntries(rows), less: rows.map(([k]) => k).filter(k => Array.isArray(f.less) && f.less.includes(k)) } : null;
+  };
   const cleanPack = p => {
-    const left = amountOf(p.left);
+    const left = amountOf(p.left), food = cleanFood(p.food);
     return { id: text(p.id, 40) || newId(), size: Math.max(amountOf(p.size), left), left, made: day(p.made), expires: day(p.expires), added: day(p.added) || today(), brand: text(p.brand, 60),
-      ...(day(p.opened) && { opened: p.opened }), ...(amountOf(p.thrown) && { thrown: amountOf(p.thrown) }) };
+      ...(day(p.opened) && { opened: p.opened }), ...(amountOf(p.thrown) && { thrown: amountOf(p.thrown) }), ...(food && { food }) };
   };
   const cleanUse = u => ({ at: Number(u.at) || 0, qty: amountOf(u.qty), dish: text(u.dish, 200), ...(u.chat && { chat: text(u.chat, 200) }), ...(u.past === true && { past: true }),
     packs: list(u.packs).map(p => ({ id: String(p.id), qty: amountOf(p.qty) })) });
@@ -543,7 +565,7 @@ const Stock = (() => {
   }
 
   const api = {
-    CATS,
+    CATS, FOOD,
     all: () => data().items.slice(),
     inCat: key => data().items.filter(i => i.cat === key),
     get: id => data().items.find(i => i.id === id) || null,
@@ -588,6 +610,7 @@ const Stock = (() => {
     // What it is called on the page: a product's own name in the language of the cook, and what somebody typed or scanned as it is.
     label: item => item.name === item.kind && typeof S === 'object' && S.t?.names?.[item.kind] || item.name,
     find: (name, cat) => alike(name, cat)[0] || null,
+    asked,
     // The cook's products of the same kind, the best match first
     alike: (name, cat) => alike(name, cat),
     // Where add() would put it: {item, sure}, or null. Not sure when it may be another sort, such as raw rice beside boiled rice.
@@ -617,7 +640,7 @@ const Stock = (() => {
     },
 
     // Goes to what match() gives, or to the item with the id in `to`. With `separate` it is always a product of its own.
-    add({ name, brand, cat, unit, size, made, expires, separate, to } = {}) {
+    add({ name, brand, cat, unit, size, made, expires, food, separate, to } = {}) {
       name = plainName(name); const items = data().items, k = product(name, cat), bunch = unit === 'bunch';
       ({ unit, size } = plainUnit(unit, size, k));
       let item = separate ? null : to ? items.find(i => i.id === to && holds(i, unit)) : alike(name, cat).find(i => holds(i, unit));
@@ -627,7 +650,7 @@ const Stock = (() => {
         items.unshift(item);
       } else if (item.sample) Object.assign(item, { sample: false, packs: [], uses: [], other: [] });       // the cook's own takes the place of the example
       const had = amountOf(convert(kindOf(item), amountOf(size), unit, item.unit));
-      item.packs.push(cleanPack({ size: had, left: had, made, expires, brand }));
+      item.packs.push(cleanPack({ size: had, left: had, made, expires, brand, food }));
       while (item.packs.length > PACKS) item.packs.splice(Math.max(0, item.packs.findIndex(p => !p.left)), 1);
       oneBrand(item); save();
       return { item, isNew };
@@ -659,6 +682,7 @@ const Stock = (() => {
           item.other = item.other.filter(u => !byHand(u)); p.left = Math.max(0, Math.min(old.left, round(p.size - byDishes)));
         }
       }
+      if ('food' in patch) { const food = cleanFood(patch.food); if (food) p.food = food; else delete p.food; }
       if ('left' in patch && !('size' in patch && Number(patch.left) === old.left && old.left > p.size)) {
         const was = p.left;
         p.left = amountOf(patch.left); p.size = Math.max(p.size, p.left);

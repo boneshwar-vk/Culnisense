@@ -145,9 +145,10 @@ function chatLines(chat) {
     // The sentence is translated with its number in it, because the number stands elsewhere in other languages.
     if (cont) acts.append(button('soft primary', b => leave(b, () => resumeChat(chat.id)), S.t.contstep.replace(/\p{Nd}+/u, String(chat.step + 1))));
     acts.append(button(cont ? 'soft' : 'soft primary', b => leave(b, () => openRecipe(chat.dish)), S.t.cookagain));
-    const m = Media[chat.dish], photo = m?.image && !m.cutout && Object.assign(new Image(), { alt: '', src: m.image, onerror() { this.remove(); } });
+    const m = Media[chat.dish], photo = m?.image && !m.cutout && Object.assign(new Image(), { alt: '', src: m.image, onerror() { this.parentNode.remove(); } }), held = photo && put(el('span', 'l-photo'), photo);
+    if (held) vegMark(chat.dish, held);
     if (photo) photo.style.objectPosition = m.focus || '';
-    box.replaceChildren(put(el('header', 'l-head'), photo, put(el('div'), el('h1', '', name), el('p', 'mist', `${day(chat.at)}, ${clock(chat.at)}`))), acts,
+    box.replaceChildren(put(el('header', 'l-head'), held, put(el('div'), el('h1', '', name), el('p', 'mist', `${day(chat.at)}, ${clock(chat.at)}`))), acts,
       chat.lines.length ? put(el('div', 'l-talk'), chatLines(chat)) : el('p', 'mist', S.t.nowords));
   }
 

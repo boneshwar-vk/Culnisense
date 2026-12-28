@@ -50,6 +50,7 @@ const Explore = (() => {
   }
   function tile(r, s, list, facts = mins(r)) {
     const pic = put(el('span', 'x-pic' + (s.clip?.cut ? ' cut' : '')), image(s.src, s.focus), s.clip && icon('i-play'));
+    vegMark(r.id, pic);
     const b = button('x-tile', () => { keep(); s.clip ? watchReels(s.clip, list, b) : openPin(r.id, b); }, pic,
       put(el('span', 'x-what'), s.clip && el('span', 'sr', S.t.expvideo + ': '), el('span', 'x-name', r.name), facts && el('span', 'mist', facts)));
     if (s.clip) { b.clip = s.clip; near.observe(b); }
@@ -327,9 +328,9 @@ const Explore = (() => {
     pin.hidden = !pic; for (const part of [bar, chips, body]) part.hidden = !!pic;
     if (!pic) { pin.replaceChildren(); choices(); return title(); }
     const head = el('h1', '', r.name), need = el('div', 'x-need'), clip = clips(id)[0], made = Media[id]?.credit, tags = Kitchens.of(id); head.tabIndex = -1;
-    const see = clip && button('x-tile', b => watchReels(clip, [r], b), put(el('span', 'x-pic' + (clip.cut ? ' cut' : '')), image(clip.poster), icon('i-play')), el('span', 'sr', S.t.expplay)); if (see) { see.clip = clip; near.observe(see); }
+    const see = clip && button('x-tile', b => watchReels(clip, [r], b), put(el('span', 'x-pic' + (clip.cut ? ' cut' : '')), image(clip.poster), icon('i-play')), el('span', 'sr', S.t.expplay)); if (see) vegMark(id, see.firstChild); if (see) { see.clip = clip; near.observe(see); }
     pin.replaceChildren(button('link x-back', () => Way.back(), S.t.back), put(el('article', 'x-one'),
-      put(el('div', 'x-large' + (see && photo(id) ? ' two' : '')), photo(id) && put(el('span', 'x-pic'), image(pic.src, pic.focus, 1152, 864)), see),
+      put(el('div', 'x-large' + (see && photo(id) ? ' two' : '')), photo(id) && vegMark(id, put(el('span', 'x-pic'), image(pic.src, pic.focus, 1152, 864))), see),
       put(el('div', 'x-words'), head, el('p', 'mist', about(r)), tags.length > 0 && el('p', 'mist', tags.join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(id), S.t.start), save(id)), need, made && el('p', 'mist x-made', Local.line(made)))),
       section(S.t.explike, wall(like(id), new Set())));
     named(); if (held) head.focus({ preventScroll: true });
@@ -351,7 +352,7 @@ const Explore = (() => {
   function one(clip) {
     const r = dish(clip.id), frame = put(el('div', 'x-frame'), image(clip.poster, '', 720, 1280)), s = name(el('section', 'x-reel'), r.name); s.tabIndex = -1; s.clip = clip;
     const tap = name(button('x-tap', () => { const v = frame.querySelector('video'); if (v) v.paused ? v.play().catch(() => {}) : v.pause(); }, icon('i-play')), S.t.exppause);
-    put(frame, tap); s.frame = frame; s.tap = tap;
+    vegMark(clip.id, put(frame, tap)); s.frame = frame; s.tap = tap;
     return put(s, frame, put(el('div', 'x-words'), el('h2', '', r.name), el('p', '', [mins(r), protein(r)].filter(Boolean).join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(r.id), S.t.start), save(r.id))));
   }
   function here(s) {                                         // this one plays, the next is made ready, the rest let go of theirs

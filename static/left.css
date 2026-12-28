@@ -58,7 +58,7 @@
 /* ---- pages ---- */
 :is(#v-saved,#v-profile,#v-chat,#add){max-width:860px;margin-inline:0;padding-bottom:var(--s6)}
 :is(#v-saved,#v-profile,#v-chat,#add) h1{font-size:calc(40px*var(--k));margin:var(--s2) 0 var(--s3)}
-.l-head{display:flex;align-items:center;gap:var(--s4)}.l-head img{border-radius:10px;flex:none;width:132px;height:99px;object-fit:cover}.l-head p{margin-top:calc(-1*var(--s2))}
+.l-head{display:flex;align-items:center;gap:var(--s4)}.l-photo{position:relative;flex:none}.l-head img{display:block;border-radius:10px;width:132px;height:99px;object-fit:cover}.l-head p{margin-top:calc(-1*var(--s2))}
 .l-acts{display:flex;flex-wrap:wrap;gap:14px;margin:var(--s4) 0}
 .l-talk{padding-top:var(--s2)}
 .l-empty{max-width:34em;padding-top:var(--s2);font-size:20px;line-height:1.4}

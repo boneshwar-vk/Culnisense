@@ -47,7 +47,7 @@ const Jars = (() => {
 // What is in it comes from Stock, how it looks comes from Jars. S.arg says which page: '' the cupboard, a category, 'first' what to use first, 'item:<id>', 'edit:<id>', 'scan', or 'add'.
 // Words from labels and people only ever become textContent. Nothing is added before the cook has seen it and pressed the button.
 const Pantry = (() => {
-  const box = $('v-inventory'), DAY = 864e5, SHOTS = 3, LONGEST = 1600;
+  const box = $('v-inventory'), DAY = 864e5, SHOTS = 4, LONGEST = 1600;
   box.classList.add('book');
   const put = (node, ...parts) => { node.append(...parts.flat(2).filter(p => p || p === 0)); return node; };
   const word = (tag, cls, text) => { const w = el(tag, cls, text); w.dir = 'auto'; return w; };      // somebody's own words, in any script
@@ -155,8 +155,9 @@ const Pantry = (() => {
   }
   const pageName = at => at.startsWith('item:') ? (itemAt() ? nameOf(itemAt()) : '') : at === 'first' ? S.t.invwatch : shelf(at);
   let from = '';                                               // the shelf from which the cook began to add something
+  const icon = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + name); s.append(u); return s; };
   function begin(page) { from = shelves().includes(arg()) ? arg() : from; if (page === 'add') { form = blank(); } else scan = fresh(); open(page); }
-  const ways = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => { from = ''; begin('scan'); }, S.t.invscan), button('quiet', 'hand', () => { from = ''; begin('add'); }, S.t.invhand));
+  const ways = () => put(el('div', 'pt-ways'), button('soft primary pt-cam', 'scan', () => { from = ''; begin('scan'); }, icon('camera'), S.t.invscan), button('quiet', 'hand', () => { from = ''; begin('add'); }, S.t.invhand));
 
   // ---- the cupboard ----
   // One piece of furniture for every page: the same top, case, foot and boards at the same place. Only what stands in it changes.
@@ -168,7 +169,12 @@ const Pantry = (() => {
     return put(el('div', 'cup-room'), put(el('div', 'cup ' + kind), put(el('div', 'cup-top' + (example ? ' says' : '')), example), put(el('div', 'cup-case'), ...inside), el('i', 'cup-foot')));
   }
   // The name, the ways to add something, and one or two lines: as high on every page, so that the cupboard stands still when its doors move
-  const head = (name, say, acts, before) => put(el('header', 'pt-top'), put(el('div', 'pt-title'), before, name), acts, put(el('div', 'pt-say' + (say ? '' : ' none')), say));
+  // Voice control: off until somebody wants it. It switches the ears of the whole app on, and the page says so.
+  function voice() {
+    const b = button('pt-voice', 'voice', () => Ears.turn(!Ears.on), el('span', '', S.t.voicecontrol), el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', Ears.on); return b;
+  }
+  addEventListener('c-ears', () => box.querySelectorAll('.pt-voice').forEach(b => b.setAttribute('aria-checked', Ears.on)));
+  const head = (name, say, acts, before) => put(el('header', 'pt-top'), put(el('div', 'pt-title'), before, name), voice(), acts, put(el('div', 'pt-say' + (say ? '' : ' none')), say));
   // Between two pages of the cupboard its doors swing shut, and when they open the other things are in it. The new page is there from the first moment, complete
   // and with the focus on its heading. What moves lies over it: the old things and two doors. So whatever comes in between (another page, another language, a second tap) only takes that away.
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), SHUT = 450, REST = 50, WIDE = 550, OUT = 106;
@@ -279,7 +285,7 @@ const Pantry = (() => {
     if (key === 'first') return firstPage();
     const items = Stock.inCat(key), want = needs(items);
     const facts = items.length ? el('p', 'mist', [count(items.length), want].filter(Boolean).join(', ')) : '';
-    const acts = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => begin('scan'), S.t.invscan), button('quiet', 'hand', () => begin('add'), S.t.invhand));
+    const acts = () => put(el('div', 'pt-ways'), button('soft primary pt-cam', 'scan', () => begin('scan'), icon('camera'), S.t.invscan), button('quiet', 'hand', () => begin('add'), S.t.invhand));
     const none = put(el('p', 'bare-say'), S.t.invnone);
     return [head(title(shelf(key)), facts, acts(), back()), toldLine(), cupboard('one', boards(sorted(items), none))];
   }
@@ -310,7 +316,7 @@ const Pantry = (() => {
       const copy = Stock.remove(item.id); tellCook(item.cat, () => `${nameOf(item)}: ${S.t.removed}`, () => Stock.restore(copy)); open(item.cat);
     }, S.t.remove));
     const stage = put(el('div', 'shelf-row'), put(el('div', 'thing-pic'), Jars.of(item, share(item))), put(el('div', 'pt-side'), now, state && put(el('div', 'pt-state'), put(el('p', 'pt-warned'), warn && sign(warn.kind), el('b', '', start(state))), s.soon && s.opened && el('p', 'mist', S.t.invopened))), el('i', 'board'), el('i', 'under'));
-    return [head(title(nameOf(item)), brands(item) && word('p', 'mist', brands(item)), acts, back()), toldLine(), cupboard('item', put(el('div', 'cup-in in-item'), stage, put(el('div', 'drawers'), put(el('div', 'drawer'), facts, why), put(el('div', 'drawer'), packs), put(el('div', 'drawer'), uses))))];
+    return [head(title(nameOf(item)), brands(item) && word('p', 'mist', brands(item)), acts, back()), toldLine(), cupboard('item', put(el('div', 'cup-in in-item'), stage, put(el('div', 'drawers'), put(el('div', 'drawer'), facts, why, foodPart(item)), put(el('div', 'drawer'), packs), put(el('div', 'drawer'), uses))))];
   }
   // "Used up" was eaten, "Thrown away" was not, so only the first counts for how long things last. Undo brings back all that was ended on this page.
   function ends(item, p, key, label, says) {
@@ -389,8 +395,8 @@ const Pantry = (() => {
       return [...top, put(el('div', 'pt-scan reading'), pictures(scan.pics), says)];
     }
     const seen = !lost && n < SHOTS, frame = seen && put(el('div', 'pt-frame'), video);
-    const says = put(el('div', 'pt-steps'), el('h2', '', lost && !n ? S.t.invphoto : S.t[['invfront', 'invdates', 'invthird', 'invthree'][n]]), (lost || !n) && el('p', 'mist', lost ? S.t.invnocam : S.t.invhold), scan.wrong && el('p', 'pt-wrong', S.t[scan.wrong]),
-      put(el('div', 'pt-acts'), n > 0 && button('soft' + (n > 1 || lost ? ' primary' : ''), 'read', read, S.t.invread), seen && button('soft' + (n > 1 ? '' : ' primary'), 'take', take, S.t.invtake), lost && !n && chooser('soft primary')), put(el('div', 'pt-acts'), !(lost && !n) && n < SHOTS && chooser('link'), hand()), pictures(scan.pics, true));
+    const says = put(el('div', 'pt-steps'), n < SHOTS && el('p', 'mist pt-count', `${number(n + 1)} / ${number(SHOTS)}`), el('h2', '', lost && !n ? S.t.invphoto : S.t[['invfront', 'invdates', 'invtable', 'invthird', 'invthree'][n]]), (lost || !n) && el('p', 'mist', lost ? S.t.invnocam : S.t.invhold), scan.wrong && el('p', 'pt-wrong', S.t[scan.wrong]),
+      put(el('div', 'pt-acts'), n > 0 && button('soft' + (n > 1 || lost ? ' primary' : ''), 'read', read, S.t.invread), seen && button('soft pt-cam' + (n > 1 ? '' : ' primary'), 'take', take, icon('camera'), S.t.invtake), lost && !n && chooser('soft primary')), put(el('div', 'pt-acts'), !(lost && !n) && n < SHOTS && chooser('link'), hand()), pictures(scan.pics, true));
     return [...top, put(el('div', 'pt-scan' + (frame ? '' : ' blind')), frame, says)];
   }
   async function read() {
@@ -399,13 +405,13 @@ const Pantry = (() => {
     try { out = await api('/api/inventory/scan', { wait: 60000, json: { images: mine.pics, lang: S.lang } }); } catch (_) {}      // no key, no credits, no network: by hand
     if (mine !== scan || !here() || arg() !== 'scan') return;
     form = blank(); form.pics = mine.pics;
-    const got = out && ['name', 'brand', 'size', 'made', 'expires'].some(k => out[k]);
+    const got = out && ['name', 'brand', 'size', 'made', 'expires', 'nutrition'].some(k => out[k]);
     form.note = !out ? 'invnoread' : got ? 'invcheckit' : 'invnothing';
     if (got) {
       const text = v => String(v ?? '').slice(0, 80), day = v => /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(dayOf(v)) ? v : '';
       const big = out.size >= 1000 && ['g', 'ml'].includes(out.unit), size = Number(out.size) > 0 ? Number(out.size) : '';
       Object.assign(form, { name: text(out.name), brand: text(out.brand), cat: shelves().includes(out.cat) ? out.cat : form.cat, unit: big ? { g: 'kg', ml: 'litre' }[out.unit] : ['g', 'ml', 'pc', 'bunch'].includes(out.unit) ? out.unit : 'g',
-        size: size === '' ? '' : String(big ? size / 1000 : size), made: day(out.made), expires: day(out.expires) });
+        size: size === '' ? '' : String(big ? size / 1000 : size), made: day(out.made), expires: day(out.expires), food: tableOf(out.nutrition) });
       form.unsure = new Set([...(Array.isArray(out.unsure) ? out.unsure : []), ...['name', 'size', 'expires'].filter(k => !form[k])]);
     }
     scan = fresh(); open('add');
@@ -413,14 +419,14 @@ const Pantry = (() => {
 
   // ---- the form: from a label, by hand, or to correct. What is typed lives in `form`, so the page can be made again in another language ----
   const UNITS = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], litre: ['ml', 1000], pc: ['pc', 1], bunch: ['bunch', 1] };
-  const blank = () => ({ name: '', brand: '', cat: shelves().includes(from) ? from : 'masala', unit: 'g', size: '', made: '', expires: '', unsure: new Set(), wrong: {}, asked: {}, pics: [], note: '' });
+  const blank = () => ({ food: null, name: '', brand: '', cat: shelves().includes(from) ? from : 'masala', unit: 'g', size: '', made: '', expires: '', unsure: new Set(), wrong: {}, asked: {}, pics: [], note: '' });
   let form = null, ids = 0;
   function correct(item) {
     const packs = full(item).length ? full(item) : item.packs.slice(-1);
     return { ...blank(), id: item.id, get name() { return this.typed ?? nameOf(item); }, set name(v) { this.typed = v; }, cat: item.cat, kind: item.unit, touched: new Set(), packs: packs.map(p => {
       const big = item.unit !== 'pc' && (p.left >= 1000 || p.size >= 5000), as = n => String(big ? +(n / 1000).toFixed(3) : +Number(n).toFixed(1));       // both amounts in one unit
       return { id: p.id, get pack() { return amount(p.size, item.unit, item); }, size: as(p.size), left: as(p.left), gone: Number(as(p.size - p.left)), unit: big ? { g: 'kg', ml: 'litre' }[item.unit] : item.unit === 'pc' ? Stock.piece(item) : item.unit,
-        brand: p.brand || '', made: p.made || '', expires: p.expires || '', wrong: {}, asked: {}, unsure: new Set(), touched: new Set() };
+        brand: p.brand || '', made: p.made || '', expires: p.expires || '', food: tableOf(p.food), wrong: {}, asked: {}, unsure: new Set(), touched: new Set() };
     }) };
   }
   const inUnit = (d, k = 'size') => { const [u, times] = UNITS[d.unit]; return { unit: u, qty: Math.round(Number(d[k]) * times * 100) / 100 }; };
@@ -451,6 +457,22 @@ const Pantry = (() => {
   }
   const dates = (d, at) => put(el('div', 'pt-two'), field(d, 'made', S.t.invmade, day(), at), field(d, 'expires', S.t.invuseby, day(), at));
   const inUnitOf = d => { const { unit: u, qty } = inUnit(d); return { unit: u, size: qty }; };
+  // ---- the nutrition table of a pack: what was read can be corrected here, and what is emptied is not kept ----
+  const tableOf = f => f?.rows && Object.keys(f.rows).length ? { per: f.per, unit: f.unit, rows: { ...f.rows }, less: [...(f.less || [])], unsure: new Set(f.unsure || []) } : null;
+  const measure = (k, n) => Stock.FOOD[k] === 'kcal' ? `${number(n)} kcal` : Stock.FOOD[k] === 'mg' ? `${number(n)} ${S.t.invmg}` : unit(n, 'gram', 'short');
+  function foodForm(d, at) {
+    const t = d.food; if (!t) return null;
+    const missed = [...t.unsure].filter(k => !(k in t.rows));
+    return put(el('fieldset', 'pt-food'), el('legend', '', fill('invfood', amount(t.per, t.unit))), t.unsure.size > 0 && el('p', 'pt-hint', S.t.invunsure), put(el('div', 'pt-foods'), Object.keys(Stock.FOOD).filter(k => k in t.rows || missed.includes(k)).map(k => {
+      const input = Object.assign(el('input', 'well' + (t.unsure.has(k) ? ' unsure' : '')), { type: 'number', inputMode: 'decimal', min: 0, step: 'any', value: t.rows[k] ?? '' }), id = input.id = 'pt' + ++ids; input.dataset.key = at + 'food-' + k;
+      input.oninput = () => { t.rows[k] = input.value; t.less = t.less.filter(x => x !== k); t.unsure.delete(k); input.classList.remove('unsure'); d.touched?.add('food'); };
+      return put(el('div', 'pt-foodrow'), Object.assign(el('label', '', S.t['food' + k]), { htmlFor: id }), put(el('span'), t.less.includes(k) && el('span', '', '<'), input, el('span', 'mist', Stock.FOOD[k] === 'g' ? S.t.invg : Stock.FOOD[k] === 'mg' ? S.t.invmg : 'kcal')));
+    })), button('link', at + 'nofood', () => { d.food = null; d.touched?.add('food'); draw(); }, S.t.invfoodout));
+  }
+  function foodPart(item) {                                    // on the page of the product: the table of the pack that is used now, or of the last one that had one
+    const p = [nearest(item), ...[...item.packs].reverse()].find(p => p?.food); if (!p) return null;
+    const f = p.food; return section(fill('invfood', amount(f.per, f.unit)), put(el('dl', 'pt-facts'), Object.keys(f.rows).map(k => put(el('div'), el('dt', '', S.t['food' + k]), el('dd', '', (f.less.includes(k) ? '< ' : '') + measure(k, f.rows[k]))))));
+  }
   let repaint = () => {};
   function problems(d, of) {                                   // of: the product, when d is one of its packs. What is only unlikely is asked once, and kept when the button is pressed again
     d.wrong = {};
@@ -474,8 +496,8 @@ const Pantry = (() => {
     const brand = (p, at) => field(p, 'brand', S.t.invbrand, text(), at), several = d.packs?.length > 1;      // each pack has its own brand
     put(f, several ? field(d, 'name', S.t.invname, text()) : put(el('div', 'pt-two'), field(d, 'name', S.t.invname, text()), d.packs ? d.packs[0] && brand(d.packs[0], d.packs[0].id) : brand(d, '')));
     put(f, field(d, 'cat', S.t.invshelf, select(shelves().map(k => [k, shelf(k)]))));
-    if (d.packs) d.packs.forEach((p, i) => put(f, put(el('fieldset', 'pt-one'), several && el('legend', 'mist', `${number(i + 1)}. ${p.pack}`), several && brand(p, p.id), sizes(p, p.id, d.kind), dates(p, p.id))));
-    else put(f, sizes(d, ''), dates(d, ''));
+    if (d.packs) d.packs.forEach((p, i) => put(f, put(el('fieldset', 'pt-one'), several && el('legend', 'mist', `${number(i + 1)}. ${p.pack}`), several && brand(p, p.id), sizes(p, p.id, d.kind), dates(p, p.id), foodForm(p, p.id))));
+    else put(f, sizes(d, ''), dates(d, ''), foodForm(d, ''), d.pics.length > 0 && !d.food && d.note === 'invcheckit' && el('p', 'mist', S.t.invfoodno));
     const stop = d.id ? button('quiet', 'cancel', () => open('item:' + d.id), S.t.invcancel) : null;
     put(f, put(el('div', 'pt-send'), status, put(el('div', 'pt-ways'), send, stop), others));
     repaint = k => {
@@ -511,7 +533,7 @@ const Pantry = (() => {
   function add(d, where) {
     const { unit: u, qty } = inUnit(d), sample = Stock.match({ name: d.name, cat: d.cat, unit: u, size: qty })?.item;
     if (sample?.sample) { Stock.remove(sample.id); where = { separate: true }; }                             // one's own takes the place of the example, with its own name and unit
-    const { item, isNew } = Stock.add({ name: d.name.trim(), brand: d.brand.trim(), cat: d.cat, unit: u, size: qty, made: d.made, expires: d.expires, ...where });
+    const { item, isNew } = Stock.add({ name: d.name.trim(), brand: d.brand.trim(), cat: d.cat, unit: u, size: qty, made: d.made, expires: d.expires, food: d.food, ...where });
     tellCook('item:' + item.id, () => S.t[isNew ? 'invisnew' : 'invismore'], null, { key: 'invnext', act: () => begin('scan') });
     form = null; open('item:' + item.id);
   }
@@ -522,6 +544,7 @@ const Pantry = (() => {
     for (const p of d.packs) {
       if (p.touched.has('unit')) { p.touched.add('size'); if (p.left !== p.size) p.touched.add('left'); }
       const patch = some(p, ['brand', 'size', 'left', 'made', 'expires'], k => k === 'size' || k === 'left' ? inUnit(p, k).qty : p[k].trim());
+      if (p.touched.has('food')) patch.food = p.food;
       if (Object.keys(patch).length) Stock.changePack(d.id, p.id, patch);
     }
     tellCook('item:' + d.id, () => S.t.invsaved); form = null; open('item:' + d.id);
@@ -606,6 +629,11 @@ const Pantry = (() => {
   // For the voice (steer.js): the page is opened as with a tap, and what a cook who cannot look wants to know about it.
   function go(at) { if (at === 'scan') { from = ''; return begin('scan'); } if (!here() || arg() !== at) open(at); else draw(); }
   function say(at) {
+    const item = at.startsWith('item:') && Stock.get(at.slice(5));
+    if (item) {
+      const s = Stock.state(item), warn = ending(item), p = nearest(item);
+      return `${nameOf(item)}: ${s.out ? S.t.invout : `${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}`}. ${warn ? warn.text + '.' : !s.out && p?.expires ? `${S.t.invuseby} ${by(p.expires)}.` : ''}`.trim();
+    }
     const items = at === 'first' ? Stock.all().filter(wants) : at ? Stock.inCat(at) : Stock.all(), dates = tally(items).map(([, n, k]) => `${number(n)} ${S.t[k]}`).join(', ');
     if (at === 'first') return `${S.t.invwatch}. ${dates || S.t.invcalm}`;
     return at ? `${shelf(at)}. ${items.length ? [count(items.length), needs(items)].filter(Boolean).join(', ') : S.t.invnone}` : `${S.t.inventory}. ${items.length ? dates || S.t.invcalm : S.t.invempty}`;
