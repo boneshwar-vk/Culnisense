@@ -47,10 +47,30 @@
 <button id="begin">
   <span class="orb" aria-hidden="true"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></span>
   <strong>Culnisense</strong>
+  <span id="hello" hidden></span>
   <span class="lead" data-t="anylang"></span>
   <span class="how"><span data-t="how1"></span><span data-t="how2"></span><span data-t="how3"></span></span>
   <span class="go soft primary" data-t="begin">Tap anywhere to start</span>
 </button>
+
+<section id="signin" aria-labelledby="signhead">
+  <strong>Culnisense</strong>
+  <h1 id="signhead" data-t="signin">Sign in</h1>
+  <p class="lead" data-t="signwhy"></p>
+  <div id="signway" hidden>
+    <div id="google"></div>
+    <p id="googlenote" class="mist" data-t="signgoogle"></p>
+    <form id="signform">
+      <label for="signname" data-t="yourname"></label><input class="well" id="signname" name="name" required maxlength="60" autocomplete="name" spellcheck="false">
+      <label for="signmail" data-t="youremail"></label><input class="well" id="signmail" name="email" type="email" required maxlength="200" autocomplete="email" spellcheck="false">
+      <button class="soft primary" data-t="signin"></button>
+      <p class="mist" data-t="signlocal"></p>
+    </form>
+    <button id="guest" class="link" data-t="signguest"></button>
+  </div>
+  <p id="signsay" class="mist" role="status">One moment…</p>
+</section>
+<script>try { document.getElementById('signin').hidden = !!localStorage.getItem('culnisense-account'); } catch (_) {}</script>
 
 <div id="app">
   <aside id="left" aria-label="Menu"></aside>
@@ -156,5 +176,6 @@
 <script src="/static/new.js"></script>
 <script src="/static/pantry.js"></script>
 <script src="/static/steer.js"></script>
+<script src="/static/signin.js"></script>
 </body>
 </html>

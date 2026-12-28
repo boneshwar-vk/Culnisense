@@ -16,6 +16,7 @@ def db():
     con.execute("CREATE TABLE IF NOT EXISTS feedback(at TEXT DEFAULT CURRENT_TIMESTAMP, lang TEXT, kind TEXT, text TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),"
                 " dish TEXT, stars INT, words TEXT, name TEXT, lang TEXT, session TEXT, UNIQUE(session, dish))")
+    con.execute("CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT, name TEXT, since TEXT DEFAULT CURRENT_TIMESTAMP, last TEXT DEFAULT CURRENT_TIMESTAMP)")
     try:
         with con:  # commits, or rolls back on error
             yield con
@@ -112,6 +113,13 @@ def cached(key: str, make):
 def add_feedback(lang: str, kind: str, text: str):
     with _lock, db() as con:
         con.execute("INSERT INTO feedback(lang, kind, text) VALUES(?,?,?)", (lang, kind, text))
+
+
+def save_account(sub: str, email: str, name: str):
+    """Someone who signed in with Google. sub is Google's number for them; an email can change."""
+    with _lock, db() as con:
+        con.execute("INSERT INTO accounts(id, email, name) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET email = excluded.email,"
+                    " name = excluded.name, last = CURRENT_TIMESTAMP", (sub, email, name))
 
 
 # ---- reviews: written by visitors about built-in dishes. The column "session" holds the hash of the writer's key, which

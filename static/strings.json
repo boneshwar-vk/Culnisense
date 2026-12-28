@@ -449,7 +449,18 @@
   "sayshelf": "Say “open the milk products”, “what is expired” or “go back”.",
   "unsaved": "This is not saved yet. Say it again to leave the page.",
   "nonet": "No connection. Please check the internet and try again.",
-  "nocreditnow": "The Sarvam credits have run out, so this does not work now. The buttons still work."
+  "nocreditnow": "The Sarvam credits have run out, so this does not work now. The buttons still work.",
+  "signin": "Sign in",
+  "signwhy": "So that the app knows your name. Your dishes, history and inventory stay in this browser.",
+  "youremail": "Your email",
+  "signlocal": "Kept only on this device, and not checked.",
+  "signguest": "Try without signing in",
+  "signwait": "One moment…",
+  "signfail": "Google sign-in did not work. Please try again.",
+  "account": "Account",
+  "signedout": "You are not signed in.",
+  "signout": "Sign out",
+  "signgoogle": "Your name and email are kept on our server, nothing else."
  },
  "kn": {
   "title": "Culnisense",

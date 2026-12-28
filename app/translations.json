@@ -1360,7 +1360,18 @@
 "Computer made picture": "कंप्यूटर से बनी तस्वीर",
 "This is not saved yet. Say it again to leave the page.": "यह अभी सेव नहीं हुआ है। पेज छोड़ने के लिए फिर से बोलें।",
 "No connection. Please check the internet and try again.": "कनेक्शन नहीं है। इंटरनेट देखें और फिर से कोशिश करें।",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam क्रेडिट खत्म हो गए हैं, इसलिए यह अभी काम नहीं करेगा। बटन अब भी काम करते हैं।"
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam क्रेडिट खत्म हो गए हैं, इसलिए यह अभी काम नहीं करेगा। बटन अब भी काम करते हैं।",
+"Sign in": "साइन इन करें",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "ताकि ऐप आपका नाम जाने। आपकी डिश, हिस्ट्री और इन्वेंटरी इसी ब्राउज़र में रहती हैं।",
+"Your email": "आपका ईमेल",
+"Kept only on this device, and not checked.": "सिर्फ़ इसी डिवाइस पर रहता है, और जाँचा नहीं जाता।",
+"Try without signing in": "साइन इन किए बिना आज़माएँ",
+"One moment…": "एक पल…",
+"Google sign-in did not work. Please try again.": "गूगल साइन इन नहीं हो पाया। फिर से कोशिश करें।",
+"Account": "अकाउंट",
+"You are not signed in.": "आपने साइन इन नहीं किया है।",
+"Sign out": "साइन आउट करें",
+"Your name and email are kept on our server, nothing else.": "आपका नाम और ईमेल हमारे सर्वर पर रहता है, और कुछ नहीं।"
 },
 "mr-IN": {
 "The view is good. Say start cooking.": "सगळं नीट दिसतंय. “स्वयंपाक सुरू करा” म्हणा.",
@@ -2723,7 +2734,18 @@
 "Computer made picture": "कॉम्प्युटरने बनवलेलं चित्र",
 "This is not saved yet. Say it again to leave the page.": "हे अजून सेव्ह झालेलं नाही. पेज सोडायला पुन्हा सांगा.",
 "No connection. Please check the internet and try again.": "कनेक्शन नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam क्रेडिट संपले आहेत, म्हणून हे आत्ता चालणार नाही. बटणं अजून चालतात."
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam क्रेडिट संपले आहेत, म्हणून हे आत्ता चालणार नाही. बटणं अजून चालतात.",
+"Sign in": "साइन इन करा",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "म्हणजे ॲपला तुमचं नाव कळेल. तुमचे पदार्थ, हिस्ट्री आणि इन्वेंटरी याच ब्राउझरमध्ये राहतात.",
+"Your email": "तुमचा ईमेल",
+"Kept only on this device, and not checked.": "फक्त याच डिव्हाइसवर राहतो, आणि तपासला जात नाही.",
+"Try without signing in": "साइन इन न करता वापरून बघा",
+"One moment…": "एक क्षण…",
+"Google sign-in did not work. Please try again.": "गूगल साइन इन झालं नाही. पुन्हा प्रयत्न करा.",
+"Account": "अकाउंट",
+"You are not signed in.": "तुम्ही साइन इन केलेलं नाही.",
+"Sign out": "साइन आउट करा",
+"Your name and email are kept on our server, nothing else.": "तुमचं नाव आणि ईमेल आमच्या सर्व्हरवर राहतो, बाकी काही नाही."
 },
 "ta-IN": {
 "The view is good. Say start cooking.": "நன்றாகத் தெரிகிறது. சமைக்க ஆரம்பி என்று சொல்லுங்கள்.",
@@ -4086,7 +4108,18 @@
 "Computer made picture": "கம்ப்யூட்டர் உருவாக்கிய படம்",
 "This is not saved yet. Say it again to leave the page.": "இது இன்னும் சேமிக்கப்படவில்லை. பக்கத்தை விட்டு வெளியேற மீண்டும் சொல்லுங்கள்.",
 "No connection. Please check the internet and try again.": "இணைப்பு இல்லை. இன்டர்நெட்டைச் சரிபார்த்து மீண்டும் முயற்சி செய்யுங்கள்.",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam கிரெடிட் தீர்ந்துவிட்டது, அதனால் இது இப்போது வேலை செய்யாது. பட்டன்கள் வேலை செய்யும்."
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam கிரெடிட் தீர்ந்துவிட்டது, அதனால் இது இப்போது வேலை செய்யாது. பட்டன்கள் வேலை செய்யும்.",
+"Sign in": "சைன் இன் செய்",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "ஆப்புக்கு உங்கள் பெயர் தெரிவதற்காக. உங்கள் டிஷ்கள், ஹிஸ்டரி, இன்வென்டரி எல்லாம் இந்த பிரவுசரிலேயே இருக்கும்.",
+"Your email": "உங்கள் ஈமெயில்",
+"Kept only on this device, and not checked.": "இந்த சாதனத்தில் மட்டும் இருக்கும், சரிபார்க்கப்படாது.",
+"Try without signing in": "சைன் இன் செய்யாமல் முயற்சி செய்",
+"One moment…": "ஒரு நிமிடம்…",
+"Google sign-in did not work. Please try again.": "கூகுள் சைன் இன் வேலை செய்யவில்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+"Account": "அக்கவுண்ட்",
+"You are not signed in.": "நீங்கள் சைன் இன் செய்யவில்லை.",
+"Sign out": "சைன் அவுட் செய்",
+"Your name and email are kept on our server, nothing else.": "உங்கள் பெயரும் ஈமெயிலும் மட்டுமே எங்கள் சர்வரில் இருக்கும், வேறெதுவும் இல்லை."
 },
 "te-IN": {
 "The view is good. Say start cooking.": "బాగా కనిపిస్తోంది. వంట మొదలుపెట్టండి అని చెప్పండి.",
@@ -5449,7 +5482,18 @@
 "Computer made picture": "కంప్యూటర్ తయారుచేసిన చిత్రం",
 "This is not saved yet. Say it again to leave the page.": "ఇది ఇంకా సేవ్ కాలేదు. పేజీ వదిలి వెళ్ళడానికి మళ్ళీ చెప్పండి.",
 "No connection. Please check the internet and try again.": "కనెక్షన్ లేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam క్రెడిట్స్ అయిపోయాయి, అందుకే ఇది ఇప్పుడు పనిచేయదు. బటన్లు పనిచేస్తాయి."
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam క్రెడిట్స్ అయిపోయాయి, అందుకే ఇది ఇప్పుడు పనిచేయదు. బటన్లు పనిచేస్తాయి.",
+"Sign in": "సైన్ ఇన్ చేయండి",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "యాప్‌కు మీ పేరు తెలియడానికి. మీ వంటలు, హిస్టరీ, ఇన్వెంటరీ ఈ బ్రౌజర్‌లోనే ఉంటాయి.",
+"Your email": "మీ ఈమెయిల్",
+"Kept only on this device, and not checked.": "ఈ డివైస్‌లో మాత్రమే ఉంటుంది, తనిఖీ చేయబడదు.",
+"Try without signing in": "సైన్ ఇన్ లేకుండా ప్రయత్నించండి",
+"One moment…": "ఒక్క క్షణం…",
+"Google sign-in did not work. Please try again.": "గూగుల్ సైన్ ఇన్ పనిచేయలేదు. మళ్ళీ ప్రయత్నించండి.",
+"Account": "అకౌంట్",
+"You are not signed in.": "మీరు సైన్ ఇన్ చేయలేదు.",
+"Sign out": "సైన్ అవుట్ చేయండి",
+"Your name and email are kept on our server, nothing else.": "మీ పేరు, ఈమెయిల్ మాత్రమే మా సర్వర్‌లో ఉంటాయి, ఇంకేమీ ఉండదు."
 },
 "kn-IN": {
 "The view is good. Say start cooking.": "ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತಿದೆ. ಅಡುಗೆ ಶುರು ಮಾಡಿ ಎಂದು ಹೇಳಿ.",
@@ -6812,7 +6856,18 @@
 "Computer made picture": "ಕಂಪ್ಯೂಟರ್ ಮಾಡಿದ ಚಿತ್ರ",
 "This is not saved yet. Say it again to leave the page.": "ಇದು ಇನ್ನೂ ಸೇವ್ ಆಗಿಲ್ಲ. ಪೇಜ್ ಬಿಡಲು ಮತ್ತೆ ಹೇಳಿ.",
 "No connection. Please check the internet and try again.": "ಕನೆಕ್ಷನ್ ಇಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ಕ್ರೆಡಿಟ್ ಮುಗಿದಿದೆ, ಹಾಗಾಗಿ ಇದು ಈಗ ಕೆಲಸ ಮಾಡಲ್ಲ. ಬಟನ್‌ಗಳು ಕೆಲಸ ಮಾಡುತ್ತವೆ."
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ಕ್ರೆಡಿಟ್ ಮುಗಿದಿದೆ, ಹಾಗಾಗಿ ಇದು ಈಗ ಕೆಲಸ ಮಾಡಲ್ಲ. ಬಟನ್‌ಗಳು ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+"Sign in": "ಸೈನ್ ಇನ್ ಮಾಡಿ",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "ಆ್ಯಪ್‌ಗೆ ನಿಮ್ಮ ಹೆಸರು ಗೊತ್ತಾಗಲಿ ಎಂದು. ನಿಮ್ಮ ಅಡುಗೆಗಳು, ಹಿಸ್ಟರಿ, ಇನ್ವೆಂಟರಿ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.",
+"Your email": "ನಿಮ್ಮ ಇಮೇಲ್",
+"Kept only on this device, and not checked.": "ಈ ಡಿವೈಸ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ, ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
+"Try without signing in": "ಸೈನ್ ಇನ್ ಇಲ್ಲದೆ ಪ್ರಯತ್ನಿಸಿ",
+"One moment…": "ಒಂದು ಕ್ಷಣ…",
+"Google sign-in did not work. Please try again.": "ಗೂಗಲ್ ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+"Account": "ಅಕೌಂಟ್",
+"You are not signed in.": "ನೀವು ಸೈನ್ ಇನ್ ಮಾಡಿಲ್ಲ.",
+"Sign out": "ಸೈನ್ ಔಟ್ ಮಾಡಿ",
+"Your name and email are kept on our server, nothing else.": "ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಇಮೇಲ್ ಮಾತ್ರ ನಮ್ಮ ಸರ್ವರ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ, ಬೇರೇನೂ ಇಲ್ಲ."
 },
 "ml-IN": {
 "The view is good. Say start cooking.": "നന്നായി കാണാം. പാചകം തുടങ്ങാം എന്ന് പറയൂ.",
@@ -8175,7 +8230,18 @@
 "Computer made picture": "കമ്പ്യൂട്ടർ ഉണ്ടാക്കിയ ചിത്രം",
 "This is not saved yet. Say it again to leave the page.": "ഇത് ഇതുവരെ സേവ് ആയിട്ടില്ല. പേജ് വിടാൻ വീണ്ടും പറയൂ.",
 "No connection. Please check the internet and try again.": "കണക്ഷൻ ഇല്ല. ഇന്റർനെറ്റ് നോക്കിയിട്ട് വീണ്ടും ശ്രമിക്കൂ.",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ക്രെഡിറ്റ് തീർന്നു, അതുകൊണ്ട് ഇത് ഇപ്പോൾ പ്രവർത്തിക്കില്ല. ബട്ടണുകൾ പ്രവർത്തിക്കും."
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ക്രെഡിറ്റ് തീർന്നു, അതുകൊണ്ട് ഇത് ഇപ്പോൾ പ്രവർത്തിക്കില്ല. ബട്ടണുകൾ പ്രവർത്തിക്കും.",
+"Sign in": "സൈൻ ഇൻ ചെയ്യൂ",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "ആപ്പിന് നിങ്ങളുടെ പേര് അറിയാൻ. നിങ്ങളുടെ വിഭവങ്ങളും ഹിസ്റ്ററിയും ഇൻവെന്ററിയും ഈ ബ്രൗസറിൽ തന്നെ ഇരിക്കും.",
+"Your email": "നിങ്ങളുടെ ഇമെയിൽ",
+"Kept only on this device, and not checked.": "ഈ ഡിവൈസിൽ മാത്രം ഇരിക്കും, പരിശോധിക്കില്ല.",
+"Try without signing in": "സൈൻ ഇൻ ചെയ്യാതെ നോക്കൂ",
+"One moment…": "ഒരു നിമിഷം…",
+"Google sign-in did not work. Please try again.": "ഗൂഗിൾ സൈൻ ഇൻ നടന്നില്ല. വീണ്ടും ശ്രമിക്കൂ.",
+"Account": "അക്കൗണ്ട്",
+"You are not signed in.": "നിങ്ങൾ സൈൻ ഇൻ ചെയ്തിട്ടില്ല.",
+"Sign out": "സൈൻ ഔട്ട് ചെയ്യൂ",
+"Your name and email are kept on our server, nothing else.": "നിങ്ങളുടെ പേരും ഇമെയിലും മാത്രം ഞങ്ങളുടെ സെർവറിൽ ഇരിക്കും, വേറൊന്നുമില്ല."
 },
 "bn-IN": {
 "The view is good. Say start cooking.": "ভালো দেখা যাচ্ছে। বলুন, রান্না শুরু করো।",
@@ -9538,7 +9604,18 @@
 "Computer made picture": "কম্পিউটারে তৈরি ছবি",
 "This is not saved yet. Say it again to leave the page.": "এটা এখনও সেভ হয়নি। পেজ ছাড়তে হলে আবার বলুন।",
 "No connection. Please check the internet and try again.": "কানেকশন নেই। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ক্রেডিট শেষ হয়ে গেছে, তাই এটা এখন কাজ করবে না। বোতামগুলো এখনও কাজ করে।"
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ক্রেডিট শেষ হয়ে গেছে, তাই এটা এখন কাজ করবে না। বোতামগুলো এখনও কাজ করে।",
+"Sign in": "সাইন ইন করুন",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "যাতে অ্যাপ আপনার নাম জানে। আপনার রান্না, হিস্ট্রি আর ইনভেন্টরি এই ব্রাউজারেই থাকে।",
+"Your email": "আপনার ইমেল",
+"Kept only on this device, and not checked.": "শুধু এই ডিভাইসে থাকে, যাচাই করা হয় না।",
+"Try without signing in": "সাইন ইন না করে দেখুন",
+"One moment…": "এক মুহূর্ত…",
+"Google sign-in did not work. Please try again.": "গুগল সাইন ইন হয়নি। আবার চেষ্টা করুন।",
+"Account": "অ্যাকাউন্ট",
+"You are not signed in.": "আপনি সাইন ইন করেননি।",
+"Sign out": "সাইন আউট করুন",
+"Your name and email are kept on our server, nothing else.": "শুধু আপনার নাম আর ইমেল আমাদের সার্ভারে থাকে, আর কিছু নয়।"
 },
 "gu-IN": {
 "The view is good. Say start cooking.": "બધું બરાબર દેખાય છે. રાંધવાનું શરૂ કરો, એમ બોલો.",
@@ -10901,7 +10978,18 @@
 "Computer made picture": "કમ્પ્યુટરથી બનાવેલું ચિત્ર",
 "This is not saved yet. Say it again to leave the page.": "આ હજી સેવ થયું નથી. પેજ છોડવા માટે ફરી બોલો.",
 "No connection. Please check the internet and try again.": "કનેક્શન નથી. ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ક્રેડિટ પૂરી થઈ ગઈ છે, એટલે આ હમણાં કામ નહીં કરે. બટન હજી કામ કરે છે."
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ક્રેડિટ પૂરી થઈ ગઈ છે, એટલે આ હમણાં કામ નહીં કરે. બટન હજી કામ કરે છે.",
+"Sign in": "સાઇન ઇન કરો",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "જેથી ઍપ તમારું નામ જાણે. તમારી ડિશ, હિસ્ટ્રી અને ઇન્વેન્ટરી આ બ્રાઉઝરમાં જ રહે છે.",
+"Your email": "તમારો ઈમેલ",
+"Kept only on this device, and not checked.": "ફક્ત આ ડિવાઇસ પર રહે છે, અને તપાસાતો નથી.",
+"Try without signing in": "સાઇન ઇન વગર અજમાવો",
+"One moment…": "એક ક્ષણ…",
+"Google sign-in did not work. Please try again.": "ગૂગલ સાઇન ઇન થયું નહીં. ફરી પ્રયત્ન કરો.",
+"Account": "એકાઉન્ટ",
+"You are not signed in.": "તમે સાઇન ઇન કર્યું નથી.",
+"Sign out": "સાઇન આઉટ કરો",
+"Your name and email are kept on our server, nothing else.": "ફક્ત તમારું નામ અને ઈમેલ અમારા સર્વર પર રહે છે, બીજું કંઈ નહીં."
 },
 "pa-IN": {
 "The view is good. Say start cooking.": "ਸਭ ਠੀਕ ਦਿਸ ਰਿਹਾ ਹੈ। ਬੋਲੋ, ਪਕਾਉਣਾ ਸ਼ੁਰੂ ਕਰੋ।",
@@ -12264,7 +12352,18 @@
 "Computer made picture": "ਕੰਪਿਊਟਰ ਨਾਲ ਬਣੀ ਤਸਵੀਰ",
 "This is not saved yet. Say it again to leave the page.": "ਇਹ ਅਜੇ ਸੇਵ ਨਹੀਂ ਹੋਇਆ। ਪੇਜ ਛੱਡਣ ਲਈ ਫਿਰ ਬੋਲੋ।",
 "No connection. Please check the internet and try again.": "ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਹੈ। ਇੰਟਰਨੈੱਟ ਦੇਖੋ ਅਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ਕ੍ਰੈਡਿਟ ਖ਼ਤਮ ਹੋ ਗਏ ਹਨ, ਇਸ ਲਈ ਇਹ ਹੁਣ ਕੰਮ ਨਹੀਂ ਕਰੇਗਾ। ਬਟਨ ਹਾਲੇ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ।"
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam ਕ੍ਰੈਡਿਟ ਖ਼ਤਮ ਹੋ ਗਏ ਹਨ, ਇਸ ਲਈ ਇਹ ਹੁਣ ਕੰਮ ਨਹੀਂ ਕਰੇਗਾ। ਬਟਨ ਹਾਲੇ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ।",
+"Sign in": "ਸਾਈਨ ਇਨ ਕਰੋ",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "ਤਾਂ ਜੋ ਐਪ ਤੁਹਾਡਾ ਨਾਂ ਜਾਣੇ। ਤੁਹਾਡੀਆਂ ਡਿਸ਼ਾਂ, ਹਿਸਟਰੀ ਅਤੇ ਇਨਵੈਂਟਰੀ ਇਸੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਰਹਿੰਦੀਆਂ ਹਨ।",
+"Your email": "ਤੁਹਾਡੀ ਈਮੇਲ",
+"Kept only on this device, and not checked.": "ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਜਾਂਚੀ ਨਹੀਂ ਜਾਂਦੀ।",
+"Try without signing in": "ਸਾਈਨ ਇਨ ਕੀਤੇ ਬਿਨਾਂ ਵੇਖੋ",
+"One moment…": "ਇੱਕ ਪਲ…",
+"Google sign-in did not work. Please try again.": "ਗੂਗਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋਇਆ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+"Account": "ਅਕਾਊਂਟ",
+"You are not signed in.": "ਤੁਸੀਂ ਸਾਈਨ ਇਨ ਨਹੀਂ ਕੀਤਾ।",
+"Sign out": "ਸਾਈਨ ਆਊਟ ਕਰੋ",
+"Your name and email are kept on our server, nothing else.": "ਸਿਰਫ਼ ਤੁਹਾਡਾ ਨਾਂ ਅਤੇ ਈਮੇਲ ਸਾਡੇ ਸਰਵਰ ਉੱਤੇ ਰਹਿੰਦੇ ਹਨ, ਹੋਰ ਕੁਝ ਨਹੀਂ।"
 },
 "od-IN": {
 "The view is good. Say start cooking.": "ଭଲ ଦେଖାଯାଉଛି। କୁହନ୍ତୁ, ରାନ୍ଧିବା ଆରମ୍ଭ କର।",
@@ -13627,6 +13726,17 @@
 "Computer made picture": "କମ୍ପ୍ୟୁଟରରେ ତିଆରି ଛବି",
 "This is not saved yet. Say it again to leave the page.": "ଏହା ଏପର୍ଯ୍ୟନ୍ତ ସେଭ ହୋଇନାହିଁ। ପେଜ ଛାଡ଼ିବାକୁ ପୁଣି କୁହନ୍ତୁ।",
 "No connection. Please check the internet and try again.": "କନେକ୍ସନ ନାହିଁ। ଇଣ୍ଟରନେଟ ଦେଖି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
-"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam କ୍ରେଡିଟ ସରିଯାଇଛି, ତେଣୁ ଏହା ଏବେ କାମ କରିବ ନାହିଁ। ବଟନ ଏବେ ବି କାମ କରେ।"
+"The Sarvam credits have run out, so this does not work now. The buttons still work.": "Sarvam କ୍ରେଡିଟ ସରିଯାଇଛି, ତେଣୁ ଏହା ଏବେ କାମ କରିବ ନାହିଁ। ବଟନ ଏବେ ବି କାମ କରେ।",
+"Sign in": "ସାଇନ ଇନ କରନ୍ତୁ",
+"So that the app knows your name. Your dishes, history and inventory stay in this browser.": "ଯେପରି ଆପ ଆପଣଙ୍କ ନାମ ଜାଣିବ। ଆପଣଙ୍କ ରୋଷେଇ, ହିଷ୍ଟ୍ରି ଓ ଇନଭେଣ୍ଟୋରି ଏହି ବ୍ରାଉଜରରେ ହିଁ ରହେ।",
+"Your email": "ଆପଣଙ୍କ ଇମେଲ",
+"Kept only on this device, and not checked.": "କେବଳ ଏହି ଡିଭାଇସରେ ରହେ, ଯାଞ୍ଚ ହୁଏ ନାହିଁ।",
+"Try without signing in": "ସାଇନ ଇନ ନକରି ଦେଖନ୍ତୁ",
+"One moment…": "ଗୋଟିଏ ମୁହୂର୍ତ୍ତ…",
+"Google sign-in did not work. Please try again.": "ଗୁଗଲ ସାଇନ ଇନ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+"Account": "ଆକାଉଣ୍ଟ",
+"You are not signed in.": "ଆପଣ ସାଇନ ଇନ କରିନାହାନ୍ତି।",
+"Sign out": "ସାଇନ ଆଉଟ କରନ୍ତୁ",
+"Your name and email are kept on our server, nothing else.": "କେବଳ ଆପଣଙ୍କ ନାମ ଓ ଇମେଲ ଆମ ସର୍ଭରରେ ରହେ, ଆଉ କିଛି ନୁହେଁ।"
 }
 }

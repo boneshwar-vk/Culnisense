@@ -31,6 +31,8 @@ except ValueError:
 CREDITS_DATE = os.getenv("CREDITS_DATE", "").strip()[:40]
 SHOW_BALANCE = os.getenv("SHOW_BALANCE", "") == "1"
 OWNER_CODE = os.getenv("OWNER_CODE", "").strip()
+# Sign in with Google: the client ID of a web application from https://console.cloud.google.com/apis/credentials (it is not a secret)
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
 # Which address in X-Forwarded-For is the visitor's, counted from the end: 1 is the one the nearest proxy added.
 # Raise it only if the host is known to put more proxies of its own behind the first one (see the log line in main.py).

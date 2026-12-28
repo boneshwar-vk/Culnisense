@@ -669,6 +669,7 @@ function ownOrder(text) {
   return said.filter(w => mine.has(w)).length / said.length > 0.6;
 }
 async function heard(wav, whileSpeaking) {
+  if (!$('signin').hidden) return;                    // nobody has come in yet
   let out, stops = S.stops;
   const offs = S.offs, was = S.screen, turn = ++S.turn, from = S.run, about = S.recipe && S.recipe.id, left = () => about !== (S.recipe && S.recipe.id);               // answers can come back in another order than they were said
   const age = S.eyes ? Math.round((Date.now() - S.eyes.at) / 1000) : 99;

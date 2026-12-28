@@ -120,6 +120,10 @@ python -m scripts.check_apis       # PASS or FAIL for each Sarvam product
 uvicorn app.main:app --reload
 ```
 
+**Sign in with Google** (optional): in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) create an OAuth client ID of the type
+"Web application", add your address (such as `https://culnisense.onrender.com` and `http://localhost:8000`) under "Authorised JavaScript origins", and
+put the client ID in `GOOGLE_CLIENT_ID`. Google's signed token is checked in [`app/accounts.py`](app/accounts.py). Without it, visitors give a name and an email that stay in their browser, or just try the app.
+
 Open http://localhost:8000/app and tap once (http://localhost:8000 is the home page). **On a phone** the camera and mic need HTTPS: run
 `cloudflared tunnel --url http://localhost:8000` and open the `https://` address it prints.
 
@@ -257,7 +261,8 @@ port private. While this is on, Token Factory is not used.
 ## Privacy and safety
 
 - Camera frames, photos of packs and speech go to Sarvam (camera pictures to your own GPU, if you set one) to be processed. The app does not save them.
-- Your history, name, saved dishes, videos and kitchen inventory stay in your browser. Playing a YouTube video contacts YouTube.
+- Signing in is optional. With Google, your name, email and Google's number for the account are kept in the server's database, nothing else; the app never sees a password. Without Google, the name and email stay in your browser.
+- Your history, saved dishes, videos and kitchen inventory stay in your browser. Playing a YouTube video contacts YouTube.
 - It saves recipes you add, private to their link, and the text of a reply when you press "That sounded wrong".
 - A review (stars, words, and a name if you give one) is public. It is kept on the server with a hash of a random key that only your
   browser has, so you can change or remove it from the same browser. Links and phone numbers are refused, and the owner can delete any

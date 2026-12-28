@@ -198,13 +198,16 @@ function chatLines(chat) {
   };
   const code = Object.assign(word('a', 'srccode', 'link'), { href: 'https://github.com/boneshwar-vk/Culnisense', target: '_blank', rel: 'noopener', style: 'display:inline-flex;align-items:center' });
   const nameTitle = word('label', 'yourname'); nameTitle.htmlFor = 'myname';
-  put($('v-profile'), word('h1', 'profile'),
+  const who = el('p', 'l-big'), mail = el('p', 'mist'), way = button('soft', () => Account.me?.guest ? Account.ask() : Account.leave(), el('span'));
+  put($('v-profile'), word('h1', 'profile'), part('account', who, mail, way),
     put(el('section', 'l-part l-pair'), put(el('h2'), nameTitle), put(el('div'), nameField, word('p', 'namewhere', 'mist'))),
     part('mylang', heardLast, word('p', 'langfollows', 'mist')), part('cooked', cookedNone, cooked), looks,
     part('howit', put(el('div', 'how'), word('span', 'how1'), word('span', 'how2'), word('span', 'how3'))),
     part('hood', word('p', 'hoodline', 'mist'), button('link', () => hoodOpen(), word('span', 'openit')), put(el('p'), code)),
     part('ondevice', word('p', 'delwhat', 'mist'), erase, erased));
   function profilePage() {
+    const a = Account.me, guest = !a || a.guest;
+    who.textContent = guest ? S.t.signedout : a.name || a.email; mail.textContent = guest ? '' : a.email; mail.hidden = guest; way.firstChild.textContent = guest ? S.t.signin : S.t.signout;
     if (document.activeElement !== nameField) nameField.value = Records.name();
     heardLast.textContent = (S.cfg?.languages || {})[S.lang] || new Intl.DisplayNames([Local.tag()], { type: 'language' }).of(Local.tag().slice(0, 2));
     const all = learned(), done = Object.keys(all).map(id => [nameOf(id), Number(all[id]) || 0]).filter(([name, n]) => name && n > 0).sort((a, b) => b[1] - a[1]);
@@ -321,7 +324,7 @@ function chatLines(chat) {
     for (const [id, key] of [['left', 'menu'], ['trace', 'hood']]) $(id).setAttribute('aria-label', S.t[key] || '');
     calm(); modelPage(); draw();
   });
-  for (const e of ['c-view', 'c-record', 'c-items']) addEventListener(e, draw);
+  for (const e of ['c-view', 'c-record', 'c-items', 'c-account']) addEventListener(e, draw);
   addEventListener('c-view', () => { calm(); erased.textContent = ''; });
   addEventListener('c-screen', () => {
     if (S.screen !== 'add' && Voice.capturing) endDictation();        // otherwise the microphone stays with the recipe, and "stop" is not heard

@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
-from . import brain, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
+from . import accounts, brain, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
 from .spoken import spoken
 
 app = FastAPI(title="Culnisense")
@@ -185,9 +185,24 @@ def showcase_dish(dish: str):
 
 @app.get("/api/config")
 def app_config():
-    return {"ready": config.HAS_KEY, "languages": {k: v[0] for k, v in config.LANGUAGES.items()},
+    return {"ready": config.HAS_KEY, "google": config.GOOGLE_CLIENT_ID, "languages": {k: v[0] for k, v in config.LANGUAGES.items()},
             "models": {"ears": "saaras:v4", "eyes": (config.VISION_BASE_URL and config.VISION_LOCAL_MODEL) or config.VISION_MODEL,
                        "speech": config.CHAT_MODEL, "voice": config.TTS_MODEL, "translation": "sarvam-translate:v1"}}
+
+
+class SignIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=5000)
+
+
+@app.post("/api/signin")
+def sign_in(body: SignIn):
+    """What Google's button gave the browser. Answers with the name and the email, or 401."""
+    if not config.GOOGLE_CLIENT_ID:
+        raise HTTPException(404, "Google sign-in is not set up")
+    try:
+        return accounts.google(body.credential)
+    except accounts.NotSignedIn:
+        raise HTTPException(401, "Google did not confirm this account")
 
 
 @app.get("/api/trace")
