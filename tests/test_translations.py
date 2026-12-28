@@ -3,7 +3,9 @@ import json
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import tests.test_app  # noqa: F401, first: it says which database the app gets
 from app import brain
 from app.config import LANGUAGES
 
@@ -51,6 +53,10 @@ class Translations(unittest.TestCase):
     def test_the_words_on_the_cooking_buttons_are_orders(self):
         """Stop, Repeat and Next step do by voice what they do by touch, in every language, without waiting for a model."""
         pot = {"name": "Tea", "ingredients": ["milk"], "steps": [{"do": "Boil", "look_for": "", "warn_if": "", "minutes": 1}] * 3}
+        shipped = {f"tr|{lang}|{text}": value for lang, lines in MADE.items() for text, value in lines.items()}      # as store.seed() does when the app starts
+        for patch in (mock.patch.object(brain.store, "peek", side_effect=shipped.get), mock.patch.dict(brain._texts, clear=True),
+                      mock.patch.object(brain.sv, "chat_json", side_effect=AssertionError("no model needed"))):
+            patch.start(); self.addCleanup(patch.stop)
         for lang, lines in MADE.items():
             for word, intents in (("Stop", ("stop", "wait")), ("Repeat", ("repeat",)), ("Next step", ("next",))):
                 self.assertIn(brain.quick_command(lines[word]) or brain.understand(lines[word], lang, pot, 0, page="cooking")["intent"], intents, (lang, lines[word]))
