@@ -125,7 +125,9 @@ const Added = window.Added = (() => {
     }
     if (o && o !== 'what' && (i === 'yes' || Barge.yes(text))) { done(); act(chef.yes(t), true); return true; }
     if (i === 'yes' || i === 'no' || !items.length) return false;
-    if (!(thing || chef.state(t).hand || few || /\b(add|added|adding|put|this is|it is|that is)\b/i.test(text)) || !(hits.length || (thing && few))) return false;
+    // With nothing asked and nothing in the hand only the bare name counts, or "I put the oil in": not "the oil is not hot", and not "too much oil"
+    const bare = hits.length === 1 && said.every(w => split(hits[0].name).some(n => n.startsWith(w) || w.startsWith(n))), told = /\b(add|added|adding|put|this is|it is|that is)\b/i.test(text);
+    if (/\b(not|never|will|before|after|without|too|more|less)\b|n['’]t\b/i.test(text) || !(thing || chef.state(t).hand || bare || told) || !(hits.length || (thing && few))) return false;
     const id = hits.length === 1 ? hits[0].id : await which(text, chef.left()); if (!id || mine !== chef) return false;
     done(); act(chef.named(id, Date.now()), true); return true;
   }
