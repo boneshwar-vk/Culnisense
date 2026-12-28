@@ -458,18 +458,28 @@ def pan(body: PanPicture):
     return out
 
 
-Items = Annotated[dict[Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")], Annotated[str, Field(max_length=120)]], Field(min_length=1, max_length=10)]
+Food = Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")]
+Items = Annotated[dict[Food, Annotated[str, Field(max_length=120)]], Field(min_length=1, max_length=10)]
 
 
 class Adding(Frames):
-    items: Items
+    """What the step still needs: the ids in left out of a recipe or, for AR, the things and what they look like."""
+    items: Items | None = None
+    left: list[Food] | None = Field(None, max_length=40)
+    shown: str = Field("", pattern=r"^[a-z0-9]{0,16}$")
 
 
 @slow(app.post("/api/added"))
 def added(body: Adding):
     if not body.frames:
         raise HTTPException(400, "No frame")
-    return brain.see_added(body.frames[-1], body.items)
+    if body.items:
+        return brain.see_added(body.frames, body.items, body.shown)
+    r = recipe_or_404(body.recipe_id)
+    if not 0 <= body.step < len(r["steps"]):
+        raise HTTPException(400, "Bad step")
+    now, others = brain.needs(r, body.step, body.left)
+    return brain.see_added(body.frames, now, body.shown, others) if now else brain.NOTHING_ADDED
 
 
 class Named(BaseModel):

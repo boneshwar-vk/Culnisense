@@ -5,7 +5,7 @@ from contextvars import copy_context
 from collections import deque
 import hashlib, json, threading, time, uuid
 import httpx
-from . import config, meter, notes, places, sarvam_api as sv, store, trace
+from . import config, foods, meter, notes, places, sarvam_api as sv, store, trace
 from .prompts import load
 
 LANG_NAMES = {"kn-IN": "Kannada", "ta-IN": "Tamil", "hi-IN": "Hindi", "en-IN": "English", "te-IN": "Telugu",
@@ -88,18 +88,21 @@ def tr_many(texts: list[str], lang: str) -> list[str]:
 
 
 def localise(recipe: dict, lang: str) -> dict:
-    ingredients, missing, steps = recipe["ingredients"], recipe.get("missing", []), recipe["steps"]
+    ingredients, missing, steps, adds = recipe["ingredients"], recipe.get("missing", []), recipe["steps"], foods.adds(recipe)
+    called = list(dict.fromkeys(name for step in adds for _, name, _, _ in step))
     texts = [recipe["name"], recipe.get("before", ""), *ingredients, *missing, *[s["do"] for s in steps], *[s["look_for"] for s in steps],
-             DANGER, *[warning(s) for s in steps if s.get("warn_if")]]  # not returned: a pan warning must not wait for translation
+             *called, DANGER, *[warning(s) for s in steps if s.get("warn_if")]]  # not returned: a pan warning must not wait for translation
     done = iter(tr_many(texts, lang))
     take = lambda n: [next(done) for _ in range(n)]
     name, before = take(2)
     ing, miss, say, cue = take(len(ingredients)), take(len(missing)), take(len(steps)), take(len(steps))
+    called = dict(zip(called, take(len(called))))
     # A step that comes back unchanged was not translated; the app asks again.
     partial = lang != "en-IN" and any(a == s["do"] for a, s in zip(say, steps))
     return {"id": recipe["id"], "name": name, "serves": recipe.get("serves"), "ahead": recipe.get("ahead", 0), "before": before,  # only our own recipes have these three
             "ingredients": ing, "missing": miss, "partial": partial,
-            "steps": [{**s, "say": say[n], "cue": cue[n]} for n, s in enumerate(steps)]}
+            "steps": [{**s, "say": say[n], "cue": cue[n], "rises": foods.rises(recipe, s),
+                       "adds": [{"id": i, "name": called[name], "line": line} for i, name, _, line in adds[n]]} for n, s in enumerate(steps)]}
 
 
 PLAN = """You turn a recipe or task text into JSON. Write every value in simple English. Reply with JSON only:
@@ -373,7 +376,7 @@ ELSEWHERE = ["A service did not respond. Please try again.", "This was used a lo
 def fixed_texts() -> list[str]:
     """Every English line the app can show or say that is known in advance."""
     strings = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"]
-    out = [VIEW_OK, DANGER, *strings.values(), *product_names(), *ELSEWHERE]
+    out = [VIEW_OK, DANGER, *strings.values(), *product_names(), *(name for name, *_ in foods.FOODS.values()), *ELSEWHERE]
     for r in [*store.RECIPES, *store.files()]:
         out += [r["name"], r.get("before", ""), *r["ingredients"]]
         for s in r["steps"]:
@@ -438,25 +441,59 @@ def find_pan(frame: str) -> dict:
     return {"box": [v / 1000 for v in box] if box else None}
 
 
-DISSOLVED = ("sugar", "sweet", "salt")  # no camera can see these once they are in: they count when shown or named
+HIDDEN = re.compile("sugar|sweet$|salt|jaggery|hing")  # no camera can see these once they are in: they count when they were held and poured, or named
 
 
-def see_added(frame: str, items: dict[str, str]) -> dict:
-    """What the cook holds up and what already lies in the pan, out of what the step still needs."""
+# What looks the same in a hand. If a step needs two of these the cook is asked which one it is; salt and sugar, if the dish has both
+TWINS = [{"salt", "sugar", "sweet", "saltrock"}, {"maida", "cornflour", "riceflour", "bakingsoda", "bakingpowder"}, {"cream", "curd"}, {"chilli", "kashmiri"},
+         {"coriander", "cuminpowder", "garam", "chanamasala", "godamasala", "biryanimasala", "amchur", "chaatmasala", "sambarpowder", "rasampowder"}]
+
+
+def needs(recipe: dict, step: int, left: list[str] | None = None) -> tuple[dict, dict]:
+    """{id: what it looks like} of what a step still needs, and the same of everything else in the dish."""
+    steps = foods.adds(recipe)
+    now = {i: look for i, _, look, _ in steps[step] if left is None or i in left}
+    return now, {i: look for s in steps for i, _, look, _ in s if i not in now}
+
+
+NOTHING_ADDED = {"held": "", "held_id": "", "guessed": False, "sure": "low", "in_pan": [], "added": [], "gone": "", "other": ""}
+
+
+def see_added(frames: list[str], items: dict[str, str], shown: str = "", others: dict[str, str] | None = None) -> dict:
+    """What the cook holds up and what went into the pan during these pictures, out of what the step still needs. 
+    others: the rest of what the dish is made of. shown: what was held a moment ago."""
+    listed = lambda these: "; ".join(f"{k} = {v}" for k, v in these.items())
+    others = {k: v for k, v in (others or {}).items() if k not in items}
     with sv.hurry(LOOK):
-        out = sv.see(load("eyes", "eyes_added"), "List: " + "; ".join(f"{k} = {v}" for k, v in items.items()), [frame], "show")
-    held = str(out.get("held") or "")[:80]
-    which = out.get("held_id") if held and out.get("held_id") in items else "other" if held and out.get("held_id") == "other" else ""
-    inside = [i for i in dict.fromkeys(v for v in out["in_pan"] if isinstance(v, str)) if i in items] if isinstance(out.get("in_pan"), list) else []
-    inside = [i for i in inside if i not in DISSOLVED]
+        out = sv.see(load("eyes", "eyes_added"), "Needed now: " + listed(items) + (f"\nAlso in the kitchen: {listed(others)}" if others else "")
+                     + (f"\nHeld a moment ago: {shown}" if shown in items or shown in others else ""), frames, "show")
+    some = lambda key: [i for i in dict.fromkeys(v for v in out[key] if isinstance(v, str)) if i in items] if isinstance(out.get(key), list) else []
+    held, now = str(out.get("held") or "")[:80], str(out.get("now") or "")
     sure = out.get("sure") if out.get("sure") in ("high", "medium") else "low"
-    if sure == "low":
-        which, inside = "other" if held else "", []
-    guessed = which == "other" and out.get("guess") in items  # out of the few things this step still needs. The cook is told it is a guess
+    which = out.get("held_id") if held and out.get("held_id") in {*items, *others, "other"} else ""
+    another = which if which in others else ""       # it belongs to this dish, but this step does not need it, or no more
+    if another:
+        which = "other"
+    if sure == "low" and held:
+        which = "other"
+    guessed = which == "other" and not another and out.get("guess") in items  # out of the few things this step still needs. The cook is asked if it is right
     if guessed:
         which = out["guess"]
-    trace.add("App decision", "what is being added", f'camera sees: "{held or "nothing held"}"', f"held: {which or 'none'}{' (a guess from how it looks)' if guessed else ''}, in the pan: {', '.join(inside) or 'none'}, sure={sure}")
-    return {"held": held, "held_id": which, "in_pan": inside, "sure": sure, "guessed": guessed, "traits": str(out.get("traits") or "")[:80]}
+    if which in items and any({which} < twins & {*items, *(others if n == 0 else ())} for n, twins in enumerate(TWINS) if which in twins):
+        sure, guessed = min(sure, "medium", key=("low", "medium", "high").index), True
+    went = now in ("going in", "went in")
+    added = [] if sure == "low" else [i for i in some("added") if not HIDDEN.match(i) or i == which and went]
+    if guessed:
+        added = [i for i in added if i != which]
+    elif went and which in items and sure != "low" and which not in added:
+        added.append(which)
+    inside = [] if sure == "low" else [i for i in some("in_pan") if not HIDDEN.match(i)]
+    gone = {"went in": "in", "taken away": "back"}.get(now, "") if held else ""
+    if gone:                                         # nothing is held any more
+        held, which, guessed = "", "", False
+    trace.add("App decision", "what is being added", f'camera sees: "{out.get("held") or "nothing held"}", {now or "none"}',
+              f"held: {which or 'none'}{' (a guess from how it looks)' if guessed else ''}, added: {', '.join(added) or 'none'}, in the pan: {', '.join(inside) or 'none'}, sure={sure}")
+    return {"held": held, "held_id": which, "guessed": guessed, "sure": sure, "in_pan": inside, "added": added, "gone": gone, "other": another}
 
 
 def name_added(heard: str, items: dict[str, str]) -> str:

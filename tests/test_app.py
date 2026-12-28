@@ -384,14 +384,15 @@ class Showcase(unittest.TestCase):
     def test_what_is_added_comes_from_the_list_or_is_asked(self):
         body = {"lang": "en-IN", "frames": ["data:image/jpeg;base64,AAAA"], "items": {"butter": "butter", "onion": "onion, chopped"}}
         said = lambda **a: self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": [], "sure": "high", **a}, **body)[0].json()
-        r, eyes = self.ask("/api/added", {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion", "onion", "gold", 3], "sure": "high"}, **body)
-        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion"], "sure": "high", "guessed": False, "traits": ""})
+        r, eyes = self.ask("/api/added", {"held": "a cube of butter", "held_id": "butter", "now": "held", "in_pan": ["onion", "onion", "gold", 3], "sure": "high"}, **body)
+        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "guessed": False, "sure": "high", "in_pan": ["onion"], "added": [], "gone": "", "other": ""})
         self.assertIn("onion = onion, chopped", eyes.call_args[0][1])
         self.assertEqual(said()["held_id"], "")
         r, _ = self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": ["sugar", "leaves"], "sure": "high"}, **{**body, "items": {"sugar": "sugar", "leaves": "tea"}})
         self.assertEqual(r.json()["in_pan"], ["leaves"])                             # white bubbles were once taken for sugar
         self.assertEqual(said(held="tomato", held_id="other")["held_id"], "other")
-        self.assertEqual(said(held="something", held_id="butter", in_pan=["onion"], sure="low"), {"held": "something", "held_id": "other", "in_pan": [], "sure": "low", "guessed": False, "traits": ""})
+        unclear = said(held="something", held_id="butter", in_pan=["onion"], added=["onion"], sure="low")
+        self.assertEqual([unclear[k] for k in ("held_id", "in_pan", "added")], ["other", [], []])
         guess = said(held="pale lump", traits="pale yellow, solid", held_id="other", guess="butter", sure="low")
         self.assertEqual((guess["held_id"], guess["guessed"]), ("butter", True))    # by its looks, out of what the step still needs
         self.assertEqual(said(held="tomato", held_id="other", guess="gold")["held_id"], "other")
