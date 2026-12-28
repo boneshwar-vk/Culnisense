@@ -231,7 +231,7 @@ let chef = null, shots3 = [], inSoon = 0; const wentIn = [], now = () => perform
 function newStep(s) {
   const step = X.recipe?.steps[s] || {}, of = f => BEATS.map((b, i) => i).filter(i => BEATS[i].add && f(BEATS[i].s));
   X.rises = step.rises ?? TEA; X.cooked = 0; X.q = X.soon = X.timed = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
-  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, now: now() });
+  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, calm: s > 0 && !!X.calm, now: now() });
 }
 const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => ['ask', 'missing', 'done?', 'notyet'].includes(asks());
 function act(list, answer) {                                              // answer: the cook has just said something, and waits for this
@@ -248,7 +248,7 @@ function tell({ say: what, id }, i, answer) {
   if (what === 'in') { wentIn.push({ i, at }); clearTimeout(inSoon); if (answer) sayIn(true); else inSoon = setTimeout(sayIn, 300); return; }
   const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 : chef.state(now()).open === what);
   const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what, name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
-  if (what === 'soon') X.soon = text[0]; say([text], { still, q, now: answer });
+  if (what === 'soon') { X.soon = text[0]; X.calm = true; } say([text], { still, q, now: answer });
 }
 // What went in is named in one sentence: once nothing more is on its way into the pan, or 9 s after the first. At once when nothing is left to add.
 function sayIn(answer) {

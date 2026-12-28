@@ -7,13 +7,13 @@ const Added = window.Added = (() => {
   const NO = new Set('no nope not wrong illa illai nahi nahin kaadu alla இல்ல இல்லை தப்பு नहीं नही ना नाही नको गलत ಇಲ್ಲ ಅಲ್ಲ ತಪ್ಪು కాదు లేదు తప్పు അല്ല ഇല്ല തെറ്റ് না নয় ভুল ના નહીં નથી ખોટું ਨਹੀਂ ਨਾ ਗਲਤ ନା ନାହିଁ ନୁହେଁ ଭୁଲ'.split(' '));
   const ASKING = /[?？؟]|\b(how|what|when|why|which|where|should|can|could|do i|does)\b|कितन|कब|क्या|कैसे|कौन|क्यों|किती|कधी|काय|कसं|कसे|எவ்வளவு|எத்தனை|எப்ப|என்ன|ஏன்|ఎంత|ఎన్ని|ఎప్పు|ఎలా|ఏమి|ఏంటి|ఎందుకు|ಎಷ್ಟು|ಯಾವಾಗ|ಹೇಗೆ|ಏನು|ಯಾಕೆ|എത്ര|എപ്പോ|എങ്ങനെ|എന്ത്|কত|কখন|কীভাবে|কেন|কী |કેટલ|ક્યારે|કેવી રીતે|શું|કેમ|ਕਿੰਨ|ਕਦੋਂ|ਕਿਵੇਂ|ਕੀ |ਕਿਉਂ|କେତେ|କେବେ|କେମିତି|କ’ଣ|କାହିଁକି/i;
   const split = s => s.toLowerCase().split(/[\s.,!?;:()"'“”‘’।-]+/).filter(Boolean);
-  let chef = null, want = 0, gap = 0, label = '', timed = false, wet = 0, wetAt = 0, painted = '', line = '', wentIn = new Map();     // want: the step whose "next" waits for a look. label: the last ingredient that was named
+  let chef = null, calm = '', want = 0, gap = 0, label = '', timed = false, wet = 0, wetAt = 0, painted = '', line = '', wentIn = new Map();     // want: the step whose "next" waits for a look. label: the last ingredient that was named. calm: the dish in which it was said that it may rise
 
   const step = () => S.recipe && S.recipe.steps[S.step] || {}, adds = () => step().adds || [], here = () => chef && atStove();
   const nameOf = id => (adds().find(a => a.id === id) || S.recipe.steps.flatMap(s => s.adds || []).find(a => a.id === id) || { name: id }).name;
   function begin() {                                 // a step starts
     const later = S.recipe.steps.slice(S.step + 1).flatMap(s => s.adds || []).filter(a => !adds().some(n => n.id === a.id));
-    chef = Chef.step({ items: adds(), later: later.map(a => ({ id: a.id, name: S.lang === 'en-IN' ? a.name : a.id })), look: !!step().look_for && !S.nocam, minutes: step().minutes || 0, rises: !!step().rises, now: Date.now() });      // the camera says what it sees in English
+    chef = Chef.step({ items: adds(), later: later.map(a => ({ id: a.id, name: S.lang === 'en-IN' ? a.name : a.id })), look: !!step().look_for && !S.nocam, minutes: step().minutes || 0, rises: !!step().rises, calm: calm === S.recipe.id && S.step > 0, now: Date.now() });      // the camera says what it sees in English
     want = 0; label = ''; timed = false; wet = 0; wentIn = new Map();
   }
 
@@ -41,7 +41,7 @@ const Added = window.Added = (() => {
     if (!acts) return;
     const mine = chef, says = acts.filter(a => a.say).map(a => ({ ...a, text: sentence(a) })), next = acts.find(a => a.next), asks = says.find(a => a.say in KIND);
     for (const a of acts) { if (a.id) label = a.id; if (a.put) wentIn.set(a.put, Date.now()); }
-    if (asks) line = asks.text; draw();
+    if (asks) line = asks.text; if (says.some(a => a.say === 'soon')) calm = S.recipe.id; draw();
     if (next) {
       const lead = went(says.filter(a => a.say === 'in').map(a => a.id)), go = () => { if (mine === chef && here() && !S.paused) nextStep({ lead, seen: next.seen && !reply }); };
       return S.danger || S.alarm ? Promise.resolve(S.danger).then(() => S.alarm).then(go) : go();      // a warning is heard out first

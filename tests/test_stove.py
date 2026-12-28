@@ -90,13 +90,18 @@ console.log(JSON.stringify(seen));"""
         self.assertEqual(self.play(["other", "a cup of milk"], ["other", "a cup of milk"], ["other", "a cup of milk"], ["other", "a cup of milk"])[2], "later milk")
 
     def test_the_step_ends_when_it_is_seen_twice_and_everything_is_in(self):
-        self.assertEqual(self.play(["added", "leaves"], ["added", "sugar"], ["pan", "ready"], ["pan", "not_yet"], ["pan", "ready"], ["pan", "ready"])[2:], ["", "", "", "next"])
-        self.assertEqual(self.play(["added", "leaves"], ["pan", "ready"], ["pan", "ready"], ["yes"]), ["in leaves", "", "missing sugar", "next"])
+        self.assertEqual(self.play(["added", "leaves"], ["added", "sugar"], ["wait", 60], ["pan", "ready"], ["pan", "not_yet"], ["pan", "ready"], ["pan", "ready"])[3:], ["", "", "", "next"])
+        self.assertEqual(self.play(["added", "leaves"], ["wait", 60], ["pan", "ready"], ["pan", "ready"], ["yes"]), ["in leaves", "", "", "missing sugar", "next"])
 
     def test_the_time_asks_once_and_moves_nothing(self):
         out = self.play(["pan", "not_yet", 1.9], ["pan", "not_yet", 2], ["no"], ["pan", "not_yet", 2.2], ["wait", 60], ["pan", "not_yet", 2.9], ["wait", 60], ["pan", "not_yet", 3.1], ["yes"])
         self.assertEqual(out[1:6], ["done?", "", "", "", ""])
         self.assertEqual(sum("done?" in o for o in out), 2)
+
+    def test_one_minute_begins_when_the_last_thing_went_in(self):
+        looks = [["pan", "ready", 1]] * 4
+        self.assertEqual(self.play(["wait", 50], ["added", "leaves"], *looks, items=[self.TEA["items"][0]], minutes=1)[2:], ["", "", "", ""])
+        self.assertEqual(self.play(["added", "leaves"], ["wait", 40], *looks, items=[self.TEA["items"][0]], minutes=1)[2:4], ["", "next"])
 
     def test_next_asks_when_the_pan_says_no_and_moves_the_second_time(self):
         self.assertEqual(self.play(["next", "not_yet"], ["next"]), ["notyet", "next"])
@@ -112,6 +117,8 @@ console.log(JSON.stringify(seen));"""
     def test_what_climbs_is_said_once_more_and_not_every_time(self):
         up = ["pan", "not_yet", .7, {"soon": True, "rising": True}]
         self.assertEqual(self.play(up, up, up, up, up, rises=True), ["soon", "", "rising", "", ""])
+        self.assertEqual(self.play(up, up, up, rises=True, calm=True), ["", "", "rising"])                                             # told in the step before
+        self.assertEqual(self.play(up, rises=True, calm=True, items=[{"id": "milk", "name": "Milk"}]), ["soon"])
         self.assertEqual(self.play(up, up, ["pan", "not_yet", .7, {"soon": True}], up, up, rises=True), ["soon", "", "", "", ""])          # foam that comes and goes
 
 

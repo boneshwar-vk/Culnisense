@@ -4,7 +4,8 @@
 //   { say: 'ask', id }        not sure: "Is it sugar?"                 { say: 'what' }         no idea: "What is it?"
 //   { say: 'in', id }         it went into the pan: "Sugar is in."     { say: 'later', id }    it belongs to a later step
 //   { say: 'missing', id }    "Did you add the salt?"                  { say: 'done?' }        "Is this step done?"
-//   { say: 'soon' }           it may boil over any moment: stay close  { say: 'notyet' }  they said next, and the pan says no
+//   { say: 'soon' }           it may boil over: stay close             { say: 'rising' }       it is on its way up: said at once
+//   { say: 'notyet' }         they said next, and the pan says no
 //       { put: id }  { unput: id }  { show: id or '' }  for the screen
 //   { next: true, seen }      the step is over. seen: by the camera, not because the cook said so
 // Apart from these the app speaks only when it is asked something, when there is danger, and when it is stopped or the dish is done.
@@ -13,10 +14,11 @@ var Chef = (() => {
   const ANSWER = 25000, AGAIN = 60000;                               // how long a question waits for its answer, and when the same one may be asked again
   const called = (i, what) => what.includes(i.name.toLowerCase()) || what.replace(/[^a-z0-9]/g, '').includes(i.id);      // the eyes answer in English, and an id is the English name
   // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long the recipe says it takes.
-  // rises: something in it can boil over, such as milk
-  function step({ items = [], later = [], look = true, minutes = 0, rises = false, now = 0 } = {}) {
+  // rises: something in it can boil over, such as milk. calm: they were told so in this dish before, and no milk goes in now. That it is rising is said all the same
+  function step({ items = [], later = [], look = true, minutes = 0, rises = false, calm = false, now = 0 } = {}) {
     const put = new Set(), told = new Set(), held = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
     let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = 0, climbs = 0, hold = 0;      // hand: what is being held. open: the question that waits for an answer
+    if (calm && !items.some(i => /milk|cream/.test(i.id))) asked.set('soon', now);
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
     const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
     const ask = (say, t, id) => { open = { say, id, t }; return id === undefined ? { say } : { say, id }; };
@@ -53,12 +55,14 @@ var Chef = (() => {
     function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if it was never seen in the hand
       const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, held.has(i))); lastIn = now; return acts;
     }
+    // "Simmer for one minute" begins when the last thing has gone in, not when the step does
+    const since = (t, cooked) => put.size ? Math.min(cooked, t - lastPut) : cooked;
     // A look at the food. out: { status, view, warning, soon, rising }, as from /api/watch. same: the picture was the one before, so it proves nothing new. cooked: the time this step has been cooking, in ms
     function pan(out, t, cooked) {
       if (s.over || out.same) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
       close = out.soon || out.warning ? close || t : 0;
       s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0; climbs = out.rising ? climbs + 1 : 0;
-      if (s.ready >= (minutes && cooked < minutes * 24000 ? 4 : 2)) return finish(t, true);      // far earlier than the recipe says: look twice as often before believing it
+      if (s.ready >= (minutes && since(t, cooked) < minutes * 30000 ? 5 : 2)) return finish(t, true);      // far earlier than the recipe says: look more often before believing it
       if (climbs > 2 && may('rising', t, 60000)) { asked.set('soon', t); return [{ say: 'rising' }]; }      // three looks in a row: it is on its way up, and seconds from the rim
       if (rises && !out.warning && s.ready === 0 && (out.soon || (minutes && cooked >= minutes * 36000)) && may('soon', t, 1e9)) return [{ say: 'soon' }];
       return time(t, cooked);
@@ -66,7 +70,7 @@ var Chef = (() => {
     // The time alone never moves a step on. When it is over the app asks, once; after a "not yet" once more, when half as long again has gone by.
     function time(t, cooked) {
       s.time = cooked; if (s.over || warned || waits(t) || hand) return [];
-      const due = minutes ? cooked >= minutes * 60000 : !look && !left().length && t - lastPut > 12000;
+      const due = minutes ? since(t, cooked) >= minutes * 60000 || cooked >= minutes * 90000 : !look && !left().length && t - lastPut > 12000;
       return due && (!asked.has('done?') || (s.notyet && cooked >= s.notyet)) && !(s.notyet = 0) && may('done?', t, 0) ? [ask('done?', t)] : [];
     }
     // How long to wait until the next look at the food, in ms: short when it can boil over soon
