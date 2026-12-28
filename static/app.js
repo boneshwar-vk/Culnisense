@@ -519,12 +519,22 @@ function quality({ data, width: w, height: h }) {
   const n = (w - 2) * (h - 2), sharp = square / n - (sum / n) ** 2;
   return sharp * (light < 45 || light > 215 ? 0.3 : 1) * (1 - glare / grey.length);
 }
+// Does anything move? A hand with an ingredient always changes the picture, so while nothing does, nobody has to be asked what is being added.
+const small = Object.assign(document.createElement('canvas'), { width: 40, height: 30 }), ink = small.getContext('2d', { willReadFrequently: true }); let still = [];
+function stirs(c) {
+  ink.drawImage(c, 0, 0, 40, 30); const d = ink.getImageData(0, 0, 40, 30).data, now = new Float32Array(1200); let mean = 0;
+  for (let i = 0; i < 1200; i++) mean += now[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+  mean /= 1200; for (let i = 0; i < 1200; i++) now[i] -= mean;      // a lamp or the camera's own brightness is not a movement
+  still = [...still.slice(-3), now]; let n = 0; for (let i = 0; i < 1200; i++) if (Math.abs(now[i] - still[0][i]) > 18) n++;
+  return n > 36;                                       // 3 % of the picture, against one second ago
+}
 // Several pictures are taken between checks, and the eyes get the best of the last two seconds, not one mid-stir blur.
 function takeShot() {
   S.shots = S.shots.filter(s => Date.now() - s.at < 2000);
   if (!['camera', 'cooking'].includes(S.screen) || !canSee()) return;
-  const [c, g] = draw(240);
-  const shot = { at: Date.now(), score: quality(g.getImageData(0, 0, c.width, c.height)), url: draw(640)[0].toDataURL('image/jpeg', 0.7) }; S.shots.push(shot);
+  const [c, g] = draw(240), at = Date.now();
+  if (stirs(c)) S.moved = at;
+  const shot = { at, score: quality(g.getImageData(0, 0, c.width, c.height)), url: draw(640)[0].toDataURL('image/jpeg', 0.7) }; S.shots.push(shot);
   if (shot.at - (S.ring.at(-1)?.at || 0) > 900) S.ring = [...S.ring.slice(-3), shot];       // one a second: together they show a hand that comes and goes (added.js)
 }
 function grab() {

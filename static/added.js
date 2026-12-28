@@ -77,9 +77,10 @@ const Added = window.Added = (() => {
     act(chef.pan(out, Date.now(), S.cooked));
   }
   const time = () => { if (here() && want !== S.run) act(chef.time(Date.now(), S.cooked)); };
+  // Three pictures reach over two seconds, so a look every two seconds misses nothing. Something in the hand: sooner. Nothing moves: rarely, because every look costs
   async function look() {                            // what does the cook hold, and what went into the pan?
     draw();
-    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < 1100 || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
+    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < (chef.state(now).hand ? 1100 : now - (S.moved || 0) < 3000 ? 1800 : 6000) || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
     const left = chef.left().map(i => i.id), frames = S.ring.slice(-FRAMES).map(s => s.url); if (!left.length || !frames.length || now - (S.eyes ? S.eyes.at : S.stepStart) > 5000) return;      // the food itself is looked at first
     const mine = chef; S.busy = true; gap = now;
     try {
