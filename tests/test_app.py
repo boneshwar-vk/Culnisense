@@ -365,6 +365,9 @@ class Showcase(unittest.TestCase):
         for name in ("found", "height", "size", "followed"):                        # metres
             self.assertLess(out[name], 0.01, name)
         self.assertLess(out["learnt"], 0.3)                                          # degrees left after the cook marks it
+        self.assertLess(out["calibrated"], 0.01)                                     # the camera's angle was wrong and nobody marked the pan
+        self.assertLess(out["angle"], 0.6)
+        self.assertLess(out["miss"], 0.6)                                            # pixels: the most xr.js accepts before it says it has found the pan
         self.assertTrue(out["nothing"])                                              # an empty picture holds no pan
 
     def test_pick_a_dish(self):

@@ -190,19 +190,22 @@ open the dish, then choose: "Start cooking" is the app as always, "Cook in AR" i
 - **On any screen** you see what a headset shows: a kitchen rendered in Blender, a live 3D pan on the stove, the ingredients, the
   card and a hand that cooks by itself until you press "Let me try". Drag to look round.
 - **"Switch to AR"** on a Meta Quest 3 shows your own room instead. On a device without AR it offers to send the page to a Quest.
-  - *On my table:* a copper kadhai stands on your table. Pinch the ingredient that is due and it drops in. A light leads the
-    stirring, and if you stop too long the rim turns red and you are told to stir.
-  - *With my real pan:* look at your pan and move your head a little; a ring appears on its rim and you say yes. Say no, or pinch, to
-    mark it yourself with two pinches. The ring follows if the pan is moved. Ingredients stay behind it, never over the food, except to show twice how one
-    goes in. The headset's cameras send the same checks as the app (`/api/watch`), only while you look at the pan; two "ready"
+  - *With my real pan:* look at your pan and move your head a little. Several looks are compared to find the pan and the camera's angle
+    together, then its area is lit up and you are asked if that is right. If you say no, or it cannot be sure, you get a circle: pinch the
+    middle to move it, the edge or both hands to resize it. The ring follows if the pan is moved. Only what the step needs floats over
+    the pan; the rest waits on the counter at the right and comes over when its step does. A drawn pan stands at the left, never over
+    yours, and shows how it should look.
+    The headset's cameras send the same checks as the app (`/api/watch`), only while you look at the pan; two "ready"
     answers in a row move on, and a warning clears the view and is spoken. The card always says when nobody is watching.
+  - *No pan here:* a copper kadhai stands on your table. Pinch the ingredient that is due and it drops in. A light leads the
+    stirring, and if you stop too long the rim turns red and you are told to stir.
 - **Tea** has its own saucepan, and its warning is the milk that rises: lower the flame before it reaches the rim.
 - **Under the hood** is a panel beside the card, open from the start with a real pan: the picture the vision model was sent, how sure
   the pan finder is, what each model answered and how long it took.
 - **Finding the pan** ([`panfind.js`](static/xr/panfind.js)) runs in the headset, without a model or the network. A rim is a level
   circle in the room, so it draws that circle into the camera picture and moves it until it lies on edges; looks from several places
   give the height. The browser does not say where the camera is, so it starts from values others measured on a Quest 3 and corrects
-  them when you mark the pan by hand. On 24 rendered pictures it had not been tuned on, a single look was within 1 cm for 18 and
+  them from the looks themselves (`calibrate`), or when you mark the pan by hand. On 24 rendered pictures it had not been tuned on, a single look was within 1 cm for 18 and
   2 cm for 22, one was missed and one wrong; of 12 looks at a steel saucepan 11 were within 1 cm and one was wrong. That is why it asks before it starts. Black pans and covered rims are the hard ones.
 - **Voice** works in both: next, back, repeat, stop, "what does it look like", or a question, in the languages of the app.
 

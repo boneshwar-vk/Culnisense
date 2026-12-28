@@ -93,7 +93,22 @@ export function agree(looks, y) {
     const c = settle([looks[i], looks[j], looks[k]], y); if (!c || c.spread > 0.01) continue;
     const with_ = looks.filter(l => { const f = (l.cam[1] - c.y) / (l.cam[1] - l.y); return Math.hypot(l.cam[0] + (l.x - l.cam[0]) * f - c.x, l.cam[2] + (l.z - l.cam[2]) * f - c.z) < 0.015 && Math.abs(l.r * f - c.r) < 0.012; }); if (!best || with_.length > best.length) best = with_;
   }
-  if (!best || best.length < 4) return null; const c = settle(best, y); return c.spread < 0.012 ? { ...c, looks: best.length } : null;
+  if (!best || best.length < 4) return null; const c = settle(best, y); return c.spread < 0.012 ? { ...c, looks: best.length, of: best } : null;
+}
+// All the looks at once. If our idea of the camera's angle is a little wrong, each look puts the pan in a slightly different place; the one
+// pan and the one angle that explain them all are both found here. looks: what find gave, with the head it was seen from. Least squares.
+export function calibrate(looks, start, off = [0, 0], { w = 320, h = 240, eye = 'left' } = {}) {
+  const at = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * 0.7854), Math.sin(i * 0.7854)]), rim = (cam, c) => at.map(([a, b]) => project(cam, [c[0] + c[3] * a, c[1], c[2] + c[3] * b]));
+  const seen = looks.map(l => rim(cameraOf(l.head, w, h, { eye, off }), [l.x, l.y, l.z, l.r])); let p = [start.x, start.y, start.z, start.r, off[0], off[1]];
+  const miss = p => { const out = []; looks.forEach((l, i) => { const now = rim(cameraOf(l.head, w, h, { eye, off: [p[4], p[5]] }), p); now.forEach((q, k) => { const o = seen[i][k]; for (const j of [0, 1]) { const d = q && o ? q[j] - o[j] : 20; out.push(d / Math.sqrt(1 + Math.abs(d) / 3)); } }); });
+    out.push((p[4] - off[0]) * 1.5, (p[5] - off[1]) * 1.5, (p[1] - start.y) * 20); return out; };                       // without a reason to, the angle stays as it was
+  const cost = r => r.reduce((a, v) => a + v * v, 0), step = [1e-3, 1e-3, 1e-3, 1e-3, 0.05, 0.05]; let r = miss(p), c = cost(r), damp = 1e-2;
+  for (let round = 0; round < 25; round++) {
+    const J = step.map((d, i) => { const q = [...p]; q[i] += d; const m = miss(q); return m.map((v, k) => (v - r[k]) / d); }), A = J.map((a, i) => [...J.map(b => a.reduce((t, v, k) => t + v * b[k], 0)), -a.reduce((t, v, k) => t + v * r[k], 0)]); A.forEach((a, i) => { a[i] *= 1 + damp; });
+    for (let i = 0; i < 6; i++) { let m = i; for (let k = i + 1; k < 6; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k; [A[i], A[m]] = [A[m], A[i]]; if (Math.abs(A[i][i]) < 1e-12) return null; for (let k = 0; k < 6; k++) if (k !== i) { const f = A[k][i] / A[i][i]; for (let j = i; j < 7; j++) A[k][j] -= f * A[i][j]; } }
+    const q = p.map((v, i) => v + A[i][6] / A[i][i]), rq = miss(q), cq = cost(rq); if (cq < c) { const small = c - cq < c * 1e-5; p = q; r = rq; c = cq; damp *= 0.3; if (small) break; } else { damp *= 8; if (damp > 1e6) break; }
+  }
+  return { x: p[0], y: p[1], z: p[2], r: p[3], off: [p[4], p[5]], miss: Math.sqrt(cost(r.slice(0, -3)) / (r.length - 3)) };       // miss: pixels, on average
 }
 // How far off our idea of the camera is, in degrees, once the cook has marked where the pan really is.
 export function correction(cam, seen, marked) {

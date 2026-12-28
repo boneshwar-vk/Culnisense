@@ -255,5 +255,6 @@ export function createStage(gltf, dish) {
   reset();
   return { group, shade, pan, orb, spoon, mats, reset, happen, update, ingredient, splash, drop, goal, get level() { return now.y; }, get color() { return now.col; },
     stir: v => { speed = clamp(damp(speed, v, 6, 0.016), -5, 5); }, onLand: f => { landed = f; },
-    real(on) { pan.visible = !on; for (const o of [liquid, foam, ...cups, dropMesh, bubbles, ...steam, ...Object.values(pools).map(p => p.mesh)]) o.traverse(q => q.layers.set(on ? 5 : 0)); } };
+    beside(on) { cups.forEach((c, i) => { c.position.set((on ? -1 : 1) * [1.55, 2.15][i], 0, on ? 0.85 - i * 0.3 : [0.55, 0.15][i]); }); }        // beside a real pan the glasses go to the far side
+  };
 }
