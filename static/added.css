@@ -1,0 +1,7 @@
+/* What this step needs, ticked off as it is shown (added.js). One row, so that the step and Stop stay where they are. */
+#adding{display:flex;gap:8px;margin-top:var(--s2);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+#adding[hidden]{display:none}#adding::-webkit-scrollbar{display:none}
+#adding button{flex:none;min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:14px;background:none;color:var(--ink);font:var(--w) calc(18px*var(--k)) var(--font);cursor:pointer}
+#adding .shown{border-color:var(--ink);background:var(--slab)}
+#adding .in{color:var(--mist);border-color:transparent;background:var(--slab)}#adding .in::before{content:"✓ ";color:var(--ink)}
+:is(.done,.unsure,.warned,.blind) #adding{display:none}

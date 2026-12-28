@@ -406,6 +406,21 @@ class Showcase(unittest.TestCase):
                 r, _ = self.ask("/api/added", {"held": "", "in_pan": [], "sure": "high"}, lang="en-IN", frames=["data:image/jpeg;base64,AAAA"], items=items)
                 self.assertEqual(r.status_code, 200, r.text)
 
+    def test_the_phone_ticks_off_what_the_recipe_lists(self):
+        """static/added.js: every line it points at is that ingredient, and it looks the same as in AR."""
+        import re
+        code = (config.ROOT / "static" / "added.js").read_text(encoding="utf-8")
+        ar = (config.ROOT / "static" / "xr" / "xr.js").read_text(encoding="utf-8")
+        tea = code.index("'tea': ["), code.index("'paneer-butter-masala': [")
+        one = r"\['(\w+)', (\d+), '([^']+)', '([^']+)'\]"
+        for dish, part in (("tea", code[tea[0]:tea[1]]), ("paneer-butter-masala", code[code.index("const oil ="):tea[0]] + code[tea[1]:code.index("const NO")])):
+            lines = store.get(dish)["ingredients"]
+            found = re.findall(one, part)
+            self.assertGreater(len(found), 3)
+            for thing, line, name, look in found:
+                self.assertIn(name.split()[-1].rstrip("s").removesuffix("e"), lines[int(line)], thing)
+                self.assertIn(f"{thing}: ['{name}', '{look}']", ar)
+
     def test_the_pan_is_found_and_followed(self):
         import json, subprocess
         out = json.loads(subprocess.run(["node", str(config.ROOT / "tests" / "pan" / "check.mjs")], capture_output=True, text=True, check=True).stdout)

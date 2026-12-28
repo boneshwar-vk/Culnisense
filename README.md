@@ -200,6 +200,13 @@ pages was modelled and rendered in Blender, nothing was generated or photographe
 Plain HTML, CSS and JavaScript, with GSAP and Lenis from a CDN; without them the pages still work. Reduced motion turns off the
 loader, the drifting, the circling and the smooth scroll. The Blender file and scripts are in [`blender/`](blender/README.md).
 
+### Showing ingredients on the phone
+
+While tea or paneer butter masala is cooked in the app, the things the step needs stand in a row under it. Hold each one up as you put it
+in: it is recognised and ticked off, an unclear one is guessed from its looks among what the step still needs, and "no, this is butter"
+puts a wrong name right, as in AR. A tap does it too. Nothing waits for it: only the pan decides when a step is done. Code:
+[`static/added.js`](static/added.js).
+
 ### AR
 
 Two dishes can be cooked in AR: paneer butter masala ([`/ar/paneer-butter-masala`](static/xr/index.html)) and tea (`/ar/tea`). Every dish
