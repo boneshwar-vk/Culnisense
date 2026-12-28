@@ -33,7 +33,9 @@ const Added = window.Added = (() => {
     const names = ids.map((id, n) => S.lang === 'en-IN' && n ? nameOf(id).slice(0, 1).toLowerCase() + nameOf(id).slice(1) : nameOf(id));
     return S.t.sayins.replace('{x}', () => Intl.ListFormat?.supportedLocalesOf(S.lang).length ? new Intl.ListFormat(S.lang).format(names) : names.join(', '));
   }
-  const KEEP = { ask: 20000, what: 20000, missing: 20000, 'done?': 20000, notyet: 20000, soon: 15000, later: 4000 };
+  // While the next thing is already in the hand, or was put in just now, what went in before is not told yet: "Oil and butter are in." instead of two sentences
+  const more = age => !!chef && chef.left().length > 0 && age < 9000 && (!!chef.state(Date.now()).hand || Date.now() - Math.max(0, ...wentIn.values()) < 2500);
+  const KEEP = { in: 15000, ask: 20000, what: 20000, missing: 20000, 'done?': 20000, notyet: 20000, soon: 15000, later: 4000 };
   // Does what the rules say. reply: it answers something the cook has just said or pressed, so it does not wait
   function act(acts, reply = false) {
     if (!acts) return;
@@ -45,7 +47,7 @@ const Added = window.Added = (() => {
       return S.danger || S.alarm ? Promise.resolve(S.danger).then(() => S.alarm).then(go) : go();      // a warning is heard out first
     }
     if (reply) return says.length && say([went(says.filter(a => a.say === 'in').map(a => a.id)), ...says.filter(a => a.say !== 'in').map(a => a.text)].filter(Boolean).join('\n'), { interrupt: true, still: () => mine === chef });
-    for (const a of says) tellCook(a.text, { keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: chef.left().length ? 1500 : 0 } : {}),
+    for (const a of says) tellCook(a.text, { keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
       still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : !(a.say in KIND) || open() === a.say) });
   }
 

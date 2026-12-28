@@ -94,14 +94,14 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
 // What the app says of its own accord (a step that began by itself, an ingredient, a question, a lost connection) never cuts anything off: it waits until the cook has
 // been heard and answered, and until a warning is over. What is no longer true by then, or too old, is dropped, and what is left is said in one go.
 let waiting = [], waiter = 0;
-function tellCook(text, { keep = 6000, still = () => true, spare = '', put = '', rest = 0 } = {}) {       // put: this went into the pan. rest: so long it waits for the next thing, so that both are told in one sentence
+function tellCook(text, { keep = 6000, still = () => true, spare = '', put = '', rest = null } = {}) {       // put: this went into the pan. rest(age): it still waits for the next thing, so that both are told in one sentence
   const run = S.run, stops = S.stops, at = Date.now();
-  waiting.push({ text, at, spare, put, due: at + rest, good: () => (run === S.run || (spare && atStove())) && stops === S.stops && Date.now() - at < keep && still() }); hush();
+  waiting.push({ text, at, spare, put, rest, good: () => (run === S.run || (spare && atStove())) && stops === S.stops && Date.now() - at < keep && still() }); hush();
 }
 const joined = list => { const put = list.filter(w => w.put).map(w => w.put); return [Added.went(put), ...list.filter(w => !w.put).map(w => w.text)].filter(Boolean).join('\n'); };
 function hush() {
   clearTimeout(waiter); waiting = waiting.filter(w => w.good()); if (!waiting.length) return;
-  const age = Date.now() - waiting[0].at, rests = waiting.every(w => w.due > Date.now());             // somebody is talking or was just heard: not for ever, a kitchen is never quite still
+  const age = Date.now() - waiting[0].at, rests = waiting.every(w => w.rest && w.rest(age));             // somebody is talking or was just heard: not for ever, a kitchen is never quite still
   if (rests || S.loud || S.alarm || (thinking && age < 5000) || (S.mic === 'hearing' && age < 2500)) return waiter = setTimeout(hush, 150);
   const alone = waiting.find(w => w.spare), now = alone ? [alone] : waiting; waiting = waiting.filter(w => !now.includes(w));
   say(joined(now), { wait: 15000, spare: alone ? alone.spare : '', still: () => now.some(w => w.good()) }); if (waiting.length) waiter = setTimeout(hush, 150);
