@@ -70,6 +70,7 @@ the real Sarvam SDK runs against a fake network.
 | Your own recipe is private to its link, also through the Cowork connector | `test_own_recipe_is_private_to_its_id`, `test_cowork_connector_cannot_see_custom_recipes` |
 | The Cowork connector makes no model call, so it costs no credits | `test_cowork_connector_is_open_and_free` |
 | Many screen lines are translated in one call, in order | `test_many_lines_cost_one_call_and_keep_order` |
+| Pages open at once while 40 looks at the pan hang, and talking too much stops neither the watching nor its warnings | `test_pages_come_at_once_while_forty_looks_hang`, `test_talking_too_much_stops_neither_watching_nor_warnings_nor_reading` |
 | The vision benchmark scores fake models with known answers correctly | `python -m scripts.bench_vision selftest` |
 | The sample video has one part per tea step, each showing "not yet" and then "done" | in `checks.yml` |
 

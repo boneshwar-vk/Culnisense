@@ -4,7 +4,7 @@
 
 <a href="https://culnisense.onrender.com"><img src="docs/hero.webp" width="1600" alt="Culnisense. Talks you through Indian home cooking in your language, and watches the pan. On the left, Indian dishes in hammered copper pots, among them paneer butter masala, vegetable biryani, sev tameta, pav bhaji and aloo chaat. On the right, the app on a phone at step 3 of 4 of making tea. It shows the pan and says: Not yet. The liquid is light brown and still. It is not rising with froth."></a>
 
-**Try it: https://culnisense.onrender.com** (no login). No stove? Open the [app](https://culnisense.onrender.com/app) and tap
+**Try it: https://culnisense.onrender.com** (no sign-in needed). No stove? Open the [app](https://culnisense.onrender.com/app) and tap
 **No stove? Try it on a sample video of tea**. The free server can take a minute to wake.
 
 **[Watch the explainer, 1:07](docs/culnisense-explainer.mp4)**
@@ -29,7 +29,7 @@ video in our [recorded test](docs/results.md). The dish and ingredient pictures 
 
 1. Open https://culnisense.onrender.com and tap one of the six kitchens, such as **North**: scroll to see what goes
    into the dish and how it is cooked, then tap **Start cooking**. Or go straight to https://culnisense.onrender.com/app.
-2. In the app, tap once to begin, open **New chat** and tap **No stove? Try it on a sample video of tea**, then **Start step 1**.
+2. In the app, choose **Try without signing in**, open **New chat** and tap **No stove? Try it on a sample video of tea**, then **Start step 1**.
    The real vision model watches a rendered video of tea being made, and the app moves through all four steps by itself,
    speaking each one.
 3. Ask something in your language, such as "पानी कब उबलेगा?". The answer comes back in Hindi, with nothing to select.
@@ -245,9 +245,31 @@ of the WebXR input profiles ([licence](static/xr/hand-LICENSE.txt)).
 ## Put it online
 
 Any host that runs a Dockerfile with HTTPS works (Render, Railway, Fly.io, Cloud Run). Set `SARVAM_API_KEY` as a secret, and
-`TOOL_TOKEN` if you use the Voice Agents tool. The built-in rate limit protects your credits. SQLite resets on most hosts at
-redeploy, which loses the cooks' reviews, the cache, feedback and the credits count (to keep them, give the host a disk and point
-`DB_PATH` at it); each visitor's browser puts their own recipes back.
+`TOOL_TOKEN` if you use the Voice Agents tool.
+
+**What is forgotten.** On a free plan the disk is emptied whenever the server restarts: at every redeploy, and also each time it goes
+to sleep, which on Render is after 15 minutes without a visitor. The cooks' reviews, the accounts, feedback, the cache and the credits
+count are then gone. To keep them, give the host a disk and point `DB_PATH` at it. Each visitor's browser puts their own recipes back.
+
+**Keep a free server awake.** Point a free uptime monitor (such as UptimeRobot or cron-job.org) at `https://YOUR-APP/healthz`, every 10 minutes.
+It answers GET and HEAD with `ok`, does no work and is not counted.
+
+**Your credits are protected** by a budget, so nobody can spend them by calling the server again and again. When it is used up, the server
+answers 429 and says so; the pages, the recipes and cooking by touch go on, and watching the pan does not depend on how much was
+said. The counts are kept in memory, so they start again when the server restarts.
+
+| Setting | Usual value: a visitor in an hour / a visitor in a day / the whole site in a day | What it counts |
+|---|---|---|
+| `BUDGET_WATCH` | `1800/7200/60000` | Looks through the camera. A cook makes up to 24 a minute |
+| `BUDGET_TALK` | `900/3600/20000` | Calls to hear, answer, speak and translate |
+| `BUDGET_RUPEES` | `50/200/1000` | Rupees for the calls with a known price in `app/prices.json` |
+| `BUDGET_URGENT` | `120/400/2000` | Warnings about the pan, which are spoken even when talking has used up its budget |
+| `BUDGET_SCAN`, `BUDGET_IMPORT`, `BUDGET_DUB`, `BUDGET_AGENT` | `12/40/300`, `6/20/100`, `2/4/10`, `20/60/200` | Packs read, recipes added, videos dubbed, questions to the voice agent |
+| `BUDGET_PEOPLE` | `10` | How many visitors one internet address may count for, such as people on one wifi |
+| `RATE_LIMIT_PER_MIN`, `ADDRESS_LIMIT_PER_MIN` | `90`, `600` | Requests in a minute from one open page, and from one address |
+| `SARVAM_AT_ONCE` | `20` | Calls to Sarvam under way at the same time. Beyond that the answer is "busy", and pages still open |
+
+`API_DOCS=1` switches on `/docs`, the list of all addresses of the server, which is off otherwise.
 
 ### Voice Agents setup
 
@@ -264,16 +286,19 @@ port private. While this is on, Token Factory is not used.
 ## Privacy and safety
 
 - Camera frames, photos of packs and speech go to Sarvam (camera pictures to your own GPU, if you set one) to be processed. The app does not save them.
-- Signing in is optional and sits in Profile. With Google, your name, email and Google's number for the account are kept in the server's database, nothing else; the app never sees a password. Without Google, the name and email stay in your browser.
-- Your history, saved dishes, videos and kitchen inventory stay in your browser. Playing a YouTube video contacts YouTube.
-- It saves recipes you add, private to their link, and the text of a reply when you press "That sounded wrong".
+- Signing in is optional: you can go on without it, and nothing is held back. With Google, your name, email and Google's number for the account are kept in the server's database, nothing else; the app never sees a password. Without Google, the name and email stay in your browser.
+- Your history, saved dishes, videos and kitchen inventory stay in your browser.
+- Your browser also asks other companies for parts of the page, and they see your internet address: Google Fonts for the letters on every page,
+  cdn.jsdelivr.net (the AR page and the step previews) and cdnjs.cloudflare.com (the step previews) for code, Google if you sign in with it, and YouTube when you play one of its videos.
+- It saves recipes you add, private to their link, the text of a reply when you press "That sounded wrong", and translations, so that no line is translated twice.
 - A review (stars, words, and a name if you give one) is public. It is kept on the server with a hash of a random key that only your
   browser has, so you can change or remove it from the same browser. Links and phone numbers are refused, and the owner can delete any
   review with the owner code.
-- The API key stays on the server. There is no login and no account.
+- The API key stays on the server.
 - Every voice you hear is generated by Bulbul.
 - The Cowork connector reads built-in recipes only, runs no model and stores nothing.
-- Requests are rate limited per visitor, and uploads are capped in size. Behind a proxy the visitor is read from the end of
+- Requests are limited for each visitor and each address, calls to Sarvam have a [budget](#put-it-online), and uploads are stopped at their
+  size limit (10 MB, 60 MB for a video to dub). To count, the server keeps internet addresses in memory only. Behind a proxy the visitor is read from the end of
   `X-Forwarded-For`; set `PROXY_HOPS` if the host adds more than one entry (the server log says how many it sees).
 
 ## Limits
