@@ -61,15 +61,18 @@ const Added = window.Added = (() => {
   function draw() {
     const t = Date.now(), items = here() ? adds() : [], s = chef ? chef.state(t) : { put: [] }, o = open(), fresh = id => t - wentIn.get(id) < 3000;
     const now = JSON.stringify([S.run, S.lang, items, s.put, s.put.filter(fresh), s.hand, o, o && line]); if (now === painted) return; painted = now;
+    const at = window.document?.activeElement, nth = at ? [...row.children].indexOf(at) : -1;
     box.dataset.kind = KIND[o] || ''; box.hidden = !o;
     if (o) { $('askline').textContent = line; $('askyes').textContent = S.t.aye; $('askno').textContent = o === 'ask' ? S.t.nay : S.t.no; $('askyes').hidden = $('askno').hidden = o === 'what'; }
     if (S.timedUp && ($('just').hidden || $('just').classList.contains('up'))) showJust();
     row.hidden = !items.length;
     row.replaceChildren(...items.map(i => {
-      const put = s.put.includes(i.id), b = el('button', put ? 'in' + (fresh(i.id) ? ' fresh' : '') : s.hand === i.id ? 'shown' : '', (S.recipe.ingredients || [])[i.line] || i.name); b.type = 'button';
+      const put = s.put.includes(i.id), b = el('button', put ? 'in' + (fresh(i.id) ? ' fresh' : '') : s.hand === i.id ? 'shown' : '', o === 'what' ? i.name : (S.recipe.ingredients || [])[i.line] || i.name); b.type = 'button';
       b.setAttribute('aria-pressed', String(put)); b.onclick = () => act(open() === 'what' ? chef.named(i.id, Date.now()) : chef.tap(i.id, Date.now()), true); return b;      // a tap does it too, and undoes it, or answers "What is it?"
     }));
-    const at = row.querySelector('.shown'); if (at) at.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const held = row.querySelector('.shown'); if (held) held.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // The button that had the focus may be gone now: the focus goes to the same ingredient, or to Stop, and never back to the top of the page. Marks() in app.js comes first
+    if (here() && at && at !== document.body) queueMicrotask(() => { if (!at.isConnected || !at.offsetParent) (row.children[nth]?.offsetParent ? row.children[nth] : $('stop')).focus({ preventScroll: true }); });
   }
   $('askyes').onclick = () => { if (chef) act(chef.yes(Date.now()), true); };
   $('askno').onclick = () => { if (chef) act(chef.no(Date.now()), true); };
