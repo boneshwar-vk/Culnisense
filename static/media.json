@@ -53,5 +53,6 @@
  "khichdi": {"image": "/static/dishes/khichdi.webp", "cutout": false, "focus": "50% 55%", "credit": "Computer made picture", "videos": []},
  "sabudana-khichdi": {"image": "/static/dishes/sabudana-khichdi.webp", "cutout": false, "focus": "52% 52%", "credit": "Computer made picture", "videos": []},
  "paneer-bhurji": {"image": "/static/dishes/paneer-bhurji.webp", "cutout": false, "focus": "50% 52%", "credit": "Computer made picture", "videos": []},
- "jhalmuri": {"image": "/static/dishes/jhalmuri.webp", "cutout": false, "focus": "50% 45%", "credit": "Computer made picture", "videos": []}
+ "jhalmuri": {"image": "/static/dishes/jhalmuri.webp", "cutout": false, "focus": "50% 45%", "credit": "Computer made picture", "videos": []},
+ "begun-bhaja": {"image": "/static/dishes/begun-bhaja.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []}
 }
