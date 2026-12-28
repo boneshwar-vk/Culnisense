@@ -525,7 +525,7 @@ async function watch() {
 }
 let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0;                                              // while things go in, two looks at what is added for every look at the food itself
 setInterval(() => {
-  const b = BEATS[X.beat]; if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && !X.warn && b.add && stream?.active && spots++ % 3 !== 2) return spot();
+  const b = BEATS[X.beat]; if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) return spot();
   if (T() - watchedAt > 2.4) { watchedAt = T(); watch(); }
 }, 1200);
 

@@ -53,7 +53,7 @@ const Added = window.Added = (() => {
   function name(id) { label = { id, at: Date.now() }; }
 
   async function look() {                            // what does the cook hold, and what is in the pan?
-    if (S.busy || Date.now() < S.eased || S.paused || S.screen !== 'cooking' || S.finished || !S.recipe || !$('warn').hidden || Date.now() - gap < 1100) return;
+    if (S.busy || Date.now() < S.eased || S.paused || S.screen !== 'cooking' || S.finished || !S.recipe || (!$('warn').hidden && Date.now() - S.alerted < 6000) || Date.now() - gap < 1100) return;      // a warning is heard out first
     const water = left().find(i => i[0] === 'water');            // the check of the pan says it sees water: then it is in
     if (water && S.eyes && S.eyes.at !== wetAt) { wetAt = S.eyes.at; wet = S.eyes.sure !== 'none' && /\bwater\b/i.test(S.eyes.seen) && !/\b(no|without) (visible )?water\b|\bempty\b/i.test(S.eyes.seen) ? wet + 1 : 0; if (wet >= 2) return mark('water'); }
     const items = left().filter(i => !past(notThis, i[0])); if (!items.length || Date.now() - (S.eyes ? S.eyes.at : S.stepStart) > 5000) return;      // the food itself is looked at first
