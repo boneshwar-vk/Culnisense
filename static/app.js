@@ -596,8 +596,17 @@ function fit() {
     return Math.max(...edges(text.children, 'bottom')) - top <= box.clientHeight * most && top > above && text.scrollHeight <= text.clientHeight + 1; };
   for (const [f, most, tight] of FITS) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); if (fits(most)) return; }
 }
-$('now').onclick = () => $('mid').classList.toggle('cued'); addEventListener('c-step', () => {
-  $('mid').classList.remove('cued'); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('now').animate?.([{ opacity: 0, transform: 'translateY(10px)' }, {}], { duration: 260, easing: 'ease-out' });
+// A long step covers the pan. Six seconds after it was read aloud two lines of it stay; a tap, "repeat" and a question bring all of it back.
+let whole = 0;                                       // since when all of it stands there
+function unfold(wait = 0) { whole = Date.now() + wait; if ($('mid').classList.contains('brief')) { $('mid').classList.remove('brief'); refit(); } }
+function fold() {
+  const now = $('now'), mid = $('mid'); if (S.loud) whole = Math.max(whole, Date.now());
+  if (!$('askbox').hidden || S.nocam || thinking) return unfold();
+  if (Date.now() - whole < 6000 || mid.classList.contains('brief') || now.offsetHeight < 3.5 * parseFloat(getComputedStyle(now).lineHeight)) return;
+  mid.classList.add('brief'); refit();
+}
+$('now').onclick = () => $('mid').classList.contains('brief') ? unfold(9000) : $('mid').classList.toggle('cued'); addEventListener('c-step', () => {
+  unfold(); $('mid').classList.remove('cued'); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('now').animate?.([{ opacity: 0, transform: 'translateY(10px)' }, {}], { duration: 260, easing: 'ease-out' });
 });
 let fitting; const refit = () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fit); };
 new MutationObserver(refit).observe($('words'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
@@ -668,7 +677,7 @@ function startStep(i, { lead = '', seen = false } = {}) {
 // The food can look done before the cook has even heard the step, so "ready" counts only a little after it was spoken.
 const settled = at => at > S.stepStart + 20000 || (!S.loud && !waiting.length && S.hushed > S.stepStart && at > S.hushed + 2500);
 // During a warning, "repeat" means the warning.
-function again() { return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(stepWords(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
+function again() { unfold(); return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(stepWords(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
 function nextStep({ lead = '', seen = false } = {}) {
   if (!S.recipe || S.finished) return;
   const from = S.step, last = S.frames[S.frames.length - 1];
@@ -692,7 +701,7 @@ async function watch() {                             // one check at a time, so 
   if (!cooking) return;
   const step = S.recipe.steps[S.step];
   if (step.minutes && !S.timedUp && S.cooked > step.minutes * 60000) { S.timedUp = true; showJust(); }       // on the screen only: aloud it is a question (chef.js)
-  Added.time();
+  Added.time(); fold();
   if (S.busy || now < S.eased || now - S.looked < Added.gap()) return;
   const frame = grab();
   if (frame) return check(frame);

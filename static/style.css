@@ -356,6 +356,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 /* below: the step, large. The shade is as high as the words, so the middle of the pan stays free */
 .stove #cooking{position:absolute;inset:auto 0 0;max-height:100%;overflow:hidden auto;scrollbar-width:none;padding:calc(var(--fade) + 5px) 18px 86px;gap:var(--s2);background:var(--shade)}
 .stove #now{font-size:min(calc(var(--step)*var(--fit,1)),58px)}
+.stove:not(.asking) .brief #now{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:max(20px,var(--step)*.86)}      /* a long step that has been read aloud (fold in app.js) */
 #cue{font-size:max(17px,19px*var(--k));line-height:1.35}#cue b{font-weight:var(--w)}
 #blind,#askline{font-size:max(19px,var(--step)*min(1.12,1.05*var(--fit,1)))}
 /* nobody watches the pan: that is the headline, and the step is the small print */
