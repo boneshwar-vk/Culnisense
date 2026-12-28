@@ -1394,7 +1394,8 @@
 "Dietary fibre": "फ़ाइबर",
 "Cholesterol": "कोलेस्ट्रॉल",
 "Sodium": "सोडियम",
-"Calcium": "कैल्शियम"
+"Calcium": "कैल्शियम",
+"Load again": "फिर से लोड करें"
 },
 "mr-IN": {
 "The view is good. Say start cooking.": "सगळं नीट दिसतंय. “स्वयंपाक सुरू करा” म्हणा.",
@@ -2791,7 +2792,8 @@
 "Dietary fibre": "फायबर",
 "Cholesterol": "कोलेस्टेरॉल",
 "Sodium": "सोडियम",
-"Calcium": "कॅल्शियम"
+"Calcium": "कॅल्शियम",
+"Load again": "पुन्हा लोड करा"
 },
 "ta-IN": {
 "The view is good. Say start cooking.": "நன்றாகத் தெரிகிறது. சமைக்க ஆரம்பி என்று சொல்லுங்கள்.",
@@ -4188,7 +4190,8 @@
 "Dietary fibre": "நார்ச்சத்து",
 "Cholesterol": "கொலஸ்ட்ரால்",
 "Sodium": "சோடியம்",
-"Calcium": "கால்சியம்"
+"Calcium": "கால்சியம்",
+"Load again": "மீண்டும் ஏற்று"
 },
 "te-IN": {
 "The view is good. Say start cooking.": "బాగా కనిపిస్తోంది. వంట మొదలుపెట్టండి అని చెప్పండి.",
@@ -5585,7 +5588,8 @@
 "Dietary fibre": "పీచు పదార్థం",
 "Cholesterol": "కొలెస్ట్రాల్",
 "Sodium": "సోడియం",
-"Calcium": "కాల్షియం"
+"Calcium": "కాల్షియం",
+"Load again": "మళ్ళీ లోడ్ చేయండి"
 },
 "kn-IN": {
 "The view is good. Say start cooking.": "ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತಿದೆ. ಅಡುಗೆ ಶುರು ಮಾಡಿ ಎಂದು ಹೇಳಿ.",
@@ -6982,7 +6986,8 @@
 "Dietary fibre": "ನಾರಿನಂಶ",
 "Cholesterol": "ಕೊಲೆಸ್ಟ್ರಾಲ್",
 "Sodium": "ಸೋಡಿಯಂ",
-"Calcium": "ಕ್ಯಾಲ್ಸಿಯಂ"
+"Calcium": "ಕ್ಯಾಲ್ಸಿಯಂ",
+"Load again": "ಮತ್ತೆ ಲೋಡ್ ಮಾಡಿ"
 },
 "ml-IN": {
 "The view is good. Say start cooking.": "നന്നായി കാണാം. പാചകം തുടങ്ങാം എന്ന് പറയൂ.",
@@ -8379,7 +8384,8 @@
 "Dietary fibre": "നാരുകൾ",
 "Cholesterol": "കൊളസ്ട്രോൾ",
 "Sodium": "സോഡിയം",
-"Calcium": "കാൽസ്യം"
+"Calcium": "കാൽസ്യം",
+"Load again": "വീണ്ടും ലോഡ് ചെയ്യൂ"
 },
 "bn-IN": {
 "The view is good. Say start cooking.": "ভালো দেখা যাচ্ছে। বলুন, রান্না শুরু করো।",
@@ -9776,7 +9782,8 @@
 "Dietary fibre": "ফাইবার",
 "Cholesterol": "কোলেস্টেরল",
 "Sodium": "সোডিয়াম",
-"Calcium": "ক্যালসিয়াম"
+"Calcium": "ক্যালসিয়াম",
+"Load again": "আবার লোড করুন"
 },
 "gu-IN": {
 "The view is good. Say start cooking.": "બધું બરાબર દેખાય છે. રાંધવાનું શરૂ કરો, એમ બોલો.",
@@ -11173,7 +11180,8 @@
 "Dietary fibre": "રેસા",
 "Cholesterol": "કોલેસ્ટ્રોલ",
 "Sodium": "સોડિયમ",
-"Calcium": "કેલ્શિયમ"
+"Calcium": "કેલ્શિયમ",
+"Load again": "ફરી લોડ કરો"
 },
 "pa-IN": {
 "The view is good. Say start cooking.": "ਸਭ ਠੀਕ ਦਿਸ ਰਿਹਾ ਹੈ। ਬੋਲੋ, ਪਕਾਉਣਾ ਸ਼ੁਰੂ ਕਰੋ।",
@@ -12570,7 +12578,8 @@
 "Dietary fibre": "ਰੇਸ਼ਾ",
 "Cholesterol": "ਕੋਲੈਸਟ੍ਰੋਲ",
 "Sodium": "ਸੋਡੀਅਮ",
-"Calcium": "ਕੈਲਸ਼ੀਅਮ"
+"Calcium": "ਕੈਲਸ਼ੀਅਮ",
+"Load again": "ਮੁੜ ਲੋਡ ਕਰੋ"
 },
 "od-IN": {
 "The view is good. Say start cooking.": "ଭଲ ଦେଖାଯାଉଛି। କୁହନ୍ତୁ, ରାନ୍ଧିବା ଆରମ୍ଭ କର।",
@@ -13967,6 +13976,7 @@
 "Dietary fibre": "ତନ୍ତୁ",
 "Cholesterol": "କୋଲେଷ୍ଟେରଲ",
 "Sodium": "ସୋଡିୟମ",
-"Calcium": "କ୍ୟାଲସିୟମ"
+"Calcium": "କ୍ୟାଲସିୟମ",
+"Load again": "ପୁଣି ଲୋଡ୍ କରନ୍ତୁ"
 }
 }

@@ -8,7 +8,12 @@ const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', rec
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const atStove = () => S.screen === 'cooking' && !S.finished;       // only there an error is also about the pan
 const noNet = () => (atStove() ? S.t.offline : S.t.nonet) || 'No connection', noCredit = () => atStove() ? S.t.nocredit : S.t.nocreditnow;
-async function api(path, opts = {}) {
+const LOADS = /^\/api\/(config|strings|recipes|listen|look|signin|reviews)\b/;      // what somebody waits for. Watching the pan and what is prepared ahead go on unseen; reading a label or a recipe says so itself
+function api(path, opts) {
+  const there = LOADS.test(path) ? Rescue.wait() : () => {};
+  return ask(path, opts).finally(there);
+}
+async function ask(path, opts = {}) {
   const limit = opts.wait; if (limit) opts = { ...opts, signal: AbortSignal.timeout(limit) };       // a server that hangs must not hold up the watching
   if (opts.json) opts = { signal: opts.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.json) };
   opts.headers = { ...opts.headers, 'X-Session': SESSION };
@@ -856,3 +861,4 @@ const booted = (async () => {
   setInterval(takeShot, 400);
   pollTrace();
 })();
+booted.then(Rescue.ready);
