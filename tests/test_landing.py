@@ -29,15 +29,20 @@ class Landing(unittest.TestCase):
 
     def test_home_has_six_kitchens_and_the_makers(self):
         self.assertEqual(re.findall(r'<b class="go">(\w+)</b>', HOME), ["North", "South", "Jain", "Northeast", "West", "Chaat"])
-        self.assertEqual(re.findall(r'href="/dishes/([^"]+)" aria-label="(\w+):', HOME), [(d, v["kitchen"]) for d, v in DISHES.items()])
+        links = re.findall(r'href="/dishes/([^"]+)" aria-label="([^"]+)"', HOME)        # the name of a link says the dish it opens, and its kitchen
+        self.assertEqual([d for d, _ in links], list(DISHES))
+        for dish, name in links:
+            self.assertTrue(name.startswith(DISHES[dish]["name"]), name)
+            self.assertIn(DISHES[dish]["kitchen"].lower() + " kitchen", name.lower())
         for ring in re.findall(r'class="ring".*?</span>', HOME, re.S):          # six round every dish
             self.assertEqual(ring.count("<img"), 6)
+            self.assertEqual(len(set(re.findall(r'src="([^"]+)"', ring))), 1)      # one strip of six pictures, so one file to fetch
         self.assertGreaterEqual(HOME.count("<details>"), 5)
         every = "".join(pages.dish_page(d) for d in DISHES)
         self.assertNotIn("{{", every)
         for name in ("Sethu Mathavan", "Boneshwar"):
             self.assertIn(name, HOME)
-        for src in re.findall(r'src="/static/([^"]+)"', HOME + every) + re.findall(r'href="/static/([^"]+)"', HOME + every):
+        for src in re.findall(r'/static/([^" ]+) \d+w', HOME) + re.findall(r'src="/static/([^"]+)"', HOME + every) + re.findall(r'href="/static/([^"]+)"', HOME + every):
             self.assertTrue((ROOT / "static" / src).exists(), src)
         for link in re.findall(r'href="#(\w+)"', HOME):
             self.assertIn(f'id="{link}"', HOME)
@@ -89,7 +94,18 @@ class Landing(unittest.TestCase):
         weigh = lambda files: sum(f.stat().st_size for f in files if f.is_file())
         for dish in DISHES:
             self.assertLess(weigh((HERE / dish).iterdir()), 1_100_000, dish)
-        self.assertLess(weigh(HERE.glob("home/*")) + weigh(HERE.glob("*/home.webp")), 700_000)
+        self.assertLess(weigh(HERE.glob("*/ring.webp")) + weigh(HERE.glob("*/home-s.webp")), 280_000)      # what a phone fetches for the six kitchens
+
+    def test_the_voice_is_switched_on_by_hand(self):
+        every = HOME + "".join(pages.dish_page(d) for d in DISHES) + Tea.PAGE
+        for old in ("Only once, to begin", "You only talk to it", "you only listen", "hands free: it listens"):
+            self.assertNotIn(old.lower(), every.lower())
+        self.assertIn("tap the microphone", HOME)
+        self.assertIn("switch on Voice control in the inventory", HOME)
+
+    def test_every_page_says_what_it_cannot_see(self):
+        for page in (HOME, Tea.PAGE, *(pages.dish_page(d) for d in DISHES)):
+            self.assertIn("Culnisense cannot detect gas or fire. Please stay with the stove.", page)
 
 
 class Film(unittest.TestCase):
@@ -190,6 +206,10 @@ class Tea(unittest.TestCase):
         self.assertIn('href="/ar/paneer-butter-masala"', pages.dish_page("paneer-butter-masala"))
         for src in re.findall(r'(?:src|href)="/static/([^"]+)"', self.PAGE):
             self.assertTrue((ROOT / "static" / src).exists(), src)
+
+    def test_start_is_in_the_page_and_never_over_the_steps(self):
+        self.assertLess(self.PAGE.index('id="try"'), self.PAGE.index('class="how"'))
+        self.assertRegex((HERE / "tea.css").read_text(encoding="utf-8"), r"\.try\{position:static")
 
     def test_the_recipe_is_the_one_in_the_app(self):
         tea = next(r for r in RECIPES if r["id"] == "tea")
