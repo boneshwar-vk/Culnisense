@@ -87,15 +87,16 @@ def tr_many(texts: list[str], lang: str) -> list[str]:
 
 def localise(recipe: dict, lang: str) -> dict:
     ingredients, missing, steps = recipe["ingredients"], recipe.get("missing", []), recipe["steps"]
-    texts = [recipe["name"], *ingredients, *missing, *[s["do"] for s in steps], *[s["look_for"] for s in steps],
+    texts = [recipe["name"], recipe.get("before", ""), *ingredients, *missing, *[s["do"] for s in steps], *[s["look_for"] for s in steps],
              DANGER, *[warning(s) for s in steps if s.get("warn_if")]]  # not returned: a pan warning must not wait for translation
     done = iter(tr_many(texts, lang))
     take = lambda n: [next(done) for _ in range(n)]
-    name = next(done)
+    name, before = take(2)
     ing, miss, say, cue = take(len(ingredients)), take(len(missing)), take(len(steps)), take(len(steps))
     # A step that comes back unchanged was not translated; the app asks again.
     partial = lang != "en-IN" and any(a == s["do"] for a, s in zip(say, steps))
-    return {"id": recipe["id"], "name": name, "ingredients": ing, "missing": miss, "partial": partial,
+    return {"id": recipe["id"], "name": name, "serves": recipe.get("serves"), "ahead": recipe.get("ahead", 0), "before": before,  # only our own recipes have these three
+            "ingredients": ing, "missing": miss, "partial": partial,
             "steps": [{**s, "say": say[n], "cue": cue[n]} for n, s in enumerate(steps)]}
 
 
@@ -150,7 +151,7 @@ COMMANDS = {
     "repeat": "repeat|மீண்டும் சொல்|say again|say that again|दोहराओ|दोहराएं|फिर से|फिर से बोलो|ಮತ್ತೆ ಹೇಳಿ|ಮತ್ತೆ ಹೇಳು|மீண்டும்|திரும்ப சொல்லு|திரும்ப சொல்லுங்க|परत सांगा|पुन्हा सांगा|আবার বলো|আবার বলুন|ફરી કહો|ફરીથી કહો|"
               "మళ్ళీ చెప్పు|మళ్ళీ చెప్పండి|మళ్లీ చెప్పు|మళ్లీ చెప్పండి|വീണ്ടും പറയൂ|ഒന്നുകൂടി പറയൂ|ਦੁਬਾਰਾ ਬੋਲੋ|ਫਿਰ ਬੋਲੋ|ਫਿਰ ਦੱਸੋ|ପୁଣି କୁହ|ପୁଣି କୁହନ୍ତୁ|ଆଉଥରେ କୁହ",
     "previous": "previous|previous step|go back|पिछला|ಹಿಂದೆ|முந்தையது",
-    "stop": "stop|रुको|रोको|ನಿಲ್ಲಿಸಿ|ನಿಲ್ಲು|நிறுத்து|நில்|থামো|থামুন|રોકો|ਰੋਕੋ|रोकें|ఆపండి|ఆపు|నిలిపివేయండి|നിർത്തൂ|നിർത്ത്|থামান|ਰੁਕੋ|ଅଟକାନ୍ତୁ|ଅଟକାଅ",
+    "stop": "stop|रुको|रोको|थांबवा|ನಿಲ್ಲಿಸಿ|ನಿಲ್ಲು|நிறுத்து|நில்|থামো|থামুন|રોકો|ਰੋਕੋ|रोकें|ఆపండి|ఆపు|నిలిపివేయండి|നിർത്തൂ|നിർത്ത്|থামান|ਰੁਕੋ|ଅଟକାନ୍ତୁ|ଅଟକାଅ",
     "wait": "wait|pause|थोड़ा रुको|थोडं थांबा|थांबा|দাঁড়াও|একটু দাঁড়াও|થોભો|ತಾಳಿ|ಸ್ವಲ್ಪ ತಾಳಿ|பொறு|பொறுங்க|கொஞ்சம் பொறு|ఆగు|ఆగండి|కాస్త ఆగండి|കാത്തിരിക്കൂ|നിൽക്കൂ|ਰੁਕੋ|ਠਹਿਰੋ|ਥੋੜ੍ਹਾ ਰੁਕੋ|ରୁହ|ଟିକେ ରୁହ|ଅପେକ୍ଷା କର",
     "resume": "continue|resume",
     "cue": "how should it look|what should it look like|what do i look for",
@@ -343,7 +344,7 @@ def fixed_texts() -> list[str]:
     strings = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"]
     out = [VIEW_OK, DANGER, *strings.values(), *product_names(), *ELSEWHERE]
     for r in [*store.RECIPES, *store.files()]:
-        out += [r["name"], *r["ingredients"]]
+        out += [r["name"], r.get("before", ""), *r["ingredients"]]
         for s in r["steps"]:
             out += [s["do"], s["look_for"], warning(s) if s["warn_if"] else ""]
     return [t for t in dict.fromkeys(out) if t]

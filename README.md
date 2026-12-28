@@ -235,7 +235,7 @@ of the WebXR input profiles ([licence](static/xr/hand-LICENSE.txt)).
 
 ## Recipes and prompts
 
-- **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish. Sarvam follows the file for
+- **Recipe files.** Put a `.txt` recipe in [`recipes/`](recipes/README.md) and it becomes a dish when you say its name. Sarvam follows the file for
   amounts, tips and swaps, and answers from its own knowledge when the file does not cover a question.
 - **Prompts** are plain text in [`app/prompts/`](app/prompts): `voice.txt` and `eyes.txt` are the master prompts, and each other
   file adds one task. Keep the JSON keys and intent names, because the code depends on them.

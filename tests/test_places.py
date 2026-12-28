@@ -60,6 +60,13 @@ class WhatIsSaid(unittest.TestCase):
                 for text in said.split(" / "):
                     self.assertEqual(places.find(text, page), place.strip("-"), (page, text))
 
+    def test_a_shelf_answers_to_its_old_name_too(self):
+        for key, words in {"dals": "ਦਾਲਾਂ ਅਤੇ ਛੋਲੇ|ਦਾਲਾਂ ਖੋਲ੍ਹੋ|ডাল আর ছোলা|ডাল ও কলাই|ଡାଲି ଓ ବୁଟ|ଡାଲି ଜାତୀୟ|పప్పులు, గింజలు|పప్పు ధాన్యాలు",
+                           "dryfruits": "শুকনো ফল|ড্রাই ফ্রুটস|உலர் பழங்கள்|டிரை ஃப்ரூட்ஸ்|ଶୁଖିଲା ଫଳ|ଡ୍ରାଏ ଫ୍ରୁଟ୍ସ"}.items():
+            for text in words.split("|"):
+                self.assertEqual(places.find(text, "inventory", {}), "inventory:" + key, text)
+        self.assertEqual({brain.quick_command(word) for word in ("थांबा", "थांबवा")}, {"wait", "stop"})      # both hold the cooking
+
     def test_written_in_another_way(self):
         names = places.labels({"catvegetables": "सब्ज़ियाँ"})
         for text in ("सब्ज़ियाँ खोलो", "सब्जियां खोलो", "सब्ज़ियां खोलो"):

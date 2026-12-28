@@ -2,21 +2,21 @@
  "shelves": [
   {"key": "trending", "title": "exptrending", "ids": ["laban-bun", "pav-bhaji", "lazy-momos", "paneer-butter-masala", "jhalmuri", "veg-biryani", "peri-peri-aloo-paratha", "veg-thukpa", "aloo-chaat", "sev-tameta", "tea"]},
   {"key": "protein", "title": "expprotein", "ids": ["moong-dal-chilla", "soya-chunk-masala", "palak-paneer", "egg-bhurji", "rajma-masala", "omelette", "paneer-bhurji", "dal-tadka", "chana-masala", "besan-chilla", "cholar-dal"]},
-  {"key": "quick", "title": "expquick", "ids": ["omelette", "lemon-rice", "jhalmuri", "vegetable-maggi", "curd-rice", "aloo-jeera", "cabbage-poriyal", "masala-chai", "egg-bhurji", "paneer-bhurji"]},
+  {"key": "quick", "title": "expquick", "ids": ["omelette", "vegetable-maggi", "egg-bhurji", "cabbage-poriyal", "masala-chai", "paneer-bhurji", "tea"]},
   {"key": "rain", "title": "exprain", "ids": ["masala-chai", "lazy-momos", "misal-pav", "veg-thukpa", "besan-chilla", "rasam", "begun-bhaja", "upma", "onion-sambar"]},
   {"key": "lunch", "title": "explunch", "ids": ["peri-peri-aloo-paratha", "tomato-rice", "bhindi-fry", "vegetable-pulao", "poha", "lemon-rice", "aloo-gobi", "soya-chunk-masala", "jeera-rice"]},
   {"key": "sweet", "title": "expsweet", "ids": ["rava-kesari", "laban-bun", "makhana-kheer", "semiya-payasam", "sweet-pongal"]},
   {"key": "plain", "title": "expplain", "ids": ["alur-dom", "sev-tameta", "cholar-dal", "khichdi", "aloo-gobi", "curd-rice", "aloo-jeera", "cabbage-poriyal", "begun-bhaja", "lemon-rice"]}
  ],
  "protein": {
-  "tomato-rice": 6, "onion-sambar": 6, "tea": 2, "masala-chai": 4, "lemon-rice": 10, "jeera-rice": 5,
-  "upma": 7, "poha": 7, "omelette": 13, "plain-dosa": 6, "aloo-jeera": 2, "dal-tadka": 11,
-  "bhindi-fry": 2, "semiya-payasam": 7, "vegetable-pulao": 6, "rasam": 1, "khichdi": 10, "egg-bhurji": 13,
-  "aloo-gobi": 2, "chana-masala": 10, "paneer-butter-masala": 15, "paneer-bhurji": 12, "curd-rice": 7, "rava-kesari": 3,
+  "tomato-rice": 7, "onion-sambar": 6, "tea": 2, "masala-chai": 4, "lemon-rice": 10, "jeera-rice": 5,
+  "upma": 7, "poha": 7, "omelette": 13, "plain-dosa": 6, "aloo-jeera": 2, "dal-tadka": 12,
+  "bhindi-fry": 2, "semiya-payasam": 8, "vegetable-pulao": 6, "rasam": 1, "khichdi": 10, "egg-bhurji": 13,
+  "aloo-gobi": 3, "chana-masala": 11, "paneer-butter-masala": 16, "paneer-bhurji": 13, "curd-rice": 7, "rava-kesari": 3,
   "cabbage-poriyal": 2, "besan-chilla": 10, "vegetable-maggi": 8, "filter-coffee": 4, "sweet-pongal": 4, "veg-biryani": 14,
-  "sev-tameta": 4, "misal-pav": 14, "pav-bhaji": 11, "veg-thukpa": 7, "aloo-chaat": 3, "alur-dom": 3,
-  "cholar-dal": 10, "begun-bhaja": 1, "vrat-aloo": 2, "sabudana-khichdi": 6, "makhana-kheer": 9, "laban-bun": 9,
-  "lazy-momos": 13, "jhalmuri": 8, "peri-peri-aloo-paratha": 16, "rajma-masala": 10, "soya-chunk-masala": 15, "moong-dal-chilla": 25,
+  "sev-tameta": 4, "misal-pav": 17, "pav-bhaji": 11, "veg-thukpa": 7, "aloo-chaat": 3, "alur-dom": 3,
+  "cholar-dal": 10, "begun-bhaja": 1, "vrat-aloo": 3, "sabudana-khichdi": 6, "makhana-kheer": 9, "laban-bun": 9,
+  "lazy-momos": 13, "jhalmuri": 6, "peri-peri-aloo-paratha": 16, "rajma-masala": 10, "soya-chunk-masala": 16, "moong-dal-chilla": 25,
   "palak-paneer": 15
  }
 }

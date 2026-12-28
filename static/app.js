@@ -20,7 +20,7 @@ async function ask(path, opts = {}) {
   const res = await fetch(path, opts).catch(() => { throw new Error(noNet()); });
   const data = await res.json().catch(() => { if (opts.signal && opts.signal.aborted) throw new Error(noNet()); return {}; });
   const error = typeof data.error === 'string' ? data.error : 'Request failed';
-  if (!res.ok) throw Object.assign(new Error(res.status === 402 && noCredit() || S.t.names?.[error] || error), { status: res.status, why: data.why });
+  if (!res.ok) throw Object.assign(new Error(res.status === 402 && noCredit() || S.t.names?.[error] || error), { status: res.status, why: data.why, later: Number(res.headers.get('Retry-After')) || 0 });
   return data;
 }
 const form = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, ...[].concat(v))); return { method: 'POST', body: f }; };
@@ -387,7 +387,9 @@ function renderRecipe() {
   $('cing').replaceChildren(...S.recipe.ingredients.map(i => Object.assign(document.createElement('li'), { textContent: i })));
   $('cmissing').textContent = S.recipe.missing.length ? `${S.t.missing}: ${S.recipe.missing.join(', ')}` : '';
   const mins = minutes(S.recipe.steps), media = Media[S.recipe.id] || {};
-  $('cfacts').textContent = `${mins ? `${mins} ${S.t.min}, ` : ''}${S.recipe.steps.length} ${S.t.steps}`;
+  const serves = S.recipe.serves ? `, ${(S.t[S.recipe.serves > 1 ? 'serves' : 'serveone'] || '').replace(/\p{Nd}+/u, S.recipe.serves)}` : '';
+  $('cfacts').textContent = `${mins ? `${mins} ${S.t.min}, ` : ''}${S.recipe.steps.length} ${S.t.steps}${serves}`;
+  $('cbefore').textContent = S.recipe.before || ''; $('cbefore').hidden = !S.recipe.before;       // what has to be soaked or boiled, before anybody lights the stove
   dishPhoto(media); vegMark(S.recipe.id, $('dishimg').parentNode); showSaved();
 }
 // The last dish's photograph must never stand beside this recipe, so it goes at once and the new one is shown when it is there.
@@ -436,7 +438,7 @@ async function openRecipe(id, loading, { chat = null, stay = false, interrupt = 
   renderRecipe(); prepare(S.from);
   if (chat && !stay) return goCamera();                       // carry on where it was left
   show('confirm'); await after; if (mine !== S.opening || S.screen !== 'confirm') return;
-  say(`${S.recipe.name}. ${S.t.ingredients}: ${S.recipe.ingredients.join(', ')}. ${S.recipe.steps.length} ${S.t.steps}. ${S.t.saystart}`, { interrupt });
+  say(`${S.recipe.name}. ${S.recipe.before ? S.recipe.before + ' ' : ''}${S.t.ingredients}: ${S.recipe.ingredients.join(', ')}. ${S.recipe.steps.length} ${S.t.steps}. ${S.t.saystart}`, { interrupt });
 }
 function resumeChat(id) { const chat = Records.get(id); if (chat) openRecipe(chat.dish, null, { chat }); }
 
@@ -697,10 +699,12 @@ async function watch() {                             // one check at a time, so 
     }
     if (run !== S.run || S.paused) return;
     S.misses = 0; $('unsure').hidden = true;
-    if (e.status === 429) S.eased = Date.now() + 12000;           // many cooks at once: look less often, and say so
-    const why = e.status === 402 ? S.t.nocredit : e.status === 429 ? S.t.seldom : S.t.watchself;
+    // Many cooks at once: look less often. Used up for this hour or day: hardly at all. Both are said in words, and are not "Connection lost".
+    const many = ['many', 'busy'].includes(e.why), resting = many && e.later > 61;
+    if (many) S.eased = Date.now() + (resting ? 300000 : 12000);
+    const why = e.status === 402 ? S.t.nocredit : resting ? `${e.message} ${S.t.offline.replace(/^[^.।]*[.।]\s*/, '')}` : many ? S.t.seldom : S.t.watchself;
     showSight({ lost: why }); if (!armed) notice($('warn').hidden ? '' : why);      // a warning stays until a check says otherwise
-    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); sayKey(e.status === 402 ? 'nocredit' : e.status === 429 ? 'seldom' : 'offline'); }
+    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); many ? say(why) : sayKey(e.status === 402 ? 'nocredit' : 'offline'); }
   } finally { S.busy = false; }
 }
 

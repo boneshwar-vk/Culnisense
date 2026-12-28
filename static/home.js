@@ -9,7 +9,7 @@ const Home = (() => {
   };
   // Four in a row on a large page, two on a small one. A small page shows six kitchens; the last two are under ways() there.
   const FRONT = ['south', 'north', 'jain', 'west', 'street', 'east', 'vrat', 'sweets'], SMALL = 6;
-  const EASY = ['masala-chai', 'plain-dosa', 'dal-tadka', 'chana-masala', 'upma', 'poha', 'lemon-rice', 'filter-coffee'];       // shown once they have a photograph
+  const EASY = ['masala-chai', 'upma', 'paneer-bhurji', 'vegetable-maggi', 'cabbage-poriyal', 'omelette', 'besan-chilla', 'filter-coffee'];       // shown once they have a photograph, and only if nothing must be soaked or boiled first
   const PLANS = {
     planquick: ['lemon-rice', 'dal-tadka', 'besan-chilla', 'aloo-jeera', 'paneer-bhurji', 'rasam', 'curd-rice'],
     plansouth: ['onion-sambar', 'tomato-rice', 'cabbage-poriyal', 'rasam', 'upma', 'plain-dosa', 'sweet-pongal'],
@@ -19,7 +19,7 @@ const Home = (() => {
   const REGION = { South: 'rsouth', North: 'rnorth', West: 'rwest', East: 'reast', 'All India': 'rall' };
   const GROUPS = {
     ...Object.fromEntries(Object.entries(LISTS).map(([k, ids]) => [k, () => ids.map(dish).filter(Boolean)])),
-    under15: () => items().filter(r => r.minutes > 0 && r.minutes < 15).sort((a, b) => a.minutes - b.minutes),
+    under15: () => items().filter(r => r.minutes > 0 && r.minutes < 15 && !r.ahead).sort((a, b) => a.minutes - b.minutes),
     alldishes: () => [...items()].sort((a, b) => a.name.localeCompare(b.name)),
     ...Object.fromEntries(Kitchens.LIST.map(k => [k.key, () => k.ids.map(dish).filter(Boolean)]))
   };
@@ -118,7 +118,7 @@ const Home = (() => {
   }
   const time = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
   function easy() {
-    const all = EASY.filter(shot).map(dish).filter(Boolean), large = all.length - all.length % 4;         // whole rows only
+    const all = EASY.filter(shot).map(dish).filter(r => r && !r.ahead), large = all.length - all.length % 4;         // whole rows only
     if (all.length < SMALL) all.push(...[dish('rava-kesari')].filter(Boolean));                         // its kitchen is not shown on a small page
     if (!all.length) return;
     const s = section(S.t.goodfirst, list('', all.map(r => {

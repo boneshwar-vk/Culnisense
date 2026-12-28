@@ -184,6 +184,7 @@ body:not([data-screen=camera]) #plate[data-cam=inset] #demotag{display:none}
 #savedish{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;margin-inline-end:6px;padding:6px 16px}
 #savedish .i{width:22px;height:22px}#savedish[aria-pressed=true]{box-shadow:var(--in);background:var(--well)}#savedish[aria-pressed=true] .i{fill:currentColor}
 #confirm [data-t=ingredients]{margin-top:12px}
+#cbefore{padding:12px 16px;border-radius:12px;background:var(--well);box-shadow:var(--in);font-size:19px;line-height:1.35}[data-size=phone] #cbefore{padding:10px 14px;font-size:18px}
 #words.more{-webkit-mask:linear-gradient(#000 calc(100% - 52px),transparent);mask:linear-gradient(#000 calc(100% - 52px),transparent)}
 #cfacts,#camera p{color:var(--mist)}
 #cing{columns:2;column-gap:var(--s5);font-size:19px;line-height:1.3}
@@ -352,7 +353,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
   [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] #cam{inset:0 0 0 auto;width:50%;height:auto;aspect-ratio:auto;border:0;border-inline-start:2px solid var(--ground);border-radius:0}
   [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] .stage{inset-inline-end:50%}
   [data-screen=confirm] #plate:not([data-pic=no]),.done #plate:not([data-pic=no]){grid-template-rows:minmax(80px,31cqh) minmax(0,1fr)}.reviewing #plate:not([data-pic=no]){grid-template-rows:minmax(56px,14cqh) minmax(0,1fr)}
-  [data-screen=confirm] #hearbar{min-height:0}#confirm [data-t=ingredients]{margin-top:4px}#savedish{margin-block:4px}
+  [data-screen=confirm] #plate:not([data-pic=no]):has(#cbefore:not([hidden])){grid-template-rows:minmax(80px,25cqh) minmax(0,1fr)}[data-screen=confirm] #hearbar{min-height:0}#confirm [data-t=ingredients]{margin-top:4px}#savedish{margin-block:4px}
   /* the words come first; the picture takes what is left */
   :is([data-screen=cooking],[data-screen=camera]):not(.done) #plate{grid-template-rows:minmax(84px,1fr) minmax(0,auto)!important}
   [data-screen=cooking]:not(.done) #plate{grid-template-rows:minmax(60px,31cqh) minmax(0,1fr)!important}[data-screen=cooking]:not(.done) .tight #plate{grid-template-rows:minmax(60px,20cqh) minmax(0,1fr)!important}      /* a long step needs the room more than its picture */
