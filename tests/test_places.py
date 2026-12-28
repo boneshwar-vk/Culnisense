@@ -110,7 +110,7 @@ class WhatTheScreenOffers(unittest.TestCase):
         for lang, said in texts.items():
             table = places.phrases(said)
             known = lambda intents: [" ".join(w) for w, x in brain.COMMANDS.items() if x in intents] + [" ".join(w) for w, x in table.items() if set(intents) & set(x.values())]
-            checks = [(said["cmds"], ("next",)), (said["cmds"], ("repeat",)), (said["cmds"], ("wait", "stop")), (said["paused"], ("resume",))]
+            checks = [(said["cmds"], ("next",)), (said["cmds"], ("repeat",)), (said["cmds"], ("wait", "stop")), (said["sayresume"], ("resume",))]
             for line, intents in checks + [(shipped.get(lang, {}).get(brain.VIEW_OK, "") if lang != "en-IN" else "", ("start",))]:
                 text = " ".join(places.plain(line))
                 if text:
