@@ -34,6 +34,7 @@ const Stage = (() => {
   uniform vec3 ground;
   uniform vec4 cell;
   uniform vec4 tone;                                        // the colour of the sauce, and how wet it leaves the steel
+  uniform vec4 bowl;                                        // the food in it, seen from above: its middle and half its width and height, as parts of the picture
   uniform vec2 level;                                       // food going down in the bowl: how much of it is left, on or off
   in vec2 own;
   out vec4 o;
@@ -41,7 +42,7 @@ const Stage = (() => {
     vec4 c=texture(sheet,uv,look.y);
     if(look.y>.6){ float r=exp2(look.y)*.00035; c=(c*2.+texture(sheet,uv+vec2(r,r),look.y)+texture(sheet,uv+vec2(-r,r),look.y)+texture(sheet,uv+vec2(r,-r),look.y)+texture(sheet,uv-vec2(r,r),look.y))/6.; }
     if(level.y>.5){                                         // seen from above the food is an oval that sinks and shrinks; under it is the empty bowl
-      const vec2 mid=vec2(.003,-.071), oval=vec2(.36,.292);
+      vec2 mid=bowl.xy, oval=bowl.zw;
       vec2 now=mid+vec2(0.,(1.-level.x)*.085), q=(own-now)/oval; float sink=mix(.6,1.,level.x);
       c=texture(sheet,cell.xy+(mid+(own-now)/sink+.5)*cell.zw,look.y);
       if(level.x>.995) c=texture(sheet,uv,look.y);
@@ -78,7 +79,7 @@ const Stage = (() => {
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
-    for (const n of ['depth', 'cell', 'at', 'turn', 'size', 'cam', 'rise', 'sheet', 'look', 'edge', 'ground', 'level', 'tone']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['depth', 'cell', 'at', 'turn', 'size', 'cam', 'rise', 'sheet', 'look', 'edge', 'ground', 'level', 'tone', 'bowl']) loc[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(loc.sheet, 0); gl.uniform1i(loc.depth, 1);
     const pts = [], idx = [];
     for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) pts.push(x / N, y / N);
@@ -113,7 +114,7 @@ const Stage = (() => {
   // list: [{sheet, cell:[x,y,w,h] in pixels, at:[x,y,z], turn, w, deep, alpha, blur, shade, cling, line}]; view: {dist, lens, shift, rise, tilt, ground, tone, time}
   function draw(list, view) {
     const aspect = fit(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform4f(loc.cam, view.dist, view.lens, aspect, view.shift || 0); gl.uniform2f(loc.rise, view.rise || 0, view.tilt || 0); gl.uniform3fv(loc.ground, view.ground); gl.uniform4fv(loc.tone, view.tone);
+    gl.uniform4f(loc.cam, view.dist, view.lens, aspect, view.shift || 0); gl.uniform2f(loc.rise, view.rise || 0, view.tilt || 0); gl.uniform3fv(loc.ground, view.ground); gl.uniform4fv(loc.tone, view.tone); gl.uniform4fv(loc.bowl, view.bowl);
     let bound = '';
     for (const p of list.filter(p => p.alpha > .004).sort((a, b) => a.at[2] + (a.over || 0) - b.at[2] - (b.over || 0))) {
       const s = sheets[p.sheet]; if (!s) continue;

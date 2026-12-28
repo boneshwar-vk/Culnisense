@@ -30,7 +30,7 @@ class Landing(unittest.TestCase):
     def test_home_has_six_kitchens_and_the_makers(self):
         self.assertEqual(re.findall(r'<b class="go">(\w+)</b>', HOME), ["North", "South", "Jain", "Northeast", "West", "Chaat"])
         links = re.findall(r'href="/dishes/([^"]+)" aria-label="([^"]+)"', HOME)        # the name of a link says the dish it opens, and its kitchen
-        self.assertEqual([d for d, _ in links], list(DISHES))
+        self.assertEqual([d for d, _ in links], [d for d in DISHES if "kitchen" in DISHES[d]])
         for dish, name in links:
             self.assertTrue(name.startswith(DISHES[dish]["name"]), name)
             self.assertIn(DISHES[dish]["kitchen"].lower() + " kitchen", name.lower())
@@ -97,14 +97,14 @@ class Landing(unittest.TestCase):
         self.assertLess(weigh(HERE.glob("*/ring.webp")) + weigh(HERE.glob("*/home-s.webp")), 280_000)      # what a phone fetches for the six kitchens
 
     def test_the_voice_is_switched_on_by_hand(self):
-        every = HOME + "".join(pages.dish_page(d) for d in DISHES) + Tea.PAGE
+        every = HOME + "".join(pages.dish_page(d) for d in DISHES)
         for old in ("Only once, to begin", "You only talk to it", "you only listen", "hands free: it listens"):
             self.assertNotIn(old.lower(), every.lower())
         self.assertIn("tap the microphone", HOME)
         self.assertIn("switch on Voice control in the inventory", HOME)
 
     def test_every_page_says_what_it_cannot_see(self):
-        for page in (HOME, Tea.PAGE, *(pages.dish_page(d) for d in DISHES)):
+        for page in (HOME, *(pages.dish_page(d) for d in DISHES)):
             self.assertIn("Culnisense cannot detect gas or fire. Please stay with the stove.", page)
 
 
@@ -195,27 +195,21 @@ class Source(unittest.TestCase):
 
 
 class Tea(unittest.TestCase):
-    """The second dish with a page: the same way in, and the recipe of the app."""
-    PAGE = (HERE / "tea.html").read_text(encoding="utf-8")
+    """Tea has the page of the other dishes, and its own card on the home page: it belongs to no single kitchen."""
+    PAGE = pages.dish_page("tea")
 
     def test_home_leads_to_it_and_it_leads_on(self):
-        self.assertIn('href="/dishes/tea"', HOME)
+        self.assertIn('class="tea" href="/dishes/tea"', HOME)
         self.assertIn('id="try" href="/app/tea"', self.PAGE)               # normal cooking
-        self.assertIn('href="/ar/tea"', self.PAGE)                         # or in AR
-        from app import pages
-        self.assertIn('href="/ar/paneer-butter-masala"', pages.dish_page("paneer-butter-masala"))
-        for src in re.findall(r'(?:src|href)="/static/([^"]+)"', self.PAGE):
-            self.assertTrue((ROOT / "static" / src).exists(), src)
+        for dish in ("tea", "paneer-butter-masala"):
+            self.assertIn(f'href="/ar/{dish}"', pages.dish_page(dish))     # or in AR
 
-    def test_start_is_in_the_page_and_never_over_the_steps(self):
-        self.assertLess(self.PAGE.index('id="try"'), self.PAGE.index('class="how"'))
-        self.assertRegex((HERE / "tea.css").read_text(encoding="utf-8"), r"\.try\{position:static")
-
-    def test_the_recipe_is_the_one_in_the_app(self):
-        tea = next(r for r in RECIPES if r["id"] == "tea")
-        self.assertEqual([int(m) for m in re.findall(r'class="min">(\d+) minutes', self.PAGE)], [s["minutes"] for s in tea["steps"]])
-        shown = {f"{amount} {name}".lower() for name, amount in re.findall(r"<b>([^<]+)</b><span>([^<]+)</span>", self.PAGE)}
-        self.assertEqual(shown, set(tea["ingredients"]))
+    def test_glasses_are_poured_and_one_is_served(self):
+        tea, cells = DISHES["tea"], json.loads((HERE / "tea" / "pieces.json").read_text())
+        self.assertEqual({p["key"]: p["pour"] for p in tea["parts"] if "pour" in p}, {"water": "waterfall", "milk": "milkfall"})
+        for pic in ("waterfall", "milkfall", tea["serve"]):
+            self.assertIn(pic, cells)
+        self.assertIn('"serve": "glass"', self.PAGE)
 
 
 if __name__ == "__main__":

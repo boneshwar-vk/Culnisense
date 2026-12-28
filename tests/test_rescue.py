@@ -7,7 +7,7 @@ STATIC = config.ROOT / "static"
 
 class RescueTests(unittest.TestCase):
     def test_it_is_the_first_script_of_every_page(self):
-        for page in ("index.html", "landing/index.html", "landing/dish.html", "landing/tea.html"):
+        for page in ("index.html", "landing/index.html", "landing/dish.html"):
             first = re.search(r"<script[^>]*>", (STATIC / page).read_text(encoding="utf-8"))[0]
             self.assertIn("/static/rescue.js", first, page)
 

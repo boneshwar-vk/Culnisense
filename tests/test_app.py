@@ -51,7 +51,7 @@ def fake(request: httpx.Request):
         if "turn a recipe" in body["messages"][0]["content"]:
             return httpx.Response(200, json=chat(json.dumps({"name": "Test dish", "ingredients": ["salt"],
                 "steps": [{"do": "Boil water", "look_for": "boiling", "warn_if": "", "minutes": 2}]})))
-        if '{"say": str}' in body["messages"][0]["content"]:
+        if '"say": str}' in body["messages"][0]["content"]:
             return httpx.Response(200, json=chat(json.dumps(SAY)))
         return httpx.Response(200, json=chat(json.dumps(INTENT)))
     if path == "/v2/systemone":
@@ -384,14 +384,15 @@ class Showcase(unittest.TestCase):
     def test_what_is_added_comes_from_the_list_or_is_asked(self):
         body = {"lang": "en-IN", "frames": ["data:image/jpeg;base64,AAAA"], "items": {"butter": "butter", "onion": "onion, chopped"}}
         said = lambda **a: self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": [], "sure": "high", **a}, **body)[0].json()
-        r, eyes = self.ask("/api/added", {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion", "onion", "gold", 3], "sure": "high"}, **body)
-        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion"], "sure": "high", "guessed": False, "traits": ""})
+        r, eyes = self.ask("/api/added", {"held": "a cube of butter", "held_id": "butter", "now": "held", "in_pan": ["onion", "onion", "gold", 3], "sure": "high"}, **body)
+        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "guessed": False, "sure": "high", "in_pan": ["onion"], "added": [], "gone": "", "other": ""})
         self.assertIn("onion = onion, chopped", eyes.call_args[0][1])
         self.assertEqual(said()["held_id"], "")
         r, _ = self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": ["sugar", "leaves"], "sure": "high"}, **{**body, "items": {"sugar": "sugar", "leaves": "tea"}})
         self.assertEqual(r.json()["in_pan"], ["leaves"])                             # white bubbles were once taken for sugar
         self.assertEqual(said(held="tomato", held_id="other")["held_id"], "other")
-        self.assertEqual(said(held="something", held_id="butter", in_pan=["onion"], sure="low"), {"held": "something", "held_id": "other", "in_pan": [], "sure": "low", "guessed": False, "traits": ""})
+        unclear = said(held="something", held_id="butter", in_pan=["onion"], added=["onion"], sure="low")
+        self.assertEqual([unclear[k] for k in ("held_id", "in_pan", "added")], ["other", [], []])
         guess = said(held="pale lump", traits="pale yellow, solid", held_id="other", guess="butter", sure="low")
         self.assertEqual((guess["held_id"], guess["guessed"]), ("butter", True))    # by its looks, out of what the step still needs
         self.assertEqual(said(held="tomato", held_id="other", guess="gold")["held_id"], "other")
@@ -440,6 +441,14 @@ class Showcase(unittest.TestCase):
         self.assertLess(out["angle"], 0.6)
         self.assertLess(out["miss"], 0.6)                                            # pixels: the most xr.js accepts before it says it has found the pan
         self.assertTrue(out["nothing"])                                              # an empty picture holds no pan
+
+    def test_a_tea_pan_is_found_in_spite_of_its_handle(self):
+        import json, subprocess
+        out = json.loads(subprocess.run(["node", str(config.ROOT / "tests" / "pan" / "tea.mjs")], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(out), 9)                                                # 12, 14 and 18 cm wide; the box as it should be, with the handle in it, and followed
+        for name, off in out.items():                                                # metres, the worst of three runs
+            self.assertLess(off["place"], 0.03 if "handle" in name else 0.02, name)
+            self.assertLess(off["size"], 0.005, name)
 
     def test_pick_a_dish(self):
         page = TestClient(app).get("/demo")

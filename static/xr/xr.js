@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createStage, RIM } from './stage.js';
-import { KADHAI, SAUCEPAN, QUEST3, LEAST, agree, calibrate, cameraOf, correction, fromBox, gather, project, rayOf } from './panfind.js';
+import { KADHAI, SAUCEPAN, QUEST3, LEAST, agree, calibrate, cameraOf, correction, gather, project, rayOf } from './panfind.js';
 
 const RECIPE = location.pathname === '/ar/tea' ? 'tea' : 'paneer-butter-masala', TEA = RECIPE === 'tea', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
 const { lerp, clamp, damp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -156,6 +156,7 @@ const SAY = {
   done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: '1 minute is over. Is this step done?', notyet: 'Not yet.', soon: 'It may rise soon. Stay close and be ready to lower the flame.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
   blend: 'Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.', off: 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.', end: `${DONE}. Please turn off the stove.`, near: 'Too close. Lean back from the pan.', blind: 'I cannot see your pan.'
 };
+const FOOD = { leaves: 'tea', sweet: 'sugar', powder: 'kashmiri', butter2: 'butter' };      // ids that the recipes on the server call otherwise
 const words = (key, x = '', n = '') => { const t = SAY[key].replace('{x}', x).replace('{n}', n); return t[0].toUpperCase() + t.slice(1); }, own = (...a) => [words(...a), true];      // [text, in English: the server translates it]
 // One voice: what is said waits for what is being said. A warning breaks in at once, an answer too, except into a warning. What is no longer true when its turn comes is not said.
 let toSay = [], talking = null, turnOf = 0;
@@ -166,9 +167,10 @@ function say(text, opts = {}) {                                            // te
   const parts = (typeof text === 'string' ? [[text, true]] : text).filter(p => p[0]); if (!parts.length) return; const { urgent = false, now = false, step = false, still = () => true } = opts, item = { parts, urgent, step, still, q: opts.q };
   saidLast = [text, opts]; caption(parts.map(p => p[0]).join(' ')); if (!voiceOn && !soundOn) return;
   if (step) toSay = toSay.filter(w => !w.step);
-  if (urgent || (now && !talking?.urgent)) cut(); if (urgent || now) toSay.unshift(item); else toSay.push(item); talk();
+  if (urgent || (now && !talking?.urgent)) cut(); if (urgent || now) toSay.unshift(item); else toSay.push(item); speakUp();
 }
-async function talk() {
+const talk = [], remember = (who, text) => { talk.push(`${who}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`); talk.splice(0, talk.length - 6); };      // the last lines, so that "it" and "yes" are understood
+async function speakUp() {
   const mine = turnOf; if (talking) return;
   while (mine === turnOf && (talking = toSay.shift() || null)) { if (talking.still()) await utter(talking, () => mine === turnOf); if (mine === turnOf) talking = null; }
 }
@@ -180,7 +182,7 @@ async function utter({ parts, urgent, still, q }, mine) {
   const all = parts.map(p => p[0]).join('\n');
   try {
     const got = await Promise.all((X.lang === 'en-IN' ? [[all, false]] : parts).map(([t, english]) => clipsOf(t, english, urgent ? 6000 : 20000))), clips = got.flatMap(g => g.audio); if (!mine() || !still()) return;
-    X.saying = got.map(g => g.text || '').join(' ') || all; if (q) q.text = X.saying;
+    X.saying = got.map(g => g.text || '').join(' ') || all; remember('You', X.saying); if (q) q.text = X.saying;
     Voice.stop(); speaker.pause(); if (voiceOn) return await Voice.play(clips, { urgent });
     for (const clip of clips) { if (!mine()) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
   } catch (_) { if (!mine()) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(all), { lang: 'en-IN' })); } }
@@ -190,14 +192,16 @@ async function speakLanguage(code) {
   const r = await api(`/api/recipes/${RECIPE}?lang=${code}`, { wait: 60000 }).catch(() => null); if (r && X.want === code) { X.recipe = r; X.lang = code; }
 }
 async function heard(wav, during) {                                        // during: it began while the app was speaking
-  const f = new FormData(); f.append('audio', wav, 'speech.wav'); f.append('lang', X.want); f.append('step', BEATS[X.beat].s); f.append('recipe_id', RECIPE); f.append('eyes', X.eyes || ''); f.append('eyes_age', X.eyesAt ? Math.round((Date.now() - X.eyesAt) / 1000) : 99); f.append('talk', X.saying ? 'Assistant: ' + X.saying : '');
+  const f = new FormData(); f.append('audio', wav, 'speech.wav'); f.append('lang', X.want); f.append('step', BEATS[X.beat].s); f.append('recipe_id', RECIPE); f.append('eyes', X.eyes || ''); f.append('eyes_age', X.eyesAt ? Math.round((Date.now() - X.eyesAt) / 1000) : 99); f.append('talk', talk.join('\n'));
+  if (X.real && X.phase === 'cook') { f.append('cooked', Math.round(X.cooked / 1000)); f.append('put', [...put].filter(i => BEATS[i].s === BEATS[X.beat].s).map(i => FOOD[BEATS[i].add] || BEATS[i].add).join()); }
   const at = X.beat, saying = X.saying || '', sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt);
   const text = out?.heard || '', i = out?.intent, halt = i === 'stop' || i === 'wait', cook = X.real && X.phase === 'cook';
   if (during) {                                                            // okay, hmm, noise and its own words do not stop the app; everything else does, and is not talked over
     if (!text || (!halt && Barge.verdict(text, { intent: i, open: cook ? chef.state(now()).open : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
-    if (talking?.urgent && !halt) Voice.resume?.(); else { toSay = toSay.filter(w => w.step || w.urgent); cut(); talk(); }      // a warning is heard out
+    if (talking?.urgent && !halt) Voice.resume?.(); else { toSay = toSay.filter(w => w.step || w.urgent); cut(); speakUp(); }      // a warning is heard out
   }
   if (!text) return;
+  if (i !== 'ignore') remember('Cook', text);
   if (halt) { hush(); X.paused = true; return cook && say([own('paused')]); }
   if (i === 'resume') { X.paused = false; return speakBeat(true); }
   if (cook && !X.paused && await about(text, i)) { if (out.detected) speakLanguage(out.lang); return; }
@@ -258,7 +262,7 @@ function mark(i, quiet) {                                                  // it
   if (i < 0 || put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); if (!quiet) { Sound.good(); buzz(); } X.shown = -1; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
   if (i === X.beat) enter(X.beat + 1, true); else setFloating();
 }
-const SHOTS = 3, SHOT_GAP = 700;                                            // so many pictures go with one look at the hands, so far apart (ms)
+const SHOTS = 3, SHOT_GAP = 1000;                                            // so many pictures go with one look at the hands, so far apart (ms)
 setInterval(() => { if (!X.real || X.phase !== 'cook' || X.paused || !BEATS[X.beat].add) { shots3 = []; return; } if (inView()) shots3 = [...shots3.slice(1 - SHOTS), picture(640, 0.75)]; }, SHOT_GAP);
 async function spot() {                                                    // what is the cook holding, and what is in the pan?
   const list = pending().filter(i => !(denied.get(BEATS[i].add) > now())), frames = [...shots3]; if (!inView() || !frames.length || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
@@ -299,7 +303,7 @@ function setFloating() {                                                  // eve
 }
 function enter(i, quick) {
   const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); while (put.has(X.beat) && X.beat < BEATS.length - 1) X.beat++; const b = BEATS[X.beat]; if (b.s !== same) X.guide = false; X.shown = -1; X.slow = false;
-  b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); handAngle = null; first = null; shots = [];
+  b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); handAngle = null; first = before = lastFrame = null;
   setFloating(); if (b.blend || b.end || b.off) stage.happen(b.then);
   if (!X.real) {
     Sound.fry(TEA ? (X.beat > 1 && !b.end && !b.off ? 0.004 : 0) : b.s === 2 || b.end ? 0 : X.beat < 2 ? 0 : 0.012);
@@ -408,7 +412,7 @@ function stirring(dt, t) {
 }
 
 // ---- the headset's cameras on a real pan ----
-const video = $('#eyes'); let stream = null, shots = [], first = null, busy = false;
+const video = $('#eyes'); let stream = null, first = null, busy = false;
 async function openCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } });
@@ -495,7 +499,7 @@ setInterval(async () => {
       X.off = k.off; X.miss = k.miss; setRing(k.x, k.y, k.z, k.r); turnTo(root.position); onlyRing(); X.phase = 'sure'; Sound.good(); say(words('ring'));
     } else if ((X.phase === 'cook' || X.phase === 'sure') && X.follows !== false) {
       const now = panNow(), f = facing(); if (f.angle > 35) return; let m = await search({ pan: now }), p = m?.pan; if (!m) return;
-      if (p.score < LEAST) { if (++lost < 6 || T() - (X.askedAt || 0) < 4) return; X.askedAt = T(); const q = await askPan(); if (!q?.box) return; p = fromBox(cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), q.box, now.y); if (!p || Math.abs(p.r - now.r) > 0.03 || Math.hypot(p.x - now.x, p.z - now.z) < 0.03) { moved = null; return; } if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.03) { goal = V(p.x, root.position.y, p.z); lost = 0; } moved = p; return; }      // out of sight for a while: ask the model, twice else lost = 0;
+      if (p.score < LEAST) { if (++lost < 6 || T() - (X.askedAt || 0) < 4) return; X.askedAt = T(); const q = await askPan(); if (!q?.box) return; p = (await crunch(q.data, q.w, q.h, q.head, { box: q.box, y: now.y }))?.pan; if (!p || Math.abs(p.r - now.r) > 0.03 || Math.hypot(p.x - now.x, p.z - now.z) < 0.03) { moved = null; return; } if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.03) { goal = V(p.x, root.position.y, p.z); lost = 0; } moved = p; return; }      // out of sight for a while: ask the model, twice else lost = 0;
       const far = Math.hypot(p.x - now.x, p.z - now.z); if (far < 0.006) { moved = null; return; }
       if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.012) { goal = V(p.x, root.position.y, p.z); lost = 0; }      // two looks agree: the pan was moved
       moved = p;
@@ -531,7 +535,7 @@ function shape() {                                                         // ev
 function letLoose(p) { const i = grabs.findIndex(g => g.p === p); if (i < 0) return; grabs.splice(i, 1); if (grabs[0]) { const o = grabs[0].p; grabs.length = 0; take(o); } }
 async function learn() {                                                   // the cook has shown where the pan is: how far off was the camera reckoned to be?
   X.follows = false; goal = null; const now = panNow(), seen = [], told = [];
-  for (let i = 0; i < 8 && told.length < 3 && stream; i++) { await new Promise(ok => setTimeout(ok, 400)); const q = await askPan(); if (!X.real || X.phase !== 'cook') return; if (!q?.box) continue; const cam = cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), p = fromBox(cam, q.box, now.y); if (p && Math.hypot(p.x - now.x, p.z - now.z) < 0.15) told.push(correction(cam, p, now)); }
+  for (let i = 0; i < 8 && told.length < 3 && stream; i++) { await new Promise(ok => setTimeout(ok, 400)); const q = await askPan(); if (!X.real || X.phase !== 'cook') return; if (!q?.box) continue; const cam = cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), p = (await crunch(q.data, q.w, q.h, q.head, { box: q.box, y: now.y }))?.pan; if (p && Math.hypot(p.x - now.x, p.z - now.z) < 0.15) told.push(correction(cam, p, now)); }
   if (told.length > 1) { const mid = k => told.map(v => v[k]).sort((a, b) => a - b)[told.length >> 1]; X.off = [X.off[0] + mid(0), X.off[1] + mid(1)].map(v => clamp(v, -7, 7)); try { localStorage.setItem('culnisense-camera-2', JSON.stringify(X.off)); } catch (_) {} X.follows = true; return; }
   for (let i = 0; i < 12 && seen.length < 4; i++) { await new Promise(ok => setTimeout(ok, 500)); if (!X.real || searching) continue; searching = true; const m = await search({ y: now.y, near: { x: now.x, z: now.z }, sizes: SIZES }).finally(() => { searching = false; }); if (m?.pan && m.pan.score > 0.75 && Math.abs(m.pan.r - now.r) < 0.02) seen.push(correction(cameraOf(m.head, 320, 240, { eye: eye(), off: X.off }), m.pan, now)); }
   if (seen.length < 3) return;                                             // not seen well enough: the ring stays where it was put
@@ -554,9 +558,9 @@ function grab(any) {                                                       // th
 async function lookAtPan() {                                               // one look at the food. Null: it could not be seen
   for (let n = 0; busy && n < 60; n++) await later(100);
   const b = BEATS[X.beat], c = chef, frame = grab(); if (!frame) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say next when it is done.' : 'Not watching: look at the pan'; return null; }
-  busy = true; const same = shots.at(-1) === frame, sentAt = performance.now(); first = first || frame; shots = [...shots.slice(-1), frame];      // same: the picture stands still, so it proves nothing new
+  busy = true; const same = lastFrame === frame, sentAt = performance.now(), frames = [...new Set([first || frame, before || lastFrame || frame, frame])]; first = first || frame; lastFrame = frame; before = null;      // the first of this step, one second ago, now. same: the picture stands still, so it proves nothing new
   try {
-    const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, cooked: Math.round(X.cooked / 1000), frames: shots.length > 1 ? [first, ...shots] : [frame] } });
+    const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, cooked: Math.round(X.cooked / 1000), frames } });
     under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + out.warning : ''}`, performance.now() - sentAt, frame);
     if ((c !== chef && !out.warning) || X.phase !== 'cook' || !X.real) return null;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
@@ -567,7 +571,7 @@ async function lookAtPan() {                                               // on
 }
 let warned = {};                                                           // the last warning that was spoken, and when
 function warn(out) {
-  const text = out.say || 'Something looks wrong. Turn off the flame.'; calm = 0; X.warn = { text, low: 'Turn the flame off first', at: Date.now() }; if (warned.text === text && Date.now() - warned.at < 15000) return;
+  const text = out.say || 'Something looks wrong. Turn off the flame.'; calm = 0; X.warn = { text, low: 'Turn the flame off first', at: X.warn?.text === text ? X.warn.at : Date.now() }; if (warned.text === text && Date.now() - warned.at < 15000) return;
   warned = { text, at: Date.now() }; buzz(1, 250); say([[text, out.say_lang === 'en-IN' && X.lang !== 'en-IN']], { urgent: true }); if (voiceOn) Voice.alarm();      // the beeps need no network; the words follow
 }
 async function watch() {
@@ -578,11 +582,12 @@ async function watch() {
   if (wetSeen >= 2 && chef.state(now()).hand !== 'water') act(chef.tap('water', now()));      // it was in the pan from the start
   act(chef.pan({ ...out, listed: out.listed && X.rises }, now(), X.cooked));                 // milk is done just as it threatens to boil over. Smoke is never a sign of "done"
 }
-let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0;           // while things go in, two looks at what is added for every look at the food itself
+let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, before = null, lastFrame = null;           // while things go in, two looks at what is added for every look at the food itself
 setInterval(() => {
   const b = BEATS[X.beat], t = now(); if (X.real && X.phase === 'cook' && !X.paused) X.cooked += Math.min(5000, t - tickAt); tickAt = t;
-  if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && !X.warn && b.add && stream?.active && spots++ % 3 !== 2) return spot();
-  if (t - watchedAt > (chef ? chef.gap() : 2500) - 100) { watchedAt = t; watch(); }
+  if (busy) return; const due = t - watchedAt > (chef ? chef.gap(t) : 2500) - 100;
+  if (X.real && X.phase === 'cook' && !X.paused && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) { if (spots % 3 === 2) before = grab(); return spot(); }      // also while a warning stands, once it has been heard
+  if (due) { watchedAt = t; watch(); } else if (X.real && X.phase === 'cook') before = grab();
 }, 1000);
 
 // ---- hands, controllers and the mouse all do the same thing: point and press ----
