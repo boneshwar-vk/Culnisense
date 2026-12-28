@@ -14,8 +14,8 @@ var Chef = (() => {
   // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long the recipe says it takes.
   // rises: something in it can boil over, such as milk
   function step({ items = [], later = [], look = true, minutes = 0, rises = false, now = 0 } = {}) {
-    const put = new Set(), told = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
-    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = false;      // hand: what is being held. open: the question that waits for an answer
+    const put = new Set(), told = new Set(), held = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
+    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = false, hold = 0;      // hand: what is being held. open: the question that waits for an answer
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
     const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
     const ask = (say, t, id) => { open = { say, id, t }; return id === undefined ? { say } : { say, id }; };
@@ -27,12 +27,13 @@ var Chef = (() => {
     }
     // A look at the hands and into the pan. out: { held, held_id: an id | 'other' | '', guessed, sure, added: [ids], in_pan: [ids] }
     function seen(out, t) {
-      if (s.over) return []; const acts = [], id = out.held_id || '', known = has(id) && !put.has(id) && !not(id, t);
+      if (s.over) return []; const acts = [], what = String(out.held || '').toLowerCase(), old = out.held_id === 'other' && items.some(i => put.has(i.id) && what.includes(i.name.toLowerCase()));      // old: the bottle of what is already in
+      const id = old ? '' : out.held_id || '', known = has(id) && !put.has(id) && !not(id, t);
       for (const i of out.added || []) if (!put.has(i) && !not(i, t)) acts.push(...goesIn(i, t));
       if (acts.length) return acts;
       if (known) {
         odd = 0; const sure = !out.guessed && out.sure === 'high';
-        if (!hand || hand.id !== id) { if (hand && hand.yes) return acts; hand = { id, n: 1, sure, yes: false }; acts.push({ show: id }); }      // the cook has said what it is: their word counts
+        if (!hand || hand.id !== id) { if (hand && hand.yes) return acts; hand = { id, n: 1, sure, yes: false }; held.add(id); acts.push({ show: id }); }      // the cook has said what it is: their word counts
         else { hand.n++; hand.sure = hand.sure || sure; }
         if (hand.n >= (hand.sure ? 4 : 2) && !hand.yes && !told.has(id)) {      // sure: it lights up on the screen, and is named aloud only when they go on holding it, as if waiting for an answer
           if (hand.sure) { told.add(id); last = { id, t }; acts.push({ say: 'held', id }); }
@@ -48,12 +49,13 @@ var Chef = (() => {
       if (hand && id) hand.gone = false;
       return acts.concat(both(out, t));
     }
-    function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if nobody saw it go in
-      const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, !!(hand && hand.id === i))); lastIn = now; return acts;
+    function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if it was never seen in the hand
+      const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, held.has(i))); lastIn = now; return acts;
     }
     // A look at the food. out: { status, view, warning }, as from /api/watch. cooked: the time this step has been cooking, in ms
     function pan(out, t, cooked) {
-      if (s.over) return []; warned = !!out.warning && !out.listed; close = !!out.soon || !!out.warning;
+      if (s.over) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
+      close = !!out.soon || !!out.warning;
       s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0;
       if (s.ready >= (minutes && cooked < minutes * 24000 ? 4 : 2)) return finish(t, true);      // far earlier than the recipe says: look twice as often before believing it
       if (rises && !out.warning && s.ready === 0 && (out.soon || (minutes && cooked >= minutes * 36000)) && may('soon', t, 1e9)) return [{ say: 'soon' }];
@@ -69,7 +71,7 @@ var Chef = (() => {
     const gap = () => close || (rises && minutes && s.time >= minutes * 30000) || s.ready ? 1000 : 2500;
     function finish(t, bySight) {                                    // it looks done, or they say it is: was everything put in?
       const gone = left(), hidden = gone.filter(i => HIDDEN.test(i.id) && i.id !== 'water'), acts = gone.filter(i => !hidden.includes(i)).flatMap(i => goesIn(i.id, t, false));
-      if (hidden.length && waits(t) && open.say === 'missing') return acts;
+      if (hidden.length && ((waits(t) && open.say === 'missing') || (bySight && t < hold))) return acts;
       if (hidden.length && may('missing:' + hidden[0].id, t, 1e9)) return [...acts, ask('missing', t, hidden[0].id)];
       return [...acts, ...over(bySight)];
     }
@@ -91,7 +93,7 @@ var Chef = (() => {
     }
     function no(t) {
       const w = waits(t); if (s.over) return []; open = null;
-      if (w && w.say !== 'ask') { s.ready = 0; s.notyet = s.time + Math.max(60000, minutes * 30000); if (w.say === 'missing') asked.delete('missing:' + w.id); return []; }
+      if (w && w.say !== 'ask') { s.ready = 0; s.notyet = s.time + Math.max(60000, minutes * 30000); if (w.say === 'missing') { asked.delete('missing:' + w.id); hold = t + 40000; } return []; }
       const id = w ? w.id : last && t - last.t < 20000 ? last.id : ''; if (!id) return null;                                                       // not about an ingredient
       denied.set(id, t + 12000); told.delete(id); const was = put.delete(id); hand = null; lastIn = []; last = null; asked.set('what', t);
       return [...(was ? [{ unput: id }] : []), { show: '' }, ask('what', t)];
