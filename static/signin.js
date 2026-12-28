@@ -1,5 +1,5 @@
-// Signing in, before the first page. With GOOGLE_CLIENT_ID on the server it is Google's own button, checked by the server
-// (app/accounts.py). Without it, a name and an email that stay in this browser. Nobody has to: "Try without signing in" is always there.
+// Signing in, from the profile page. Nobody has to: the app opens without it. With GOOGLE_CLIENT_ID on the server it is Google's own button, checked by the server
+// (app/accounts.py). Without it, a name and an email that stay in this browser.
 const Account = (() => {
   const KEY = 'culnisense-account', $ = id => document.getElementById(id);
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return a && (a.guest || typeof a.email === 'string') ? a : null; } catch (_) { return null; } };
@@ -43,10 +43,10 @@ const Account = (() => {
     const id = S.cfg.google || ''; $('signway').hidden = false; $('signform').hidden = !!id; $('google').hidden = $('googlenote').hidden = !id; say('');
     if (id) withGoogle(id);
   }
-  if (me) { show(false); hello(); } else ask();
+  hello();
 
   return {
     get me() { return me; }, ask,
-    leave() { try { window.google?.accounts.id.disableAutoSelect(); } catch (_) {} keep(null); hello(); tell('account'); ask(); }
+    leave() { try { window.google?.accounts.id.disableAutoSelect(); } catch (_) {} keep(null); hello(); tell('account'); }
   };
 })();

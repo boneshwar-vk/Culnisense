@@ -55,6 +55,7 @@ class Without(unittest.TestCase):
         texts = json.loads((STATIC / "strings.json").read_text(encoding="utf-8"))["en"]
         for part in ('id="signin"', 'id="google"', 'id="guest"', 'src="/static/signin.js"'):
             self.assertIn(part, page)
+        self.assertRegex(page, r'<section id="signin"[^>]* hidden>')            # the app opens without it
         self.assertNotIn('type="password"', page + code)                   # never asked for
         for key in ("signin", "signwhy", "youremail", "signlocal", "signguest", "signwait", "signfail", "account", "signedout", "signout"):
             self.assertIn(key, texts)

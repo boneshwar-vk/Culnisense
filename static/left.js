@@ -198,7 +198,7 @@ function chatLines(chat) {
   };
   const code = Object.assign(word('a', 'srccode', 'link'), { href: 'https://github.com/boneshwar-vk/Culnisense', target: '_blank', rel: 'noopener', style: 'display:inline-flex;align-items:center' });
   const nameTitle = word('label', 'yourname'); nameTitle.htmlFor = 'myname';
-  const who = el('p', 'l-big'), mail = el('p', 'mist'), way = button('soft', () => Account.me?.guest ? Account.ask() : Account.leave(), el('span'));
+  const who = el('p', 'l-big'), mail = el('p', 'mist'), way = button('soft', () => !Account.me || Account.me.guest ? Account.ask() : Account.leave(), el('span'));
   put($('v-profile'), word('h1', 'profile'), part('account', who, mail, way),
     put(el('section', 'l-part l-pair'), put(el('h2'), nameTitle), put(el('div'), nameField, word('p', 'namewhere', 'mist'))),
     part('mylang', heardLast, word('p', 'langfollows', 'mist')), part('cooked', cookedNone, cooked), looks,

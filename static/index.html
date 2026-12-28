@@ -53,7 +53,7 @@
   <span class="go soft primary" data-t="begin">Tap anywhere to start</span>
 </button>
 
-<section id="signin" aria-labelledby="signhead">
+<section id="signin" aria-labelledby="signhead" hidden>
   <strong>Culnisense</strong>
   <h1 id="signhead" data-t="signin">Sign in</h1>
   <p class="lead" data-t="signwhy"></p>
@@ -70,7 +70,6 @@
   </div>
   <p id="signsay" class="mist" role="status">One moment…</p>
 </section>
-<script>try { document.getElementById('signin').hidden = !!localStorage.getItem('culnisense-account'); } catch (_) {}</script>
 
 <div id="app">
   <aside id="left" aria-label="Menu"></aside>

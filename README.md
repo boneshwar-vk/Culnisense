@@ -261,7 +261,7 @@ port private. While this is on, Token Factory is not used.
 ## Privacy and safety
 
 - Camera frames, photos of packs and speech go to Sarvam (camera pictures to your own GPU, if you set one) to be processed. The app does not save them.
-- Signing in is optional. With Google, your name, email and Google's number for the account are kept in the server's database, nothing else; the app never sees a password. Without Google, the name and email stay in your browser.
+- Signing in is optional and sits in Profile. With Google, your name, email and Google's number for the account are kept in the server's database, nothing else; the app never sees a password. Without Google, the name and email stay in your browser.
 - Your history, saved dishes, videos and kitchen inventory stay in your browser. Playing a YouTube video contacts YouTube.
 - It saves recipes you add, private to their link, and the text of a reply when you press "That sounded wrong".
 - A review (stars, words, and a name if you give one) is public. It is kept on the server with a hash of a random key that only your
