@@ -4,6 +4,7 @@
   "bulbul:v4-flash": {"product": "Bulbul (speaks)", "per_1000_characters": 2},
   "bulbul:v4-pro": {"product": "Bulbul (speaks)", "per_1000_characters": null},
   "sarvam-translate:v1": {"product": "Sarvam Translate", "per_1000_characters": 2},
+  "mayura:v1": {"product": "Mayura", "per_1000_characters": 2},
   "saaras:v4": {"product": "Saaras (hears)", "per_minute": 0.49},
   "sarvam-105b": {"product": "Sarvam 105B", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},
   "sarvam-105b-conversations": {"product": "Sarvam 105B", "per_million_tokens_in": null, "per_million_tokens_cached": null, "per_million_tokens_out": null},

@@ -163,7 +163,7 @@ class Tests(unittest.TestCase):
 
     def test_warning_is_given_in_english_when_translation_fails(self):
         VISION["warning"] = "listed"
-        with mock.patch.object(brain.sv, "translate", side_effect=RuntimeError):
+        with mock.patch.object(brain.sv, "translate", side_effect=RuntimeError), mock.patch.object(brain.sv, "_talk", side_effect=RuntimeError):
             out = c.post("/api/watch", json={"lang": "bn-IN", "recipe_id": "tea", "step": 0, "frames": [IMG]}).json()
             partial = c.get("/api/recipes/lemon-rice?lang=bn-IN").json()["partial"]
         VISION["warning"] = "no"

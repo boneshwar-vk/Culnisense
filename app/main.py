@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
 from starlette.exceptions import HTTPException as NotAllowed
-from . import accounts, brain, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
+from . import accounts, brain, colloquial, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
 from .spoken import spoken
 
 docs = {} if config.API_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
@@ -388,7 +388,7 @@ def speak(body: Say):
 
 
 def say(text: str, lang: str, translate: bool) -> dict:
-    text = brain.tr(text, lang) if translate else text
+    text = "\n".join(colloquial.talk(line, lang) for line in (brain.tr(text, lang) if translate else text).split("\n"))      # the last step before the voice. The page is told these words, to know its own echo
     # The voice says "tablespoons" where the page shows "tbsp".
     # Each line is its own clip, so a step is found in the cache whatever is said before it.
     parts = [p for line in text.split("\n") for p in re.findall(r".{1,480}(?:\s|$)|\S{1,480}", spoken(line, lang))]

@@ -162,6 +162,31 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
     return res.translated_text
 
 
+# Product: Mayura, which can translate the way people talk. Sarvam Translate is formal only, so it does the page and this does what is said aloud.
+@traced('Mayura', "mayura:v1, modern-colloquial")
+def _talk(text: str, target: str) -> str:
+    res = _ask("talk", lambda options: client().text.translate(
+        input=text, source_language_code="en-IN", target_language_code=target, model="mayura:v1", mode="modern-colloquial",
+        speaker_gender="Male" if target == "pa-IN" else "Female", request_options=options))
+    meter.add("mayura:v1", characters=len(text))
+    return res.translated_text
+
+
+def translate_talk(text: str, target: str) -> str:
+    """From English into everyday speech. If that model has no answer, the formal one is better than none."""
+    if not text or target == "en-IN":
+        return text
+    if len(text) <= 1000:
+        try:
+            if out := _talk(text, target):
+                return out
+        except (Told, httpx.TimeoutException):
+            raise
+        except Exception as e:
+            print("Mayura skipped:", type(e).__name__)
+    return translate(text, target)
+
+
 # Product: Token Factory (open-weight vision model on Sarvam infrastructure)
 @traced('Vision', lambda: config.VISION_LOCAL_MODEL + " (own GPU)" if config.VISION_BASE_URL else config.VISION_MODEL + " on Token Factory")
 def see(system: str, text: str, images: list[str], kind: str = "watch") -> dict:

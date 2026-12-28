@@ -92,6 +92,7 @@ Confirmed working against the live API with `python -m scripts.check_apis`:
 | Token Factory | Watches the pan with an open-weight vision model | [`sarvam_api.see`](app/sarvam_api.py), [`prompts/eyes_watch.txt`](app/prompts/eyes_watch.txt) |
 | Sarvam Prism | Second opinion before announcing that a step is done | [`brain.judge`](app/brain.py) |
 | Sarvam Translate | Screens and recipes in 11 languages, many lines in one call | [`sarvam_api.translate`](app/sarvam_api.py) |
+| Mayura | What is said aloud, in its colloquial mode. The last step before the voice turns written lines into the way people talk at home | [`sarvam_api.translate_talk`](app/sarvam_api.py), [`colloquial.py`](app/colloquial.py) |
 | Dictate | Speak your own recipe, with cooking words | [`sarvam_api.dictate`](app/sarvam_api.py) |
 | Document AI | Reads scanned PDF and photo recipes | [`sarvam_api.read_document`](app/sarvam_api.py) |
 

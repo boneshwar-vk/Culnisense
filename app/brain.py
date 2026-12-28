@@ -5,7 +5,7 @@ from contextvars import copy_context
 from collections import deque
 import hashlib, json, threading, time, uuid
 import httpx
-from . import config, foods, meter, notes, places, sarvam_api as sv, store, trace
+from . import colloquial, config, foods, meter, notes, places, sarvam_api as sv, store, trace
 from .prompts import load
 
 LANG_NAMES = {"kn-IN": "Kannada", "ta-IN": "Tamil", "hi-IN": "Hindi", "en-IN": "English", "te-IN": "Telugu",
@@ -14,10 +14,10 @@ LANG_NAMES = {"kn-IN": "Kannada", "ta-IN": "Tamil", "hi-IN": "Hindi", "en-IN": "
 
 
 def tr(text: str, lang: str) -> str:
-    """Translate from English, cached so each line costs one call."""
+    """Translate one line from English, the way it is said aloud, cached so it costs one call. A whole page goes through tr_many."""
     if not text or lang == "en-IN" or not config.HAS_KEY:
         return text
-    return store.cached(f"tr|{lang}|{text}", lambda: sv.translate(text, lang))
+    return store.cached(f"tr|{lang}|{text}", lambda: sv.translate_talk(text, lang))
 
 
 def _batches(texts: list[str], size: int = 20, chars: int = 1500):
@@ -236,7 +236,7 @@ def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", questio
     else:
         out += notes.find(question)
     return (out + (f"{eyes}\n" if eyes else "") + (f"Talk so far: {talk}\n" if talk else "")
-            + f"Language tag: {lang} ({LANG_NAMES[lang]})\n")
+            + f"Language tag: {lang} ({LANG_NAMES[lang]}). Talk in {colloquial.HOW[lang]}\n")
 
 
 def going_in(recipe: dict, step: int) -> str:
@@ -586,7 +586,7 @@ def name_added(heard: str, items: dict[str, str]) -> str:
 
 def look(question: str, frame: str, lang: str, step: str = "") -> str:
     out = sv.see(load("eyes", "eyes_look"), (f"Step: {step}\n" if step else "") + f"Question: {question}", [frame])
-    return sv.translate(str(out.get("answer") or "I can't tell from here."), lang)
+    return sv.translate_talk(str(out.get("answer") or "I can't tell from here."), lang)
 
 
 def camera_check(frame: str, lang: str) -> dict:
