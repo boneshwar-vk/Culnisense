@@ -48,6 +48,8 @@ class BargeTests(unittest.TestCase):
     def test_everything_else_stops_it(self):
         self.all(each(ORDERS), "stop", intent="question")
         self.all(each(STOPS), "stop", intent="question")
+        self.all(["जीरा डाल दिया।", "சீரகம் போட்டாச்சு.", "I added the cumin"], "stop", intent="yes")
+        self.all(["yes yes absolutely fine by me", "हाँ हाँ ठीक है चलेगा"], "keep", intent="yes")
 
     def test_stop_and_danger_win_even_if_the_model_heard_noise(self):
         self.all(each(STOPS), "stop", intent="ignore")
