@@ -1,0 +1,104 @@
+// When Culnisense speaks at the stove, and when a step is over. One set of rules for the phone (app.js, added.js) and for AR (xr/xr.js).
+// Nothing here touches the page, the clock or the network: what was seen, heard or pressed goes in, and what to do comes out, as a list of
+//   { say: 'step' }           the step now, with its number            { say: 'held', id }     it is sure what the cook holds: "That is the sugar."
+//   { say: 'ask', id }        not sure: "Is it sugar?"                 { say: 'what' }         no idea: "What is it?"
+//   { say: 'in', id }         it went into the pan: "Sugar is in."     { say: 'later', id }    it belongs to a later step
+//   { say: 'missing', id }    "Did you add the salt?"                  { say: 'done?' }        "Is this step done?"
+//   { say: 'notyet' }         they said next, and the pan says no      { put: id }  { unput: id }  { show: id or '' }  for the screen
+//   { next: true, seen }      the step is over. seen: by the camera, not because the cook said so
+// Apart from these the app speaks only when it is asked something, when there is danger, and when it is stopped or the dish is done.
+var Chef = (() => {
+  const HIDDEN = /^(sugar|salt|sweet|jaggery|hing|water)/;          // once in the pan no camera can see these
+  const ANSWER = 25000, AGAIN = 60000;                               // how long a question waits for its answer, and when the same one may be asked again
+  // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long it takes
+  function step({ items = [], later = [], look = true, minutes = 0, now = 0 } = {}) {
+    const put = new Set(), told = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false };
+    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false;      // hand: what is being held. open: the question that waits for an answer
+    const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
+    const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
+    const ask = (say, t, id) => { open = { say, id, t }; return id === undefined ? { say } : { say, id }; };
+    const waits = t => open && t - open.t < ANSWER ? open : null;
+    const over = seen => { s.over = true; open = null; return [{ next: true, seen }]; };
+    function goesIn(id, t, aloud = true) {
+      if (!has(id) || put.has(id)) return []; put.add(id); lastPut = t; last = { id, t }; if (hand && hand.id === id) hand = null; if (open && open.id === id) open = null; s.ready = 0;
+      return [{ put: id }, { show: '' }, ...(aloud ? [{ say: 'in', id }] : [])];
+    }
+    // A look at the hands and into the pan. out: { held, held_id: an id | 'other' | '', guessed, sure, added: [ids], in_pan: [ids] }
+    function seen(out, t) {
+      if (s.over) return []; const acts = [], id = out.held_id || '', known = has(id) && !put.has(id) && !not(id, t);
+      for (const i of out.added || []) if (!put.has(i) && !not(i, t)) acts.push(...goesIn(i, t));
+      if (acts.length) return acts;
+      if (known) {
+        odd = 0; const sure = !out.guessed && out.sure === 'high';
+        if (!hand || hand.id !== id) { if (hand && hand.yes) return acts; hand = { id, n: 1, sure, yes: false }; acts.push({ show: id }); }      // the cook has said what it is: their word counts
+        else { hand.n++; hand.sure = hand.sure || sure; }
+        if (hand.n >= 2 && !hand.yes && !told.has(id)) {            // seen twice: they are showing it. What goes straight in needs no words before it
+          if (hand.sure) { told.add(id); last = { id, t }; acts.push({ say: 'held', id }); }
+          else if (!waits(t) && may('ask:' + id, t)) { last = { id, t }; acts.push(ask('ask', t, id)); }
+        }
+      } else if (id === 'other' && !(hand && hand.yes)) {
+        if (++odd >= 3 && !waits(t)) { odd = 0; const l = later.find(i => String(out.held || '').toLowerCase().includes(i.name.toLowerCase())); if (l ? may('later:' + l.id, t) : left().length && out.sure !== 'low' && may('what', t)) acts.push(l ? { say: 'later', id: l.id } : ask('what', t)); }
+      } else if (!id) {
+        odd = 0; if (hand && hand.gone && (hand.sure || hand.yes || hand.n >= 2) && out.gone !== 'back') return [...acts, ...goesIn(hand.id, t)];      // it was held over the pan, and now the hand is empty
+        if (hand) hand.gone = true;                                  // one look without it can be a hand in the way
+        return acts.concat(both(out, t));
+      }
+      if (hand && id) hand.gone = false;
+      return acts.concat(both(out, t));
+    }
+    function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if nobody saw it go in
+      const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, !!(hand && hand.id === i))); lastIn = now; return acts;
+    }
+    // A look at the food. out: { status, view, warning }, as from /api/watch. cooked: the time this step has been cooking, in ms
+    function pan(out, t, cooked) {
+      if (s.over) return []; warned = !!out.warning && !out.listed;
+      s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0;
+      if (s.ready >= 2) return finish(t, true);
+      return time(t, cooked);
+    }
+    // The time alone never moves a step on: it makes the app ask, once in a while.
+    function time(t, cooked) {
+      if (s.over || warned || waits(t) || hand) return [];
+      const due = minutes ? cooked >= minutes * 60000 * (look ? 1.5 : 1) : !look && !left().length && t - lastPut > 12000;
+      return due && may('done?', t, Math.max(AGAIN * 2, minutes * 20000)) ? [ask('done?', t)] : [];
+    }
+    function finish(t, bySight) {                                    // it looks done, or they say it is: was everything put in?
+      const gone = left(), hidden = gone.filter(i => HIDDEN.test(i.id) && i.id !== 'water'), acts = gone.filter(i => !hidden.includes(i)).flatMap(i => goesIn(i.id, t, false));
+      if (hidden.length && waits(t) && open.say === 'missing') return acts;
+      if (hidden.length && may('missing:' + hidden[0].id, t, 1e9)) return [...acts, ask('missing', t, hidden[0].id)];
+      return [...acts, ...over(bySight)];
+    }
+    // "Next" was said. out: a fresh look at the pan, or null without a camera. The second time it always moves on: the cook decides.
+    function next(out, t) {
+      if (s.over) return []; const w = waits(t); if (w && ['notyet', 'done?', 'missing'].includes(w.say)) return over(false);
+      if (out && out.status === 'ready') return finish(t, true);
+      if (out && out.status === 'not_yet') return [ask('notyet', t)];
+      return [ask('done?', t)];
+    }
+    // yes and no answer the question that waits. Without one, a yes means nothing, and a no takes back the last name
+    function yes(t) {
+      const w = waits(t); if (!w || s.over) return []; open = null;
+      if (w.say === 'ask') { if (hand && hand.id === w.id) { hand.yes = true; told.add(w.id); return hand.gone ? goesIn(w.id, t) : []; } return goesIn(w.id, t); }
+      if (w.say === 'missing') return [...goesIn(w.id, t, false), ...finish(t, true)];
+      if (w.say === 'done?') return finish(t, false); if (w.say === 'notyet') return over(false);
+      return [];
+    }
+    function no(t) {
+      const w = waits(t); if (s.over) return []; open = null;
+      if (w && w.say !== 'ask') { s.ready = 0; if (w.say === 'missing') asked.delete('missing:' + w.id); return []; }
+      const id = w ? w.id : last && t - last.t < 20000 ? last.id : ''; if (!id) return null;                                                       // not about an ingredient
+      denied.set(id, t + 12000); told.delete(id); const was = put.delete(id); hand = null; lastIn = []; last = null; asked.set('what', t);
+      return [...(was ? [{ unput: id }] : []), { show: '' }, ask('what', t)];
+    }
+    // The cook named it, asked for or not. holds: "this is butter" while showing it. Otherwise it has been added
+    function named(id, t, holds = !!hand && !hand.gone) {
+      if (!has(id) || s.over) return []; denied.delete(id); if (open && ['ask', 'what', 'missing'].includes(open.say)) open = null; last = { id, t };
+      if (put.has(id)) return []; if (holds) { hand = { id, n: 2, sure: true, yes: true }; told.add(id); return [{ show: id }]; }
+      return goesIn(id, t);
+    }
+    const tap = (id, t) => put.has(id) ? (put.delete(id), [{ unput: id }]) : goesIn(id, t, false);
+    return { seen, pan, time, next, yes, no, named, tap, left, state: t => ({ put: [...put], hand: hand && hand.id, open: (waits(t) || {}).say || '', ready: s.ready, over: s.over }) };
+  }
+  return { step, HIDDEN };
+})();
+if (typeof module !== 'undefined') module.exports = Chef;
