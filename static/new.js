@@ -12,7 +12,7 @@
   }
   function unfinished() {
     const c = Records.all().find(Records.canContinue);
-    return c && put(el('section', 'n-on'), put(el('div'), el('p', 'mist', S.t.continue), el('h2', '', known(c.dish)?.name || c.name), el('p', 'mist', `${S.t.step} ${c.step + 1} / ${c.steps}`)),
+    return c && put(el('section', 'n-on'), put(el('div'), el('p', 'mist', S.t.continue), el('h2', '', Records.dishName(c.dish, c.name)), el('p', 'mist', `${S.t.step} ${c.step + 1} / ${c.steps}`)),
       button('on', 'soft primary', () => resumeChat(c.id), S.t.resume));
   }
   function dishes() {

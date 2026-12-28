@@ -44,11 +44,12 @@ With a real stove: say **"tea"** and point the camera at the pan.
 | **Watches the pan** | Says when a step is done by how it looks, not by the clock. Ask "how should it look?" at any step |
 | **Says when it is not sure** | Only a sure "done", twice in a row, moves you on. Otherwise it asks you to stir or look |
 | **Warns you** | Speaks up at once if it sees a boil-over, heavy smoke or flames in the pan, in your language or, if translation fails, in English |
-| **Any Indian language, no setting** | Speak Tamil, and it answers in Tamil. "Next" or "okay" never switch the language |
-| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait" |
+| **Any Indian language, no setting** | Speak Tamil, and it answers in Tamil, and every dish, step and button changes with it. The words for ten languages ship with the app. "Next" or "okay" never switch the language |
+| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait". "Open the inventory", "South Indian food" or "go back" turns the pages too. One tap switches the voice off |
 | **Your own recipes** | Type, paste, speak, or upload a PDF or photo. It becomes a dish with steps |
-| **Knows your kitchen** | **Inventory** is a rack of masalas, dals, milk products, vegetables and more. Photograph a pack, check what was read, and it keeps the amount, the made date and the expiry. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
+| **Knows your kitchen** | **Inventory** is a kitchen cupboard with nine shelves: masalas, dals, milk products, vegetables and more. Open one and its doors swing shut and open again with what is on that shelf, how much is left and until when. A red sign means expired, a yellow one means use it soon. Photograph a pack, check what was read, and it keeps the amount, the made date and the expiry. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
 | **Remembers** | Every dish keeps its entire conversation, and an unfinished one can be continued. Kept in your browser only |
+| **Search in pictures** | Photos and short reels by what is trending, high in protein, quick or right for the day. It forgives spelling ("panner", "biriyani") and keeps your last searches |
 | **A recipe site around it** | Browse 49 dishes by kitchen (South, North, East, West, Jain, vrat, street food, sweets), by meal and by time, or follow a week plan with its shopping list. Cooks can rate a dish and leave a tip |
 | **Shows its work** | The **Under the hood** panel lists every model call, with what was sent, what came back and how long it took |
 
@@ -128,13 +129,21 @@ Open http://localhost:8000/app and tap once (http://localhost:8000 is the home p
 | `python -m scripts.check_apis` | One live call to each Sarvam product |
 | `python -m scripts.eval_live` | Measures the deployed app: the camera on the sample video, 10 languages, speed |
 | `bash scripts/mac_benchmark.sh` | Compares four open vision models with today's, on a Mac ([details](benchmark_vision.md)) |
-| `python -m scripts.translate_all` | Translates the screens and recipes once, so no language waits for it |
+| `python -m scripts.small_pictures` | Makes the small copies of the dish pictures for the tiles, after a picture has changed |
+| `python -m scripts.translate_all` | Translates what is new or changed in the screens and recipes into `app/translations.json` |
 
 ## Using it by voice
 
 "Tomato rice", "start cooking", "next", "previous", "repeat", "wait", "resume", "stop", "what is in the pan?", "read the expiry
 date", or any cooking question. While the app is speaking, only "stop", "wait" and questions ("it's burning!") are acted on, and
 it ignores its own voice.
+
+**Pages, too.** While nothing is on the stove: "open the inventory", "open the milk products", "what is expired", "show me South
+Indian food", "open saved", "scroll down", "go back". Plain orders like these are recognised on the server without a model call
+([`app/places.py`](app/places.py)), also by the names on the labels in the cook's language; anything put differently goes to the
+voice model. The microphone listens from the first tap on. Tap the signal at the foot of the page to switch it off or on.
+
+Short forms are written on the screen and said in full: "2 tbsp" is heard as "2 tablespoons" ([`app/spoken.py`](app/spoken.py)).
 
 ## How the language is chosen
 
@@ -146,7 +155,9 @@ There is no language setting. Each thing the cook says decides the language of t
 3. **Commands and fillers never change the language.** "Next" in a Marathi conversation stays Marathi. This goes by meaning, not a word list.
 4. **Sarvam 105B** answers in that language, and **Bulbul** speaks it. Screens and steps follow through Sarvam Translate.
 
-Choosing the language adds no model call: the tag comes back with the transcript.
+Choosing the language adds no model call: the tag comes back with the transcript. The texts of the app and the 49 recipes are in
+[`app/translations.json`](app/translations.json) already, so a new language is there at once; only what is new, such as your own recipe, is
+translated while you wait. Speakers are welcome to correct a line there.
 
 ## The screen
 
@@ -157,7 +168,7 @@ Choosing the language adds no model call: the tag comes back with the transcript
 | Right | Share, then Recipe (ingredients, steps), Images and Videos of the dish |
 
 Plain HTML, CSS and JavaScript, no build step. `static/app.js` holds cooking and voice; `home.js`,
-`new.js`, `left.js`, `side.js`, `pantry.js`, `reviews.js` and `credits.js` hold the pages and panels around it; `records.js`
+`new.js`, `left.js`, `side.js`, `explore.js` (search), `pantry.js`, `reviews.js` and `credits.js` hold the pages and panels around it; `steer.js` opens them by voice; `records.js`
 keeps the history and `stock.js` the kitchen inventory in the browser. The home page and the six dish pages are in
 `static/landing/`; their words are in `dishes.json`.
 

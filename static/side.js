@@ -86,7 +86,7 @@ const Side = (() => {
     icons.share.title = S.t.share; icons.share.setAttribute('aria-label', S.t.share);
     box.setAttribute('aria-labelledby', 'side-' + tab);
   }
-  const nameOf = id => ((S.items || []).find(r => r.id === id) || {}).name || '';
+  const nameOf = id => Records.dishName(id);
   const lost = id => [el('p', 'mist', S.t.sidefail), button('link', () => { delete failed[id + '|' + S.lang]; render(); }, S.t.tryagain)];
 
   // ---- docs ----
@@ -137,12 +137,12 @@ const Side = (() => {
       if (snap || big.key === 'dish') {
         const f = el('figure', 'large ' + (snap ? '' : look)), frame = el('div', 'frame');
         frame.append(photo(snap ? snap.url : m.image, snap ? S.t.yourpan : r.name, () => f.replaceWith(el('p', 'mist', S.t.nopicture))));
-        f.append(frame, el('figcaption', '', snap ? `${S.t.yourpan}, ${stepName(snap).toLocaleLowerCase()}` : m.credit || r.name));
+        f.append(frame, el('figcaption', '', snap ? `${S.t.yourpan}, ${stepName(snap).toLocaleLowerCase()}` : m.credit ? Local.line(m.credit) : r.name));
         return [close, f];
       }
       big = null;
     }
-    const out = [m.image ? picture(r.id, 'dish', m.image, r.name, 'whole ' + look, m.credit) : el('p', 'mist', S.t.nopicture)];
+    const out = [m.image ? picture(r.id, 'dish', m.image, r.name, 'whole ' + look, m.credit && Local.line(m.credit)) : el('p', 'mist', S.t.nopicture)];
     if (snaps.length) {
       const grid = el('div', 'side-grid');
       grid.append(...snaps.map((s, n) => picture(r.id, n, s.url, `${S.t.yourpan}, ${stepName(s)}`, '', stepName(s))));
@@ -232,7 +232,8 @@ const Side = (() => {
   // ---- share: words and links only, never a camera picture ----
   const ingredientsText = r => [r.name, ...r.ingredients.map(i => '- ' + i)].join('\n');
   const recipeText = r => [ingredientsText(r), '', S.t.stepshead, ...r.steps.map((s, i) => `${i + 1}. ${words(s)}`)].join('\n');
-  const chatText = c => [c.name, ...c.lines.map(l => `${l.who === 'you' ? S.t.you : 'Culnisense'}: ${l.text}`)].filter(Boolean).join('\n');
+  const chatName = c => Records.dishName(c.dish, c.name) || 'Culnisense';
+  const chatText = c => [chatName(c), ...c.lines.map(l => `${l.who === 'you' ? S.t.you : 'Culnisense'}: ${l.text}`)].filter(Boolean).join('\n');
   async function put(text) { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } }
   function flash(b, key, back) {
     clearTimeout(b.timer); b.dataset.busy = 1; b.textContent = said.textContent = S.t[key];
@@ -260,7 +261,7 @@ const Side = (() => {
   }
   function shareShown(b) {
     const chat = chatShown(), id = shown(), r = id && body(id);
-    if (chat) return send({ title: chat.name || 'Culnisense', text: chatText(chat) }, b, 'share');
+    if (chat) return send({ title: chatName(chat), text: chatText(chat) }, b, 'share');
     if (id && (S.items || []).some(d => d.id === id) && !ownBody(id))
       return send({ title: r ? r.name : nameOf(id), url: `${location.origin}/app/${encodeURIComponent(id)}` }, b, 'share');
     if (r) return send({ title: r.name, text: recipeText(r) }, b, 'share');    // an own recipe is not on the server for others
@@ -277,7 +278,7 @@ const Side = (() => {
   });
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && (big || player)) { e.stopPropagation(); closePlayer(); big = null; render(); } });
   render();
-  return { shareChat: (chat, b, back) => send({ title: chat.name || 'Culnisense', text: chatText(chat) }, b, back), youtubeId };
+  return { shareChat: (chat, b, back) => send({ title: chatName(chat), text: chatText(chat) }, b, back), youtubeId };
 })();
 // Left's Share of an old chat. Pass the pressed button and the key of its word, and it says "Text copied" for 3 seconds.
 function shareChat(chat, button = null, back = 'share') { return Side.shareChat(chat, button, back); }

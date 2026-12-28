@@ -2,7 +2,7 @@
 import re
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
-import hashlib, json, threading, uuid
+import hashlib, json, threading, time, uuid
 from . import config, notes, places, sarvam_api as sv, store, trace
 from .prompts import load
 
@@ -38,19 +38,35 @@ def _tr_batch(batch: list[str], lang: str):
             store.cached(f"tr|{lang}|{text}", lambda value=translated: value)
 
 
+AT_ONCE = 4  # batches under way together: a language is ready in seconds, and Sarvam's rate limit still holds
+
+
 def tr_many(texts: list[str], lang: str) -> list[str]:
-    broke = threading.Event()  # credits ran out: show English at once instead of asking again for every line
+    broke = threading.Event()  # credits ran out, or nobody answers: show English at once instead of asking again for every line
+
+    def ask(batch):
+        """False when it failed and may be tried again."""
+        if broke.is_set():
+            return True
+        try:
+            _tr_batch(batch, lang)
+        except sv.NoCredits:
+            broke.set()
+        except Exception as e:
+            print("Batch translation failed:", type(e).__name__)
+            return False
+        return True
+
     if lang != "en-IN" and config.HAS_KEY:
         new = [t for t in dict.fromkeys(texts) if t and "\n" not in t and store.peek(f"tr|{lang}|{t}") is None]
-        for batch in _batches(new):
-            if len(batch) > 1:
-                try:
-                    _tr_batch(batch, lang)
-                except sv.NoCredits:
-                    broke.set()
-                    break
-                except Exception as e:
-                    print("Batch translation failed:", type(e).__name__)
+        batches = [b for b in _batches(new) if len(b) > 1]
+        done = [ask(b) for b in batches[:1]]  # alone, because it finds out if there is any credit
+        with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
+            jobs = [pool.submit(copy_context().run, ask, b) for b in batches[1:]]
+            done += [j.result() for j in jobs]
+        for batch in [b for b, ok in zip(batches, done) if not ok]:  # too many at once, perhaps: again, one after the other
+            if not ask(batch):
+                broke.set()  # not now, then. The lines stay English and are asked for again the next time
 
     def one(text):
         if broke.is_set():
@@ -129,23 +145,24 @@ CONTENT = {"choose", "look", "cue", "question", "open"}
 
 # Whole phrases only, so ordinary talk in the kitchen never skips a step.
 COMMANDS = {
-    "next": {"next", "next step", "अगला", "आगे", "ಮುಂದೆ", "ಮುಂದಿನದು", "அடுத்து", "அடுத்தது"},
-    "repeat": {"repeat", "say again", "say that again", "दोहराओ", "फिर से", "ಮತ್ತೆ ಹೇಳಿ", "மீண்டும்", "திரும்ப சொல்லு"},
-    "previous": {"previous", "previous step", "go back", "पिछला", "ಹಿಂದೆ", "முந்தையது"},
-    "stop": {"stop", "रुको", "ನಿಲ್ಲಿಸಿ", "நிறுத்து"},
-    "wait": {"wait", "pause"},
-    "resume": {"continue", "resume"},
-    "cue": {"how should it look", "what should it look like", "what do i look for"},
+    "next": "next|next step|ପର ଧାପ|अगला|आगे|ಮುಂದೆ|ಮುಂದಿನದು|அடுத்து|அடுத்தது"
+            "|अगला स्टेप|पुढची स्टेप|அடுத்த ஸ்டெப்|తర్వాతి స్టెప్|ಮುಂದಿನ ಹಂತ|അടുത്ത സ്റ്റെപ്പ്|পরের ধাপ|આગળનું સ્ટેપ|ਅਗਲਾ ਸਟੈੱਪ",
+    "repeat": "repeat|மீண்டும் சொல்|say again|say that again|दोहराओ|दोहराएं|फिर से|फिर से बोलो|ಮತ್ತೆ ಹೇಳಿ|ಮತ್ತೆ ಹೇಳು|மீண்டும்|திரும்ப சொல்லு|திரும்ப சொல்லுங்க|परत सांगा|पुन्हा सांगा|আবার বলো|আবার বলুন|ફરી કહો|ફરીથી કહો|"
+              "మళ్ళీ చెప్పు|మళ్ళీ చెప్పండి|మళ్లీ చెప్పు|మళ్లీ చెప్పండి|വീണ്ടും പറയൂ|ഒന്നുകൂടി പറയൂ|ਦੁਬਾਰਾ ਬੋਲੋ|ਫਿਰ ਬੋਲੋ|ਫਿਰ ਦੱਸੋ|ପୁଣି କୁହ|ପୁଣି କୁହନ୍ତୁ|ଆଉଥରେ କୁହ",
+    "previous": "previous|previous step|go back|पिछला|ಹಿಂದೆ|முந்தையது",
+    "stop": "stop|रुको|रोको|ನಿಲ್ಲಿಸಿ|ನಿಲ್ಲು|நிறுத்து|நில்|থামো|থামুন|રોકો|ਰੋਕੋ|रोकें|ఆపండి|ఆపు|నిలిపివేయండి|നിർത്തൂ|നിർത്ത്|থামান|ਰੁਕੋ|ଅଟକାନ୍ତୁ|ଅଟକାଅ",
+    "wait": "wait|pause|थोड़ा रुको|थोडं थांबा|थांबा|দাঁড়াও|একটু দাঁড়াও|થોભો|ತಾಳಿ|ಸ್ವಲ್ಪ ತಾಳಿ|பொறு|பொறுங்க|கொஞ்சம் பொறு|ఆగు|ఆగండి|కాస్త ఆగండి|കാത്തിരിക്കൂ|നിൽക്കൂ|ਰੁਕੋ|ਠਹਿਰੋ|ਥੋੜ੍ਹਾ ਰੁਕੋ|ରୁହ|ଟିକେ ରୁହ|ଅପେକ୍ଷା କର",
+    "resume": "continue|resume",
+    "cue": "how should it look|what should it look like|what do i look for",
 }
+# Only while nothing is cooking: at the stove "start" could mean the flame
+START = "start|start cooking|start the cooking|let's start|lets start|let's cook|cook this|cook it|cook this dish|make this"
+COMMANDS, START = ({tuple(places.plain(p)): intent for intent, said in table.items() for p in said.split("|")} for table in (COMMANDS, {"start": START}))
 
 
-def normal(text: str) -> str:
-    return " ".join(re.sub(r"[.,!?।]", " ", text.lower()).split())
-
-
-def quick_command(text: str) -> str:
-    said = normal(text)
-    return next((intent for intent, phrases in COMMANDS.items() if said in phrases), "")
+def quick_command(text: str, free: bool = False) -> str:
+    said = tuple(places.plain(text))
+    return COMMANDS.get(said) or (START.get(said, "") if free else "")
 
 
 def spoken_language(tag: str | None, confidence: float | None, current: str) -> tuple[str, bool]:
@@ -195,7 +212,8 @@ def converse(text: str, tag: str | None, confidence: float | None, current: str,
     """What the user wants, and the language to answer in. current is the language of the conversation so far."""
     lang, detected = spoken_language(tag, confidence, current)
     out = understand(text, lang, recipe, step, eyes, talk, page, current)
-    short = out["intent"] == "open" and len(places.plain(text)) < 3 and not places.INDIC.search(text)      # "inventory, please" is said in every language
+    # "inventory, please" and "go back" are said in every language
+    short = out["intent"] == "open" and (":" not in out["place"] and out["place"] not in places.PAGES or len(places.plain(text)) < 3 and not places.INDIC.search(text))
     if out["intent"] not in CONTENT or short:
         if lang != current:
             trace.add("App decision", "language router", f'"{text}" is a command, tagged {lang}', f"language stays: {current}")
@@ -228,19 +246,20 @@ def in_script_or_translated(reply: str, lang: str) -> str:
     return out
 
 
-_place_names: dict[str, dict[str, str]] = {}
+_texts: dict[str, tuple] = {}  # until when they are good, the names of the places and the phrases that the screen offers
 
 
-def place_names(lang: str) -> dict[str, str]:
-    """The names on the shelves and lists as this cook sees them, as far as they are translated already."""
-    if lang == "en-IN" or lang in _place_names:
-        return _place_names.get(lang, {})
+def screen_words(lang: str) -> tuple[dict, dict]:
+    """The names on the shelves and lists as this cook sees them, and what the screen tells them to say, as far as it is translated already."""
+    until, *made = _texts.get(lang, (0,))
+    if time.monotonic() < until:
+        return tuple(made)
     texts = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))
-    said = {k: texts.get(lang[:2], {}).get(k) or store.peek(f"tr|{lang}|{texts['en'][k]}") for k in places.LABELS.values() if k in texts["en"]}
-    names = places.labels(said)
-    if all(said.values()):
-        _place_names[lang] = names
-    return names
+    keys = [k for k in dict.fromkeys([*places.LABELS.values(), *places.QUOTED, *places.BUTTONS]) if k in texts["en"]]
+    said = {k: texts["en"][k] if lang == "en-IN" else texts.get(lang[:2], {}).get(k) or store.peek(f"tr|{lang}|{texts['en'][k]}") for k in keys}
+    made = ({} if lang == "en-IN" else places.labels(said), places.phrases(said))
+    _texts[lang] = (time.monotonic() + (3600 if all(said.values()) else 20), *made)      # those that are not translated yet are looked for again
+    return made
 
 
 def listening(free: bool) -> str:
@@ -254,15 +273,19 @@ def listening(free: bool) -> str:
 
 def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "", page: str = "", current: str = "") -> dict:
     """page: where the cook is in the app, such as "inventory:dairy", and "cooking" while a pan is on."""
-    quick = quick_command(text) if recipe else ""
+    stove = page.startswith("cooking")
+    free = bool(page) and not stove
+    quick = quick_command(text, free) if recipe or free else ""
+    words = [screen_words(x) for x in dict.fromkeys((current or lang, lang, "en-IN"))]
+    if page and (not quick or quick == "previous" and free):
+        quick = next((m for _, table in words if (m := places.offered(text, page, table))), quick)
+    place = quick[5:] if quick.startswith("open ") else "" if quick and quick != "previous" else places.find(text, page, {k: v for names, _ in reversed(words) for k, v in names.items()})
+    if place and (free or not quick):                # at the stove "go back" is the step before
+        trace.add("App decision", "open a page, no model call", f'heard: "{text}"', f"page: {place}")
+        return {"intent": "open", "dish": "", "place": place, "reply": ""}
     if quick:
         trace.add("App decision", "instant command, no model call", f'heard: "{text}"', f"intent: {quick}")
         return {"intent": quick, "dish": "", "reply": ""}
-    place = places.find(text, page, {**place_names(current or lang), **place_names(lang)})
-    if place and (page != "cooking" or place in ("inventory", "home")):      # at the stove "what do I use first?" is about the pan
-        trace.add("App decision", "open a page, no model call", f'heard: "{text}"', f"page: {place}")
-        return {"intent": "open", "dish": "", "place": place, "reply": ""}
-    free = bool(page) and page != "cooking"
     out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk) + (f"Page now: {page}\n" if free else "") + f"User said: {text}")
     intent, dish, reply = (v if isinstance(v := out.get(k), str) else "" for k in ("intent", "dish", "reply"))
     intent = intent.strip().lower()
@@ -302,10 +325,23 @@ def warning(step: dict) -> str:
     return f"Careful. Check the pan now: {step['warn_if']}."
 
 
+def product_names() -> list[str]:
+    """The products the inventory knows. They are kept in static/stock.js, each on a line of plain JSON."""
+    source = (config.ROOT / "static" / "stock.js").read_text(encoding="utf-8")
+    return re.findall(r'^    \["([^"]+)", "', source[source.index("const PRODUCTS = ["):].split("\n  ];")[0], re.M)
+
+
+# Lines that reach the page in English from somewhere else than strings.json: what the server says when it cannot do
+# something, and the credit under a picture (static/media.json). The page looks them up by the English text.
+ELSEWHERE = ["A service did not respond. Please try again.", "Too many requests. Wait a minute.", "That file is too large.",
+             "That is too short to be a recipe.", "I could not find any steps. Please paste the recipe as text.",
+             "Use a text, PDF, PNG or JPG file.", "Computer made picture"]
+
+
 def fixed_texts() -> list[str]:
     """Every English line the app can show or say that is known in advance."""
     strings = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"]
-    out = [VIEW_OK, DANGER, *strings.values()]
+    out = [VIEW_OK, DANGER, *strings.values(), *product_names(), *ELSEWHERE]
     for r in [*store.RECIPES, *store.files()]:
         out += [r["name"], *r["ingredients"]]
         for s in r["steps"]:

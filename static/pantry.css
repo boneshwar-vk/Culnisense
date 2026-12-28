@@ -1,16 +1,10 @@
 /* Inventory: one kitchen cupboard, three boards of three. Its material is the slab of the look, lit from the upper left like every button.
    Only buttons are raised, only levels and fields are sunk. The two signal colours say nothing alone: each has its own shape and words beside it. */
 :root{--past:#F0483E;--past-mark:#FFF;--soon:#FFD23C;--soon-mark:#1B1500}
-#v-inventory{--gap:22px;max-width:1080px;margin-inline:auto;padding-bottom:var(--s5)}
+#v-inventory{--gap:22px;padding-bottom:var(--s5)}
 @container page (min-width:640px){#v-inventory>*{--gap:26px}}
 @container page (min-width:900px){#v-inventory>*{--gap:36px}}
 #v-inventory h1{margin:var(--s2) 0 var(--s3);font-size:calc(40px*var(--k))}
-/* a name with the double rule of the home page: on both sides of it on the rack, after it on every other page */
-#v-inventory h1.ruled{display:flex;align-items:center;gap:var(--s4)}
-#v-inventory h1.ruled>span{overflow-wrap:anywhere}
-#v-inventory h1.ruled::before,#v-inventory h1.ruled::after{flex:1 1 0;width:auto;height:7px;border:0;--rule:clamp(0px,(100% - 40px)*99,100%);background:linear-gradient(var(--ink),var(--ink)) 0 0/var(--rule) 1.5px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 100%/var(--rule) 1.5px no-repeat}      /* the rule is left out where a long name leaves less than 40 pixels for it */
-#v-inventory h1.ruled:not(.mid)::before{content:none}
-#v-inventory h1.mid{margin:0 0 var(--s4);font-size:calc(34px*var(--k));text-align:center}
 #v-inventory h2{margin:0;font-size:calc(24px*var(--k))}
 #v-inventory .link{min-height:48px;text-align:start}
 .pt-ways,.pt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3)}
@@ -27,9 +21,9 @@
 .pt-first{display:grid;width:100%;min-height:48px;align-content:center;text-align:start;font-size:calc(17px*max(.9,var(--k)))}
 .pt-names{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pt-first .pt-sign{display:inline-block;width:19px;margin-inline-end:7px;vertical-align:-3px}
 @container page (max-width:899px){.pt-top{grid-template:"name acts" minmax(56px,auto) "say say" 48px/minmax(0,1fr) auto;gap:0 var(--s4)}.pt-say:has(.pt-none){grid-row-end:span 1;min-height:max-content}}
-@container page (max-width:639px){.pt-top{grid-template:"name" auto "say" auto "acts" auto/minmax(0,1fr);gap:0}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}#v-inventory .pt-title h1::after{content:none}.pt-title .back{display:none}.pt-say{min-height:48px}.pt-say.none{min-height:10px}.pt-say:has(.pt-none){padding-bottom:12px}.pt-first{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}.pt-first b{font-weight:var(--w);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.pt-who{display:none}}
-.pt-example{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--s3);padding:2px var(--s3);text-align:center;color:var(--ink)}
-#v-inventory .pt-example .link{min-height:44px;color:inherit}
+@container page (max-width:639px){.pt-top{grid-template:"name" auto "say" auto "acts" auto/minmax(0,1fr);gap:0}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}.pt-title .back{display:none}.pt-say{min-height:48px}.pt-say.none{min-height:10px}.pt-say:has(.pt-none){padding-bottom:12px}.pt-first{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}.pt-first b{font-weight:var(--w);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.pt-who{display:none}}
+.pt-example{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--s3);padding:0 var(--s3);text-align:center;color:var(--ink)}
+#v-inventory .pt-example .link{color:inherit}
 @container page (min-width:640px){#v-inventory[data-page=item] .pt-title h1{font-size:calc(34px*var(--k))}}
 
 /* ---- the furniture ---- */
@@ -58,12 +52,12 @@
 .shelf-row::before{z-index:0;grid-area:1/1/2/-1}
 .bay:nth-child(-n+3) .bay-open::before,.shelf-row:first-child::after{content:"";position:absolute;z-index:0;inset:0 0 auto;height:44px;background:linear-gradient(color-mix(in srgb,var(--dk) 60%,transparent),transparent)}
 /* the board: a lit edge, its own thickness, and the shadow it throws on what is under it */
-.board{position:relative;z-index:2;display:block;justify-self:stretch;height:var(--thick);margin-inline:calc(var(--post)/-2);background:linear-gradient(var(--frost) 1.5px,var(--lit) 0,var(--face) 60%,color-mix(in srgb,var(--face) 72%,var(--dk)))}
+.board{pointer-events:none;position:relative;z-index:2;display:block;justify-self:stretch;height:var(--thick);margin-inline:calc(var(--post)/-2);background:linear-gradient(var(--frost) 1.5px,var(--lit) 0,var(--face) 60%,color-mix(in srgb,var(--face) 72%,var(--dk)))}
 .bay:nth-child(3n+1) .board{margin-inline-start:0}.bay:nth-child(3n) .board{margin-inline-end:0}.shelf-row .board{margin-inline:0}
 .board::after{content:"";position:absolute;inset:100% 0 auto;height:44px;background:linear-gradient(color-mix(in srgb,var(--dk) 92%,transparent),transparent);pointer-events:none}
 /* the label hangs over the edge of the board, as in a shop: paper, in the ivory of the look */
 .plate{position:relative;z-index:3;align-self:start;margin:-4px 4px 8px;padding:5px 12px 6px;border-radius:2px 2px 7px 7px;line-height:1.2;font-size:16px;overflow-wrap:anywhere;color:var(--hero-ink);background:linear-gradient(color-mix(in srgb,var(--hero) 82%,var(--dk)),var(--hero) 7px);box-shadow:0 4px 9px var(--dk)}
-.plate>b{display:block;font-size:calc(18px*var(--k))}
+.plate>b{display:block;font-size:max(16px,18px*var(--k));line-height:max(1.2,var(--lh))}
 .bay .plate{width:min(100% - 16px,280px)}
 .bay-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 14px}
 .thing .plate{display:grid;grid-row:3;align-content:start;align-self:stretch;width:min(100% - 16px,290px)}
@@ -73,11 +67,14 @@
 /* one sign to a label, large, beside the amount and the date */
 .warned{grid-template:"name name" auto "sign is" auto "sign warn" auto/auto auto;justify-content:center;column-gap:10px}
 .warned>.pt-name{grid-area:name}.warned>.pt-sign{grid-area:sign;align-self:center;width:30px}.warned>.thing-is{grid-area:is}.warned>.thing-warn{grid-area:warn}
-@container page (min-width:640px) and (max-width:899px){.cup{--high:clamp(104px,(100dvh - 306px - var(--over))/3 - var(--thick) - var(--zone),146px)}.plate{padding-inline:6px}}
-@container page (max-width:639px){.cup{--over:10px;--post:9px;--thick:11px;--zone:52px;--high:clamp(108px,(100dvh - 530px)/3,120px)}.cup.rack{--high:clamp(72px,(100dvh - 384px)/3 - 81px,120px);--u:calc(var(--high)/316)}
-.bay .plate{position:static;align-self:stretch;display:block;align-content:center;width:calc(100% - 4px);margin:-4px 2px 8px;padding:4px 2px 5px}.bay .plate>b{display:inline;font-size:16px;line-height:1.15}.bay-more{display:contents}.bay-many{font-size:15px;white-space:nowrap}.bay-many:not(:has(.bay-unit)){display:block}.bay-many:has(.bay-unit)::before{content:"("}.bay-many:has(.bay-unit)::after{content:")"}.bay .plate>b,.bay-many{position:relative;z-index:3}.bay-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.shelf-row{--wl:3px;--wr:3px}.thing-brand{display:block;margin:0;line-height:1.15}.thing .plate{width:calc(100% - 8px);margin-inline:4px;padding-inline:2px}.thing-is>*{white-space:normal}#v-inventory .plate>.thing-warn{font-size:15px}.warned{grid-template-areas:"name name" "sign is" "warn warn"}
-#v-inventory .pt-example{gap:0 8px;padding:0 6px;font-size:calc(16px*var(--k))}}
+@container page (min-width:640px) and (max-width:899px){#v-inventory .pt-title h1{font-size:calc(30px*var(--k))!important}.pt-title{gap:var(--s3)}.cup{--high:clamp(104px,(100dvh - 306px - var(--over))/3 - var(--thick) - var(--zone),146px)}.plate{padding-inline:6px}}
+@container page (max-width:639px){.cup{--over:10px;--post:9px;--thick:11px;--zone:52px;--high:clamp(108px,(100dvh - 530px)/3,120px)}.cup.rack{--high:clamp(66px,(100dvh - 404px)/3 - 81px,120px);--u:calc(var(--high)/316)}
+.bay .plate{position:static;align-self:stretch;display:block;align-content:center;width:calc(100% - 4px);margin:-4px 2px 8px;padding:4px 2px 5px}.bay .plate>b{display:inline;font-size:16px;line-height:1.15}.bay-more{display:contents}.bay-many{white-space:nowrap}.bay-many:not(:has(.bay-unit)){display:block}.bay-many:has(.bay-unit)::before{content:"("}.bay-many:has(.bay-unit)::after{content:")"}.bay .plate>b,.bay-many{position:relative;z-index:3}.bay-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.shelf-row{--wl:3px;--wr:3px}.thing-brand{display:block;margin:0;line-height:1.15}.thing .plate{width:calc(100% - 8px);margin-inline:4px;padding-inline:2px}.thing-is>*{white-space:normal}#v-inventory .plate>.thing-warn{line-height:max(1.15,var(--lh))}.warned{grid-template-areas:"name name" "sign is" "warn warn"}
+#v-inventory .pt-example{gap:0 8px;padding:0 6px;font-size:16px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .pt-example>p{padding-top:8px}
+:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .bay .plate{padding-inline:1px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .bay .plate>b{font-size:clamp(14px,3.95cqw,16px);line-height:1.25}
+:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .thing .plate{width:calc(100% - 4px);margin-inline:2px;padding-inline:0}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .thing .pt-name{font-size:clamp(13.8px,3.85cqw,16px);letter-spacing:-.01em}#v-inventory .plate>.thing-warn:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)){font-size:clamp(14.8px,4.1cqw,16px)}      /* these words are long, and letters and signs must not be parted */
+.pt-top>.pt-ways{flex-wrap:nowrap}.pt-top>.pt-ways>*{flex:0 1 auto;overflow-wrap:anywhere}.pt-top>.pt-ways>.soft{padding-inline:16px}.pt-say:not(.none){padding-bottom:6px}}
 /* a low screen: the whole cupboard is still seen in one look */
 @media (max-height:800px){@container page (min-width:640px){.cup{--over:12px}.cup.rack{--zone:58px;--high:clamp(84px,(100dvh - 254px - var(--over))/3 - var(--thick) - var(--zone),110px)}}}
 
@@ -97,7 +94,7 @@
 .pt-sign.soon .base{fill:var(--soon)}.pt-sign.soon .mark{stroke:var(--soon-mark);stroke-width:2.6}
 .bay-warns{display:inline-flex;gap:14px}.bay-warn{display:flex;align-items:center;gap:6px;font-weight:700}.bay-warn .pt-sign{flex:none;width:18px}#v-inventory .bay-warn b{font-size:inherit}
 @container page (max-width:899px){.bay-more{column-gap:9px}.bay-warns{gap:9px}.bay-warn{gap:4px}}
-@container page (max-width:639px){.bay-warns{gap:9px;margin-inline-start:5px;vertical-align:-3px}.bay-warn{gap:3px;font-size:15px;line-height:1.1}.bay-warn .pt-sign{width:17px}}
+@container page (max-width:639px){.bay-warns{gap:9px;margin-inline-start:5px;vertical-align:-3px}.bay-warn{gap:3px;line-height:1.1}.bay-warn .pt-sign{width:17px}}
 
 /* the boards of one category */
 .shelf-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:var(--high) auto auto 1fr;min-height:calc(var(--high) + var(--thick) + var(--zone));padding-inline:var(--wl)}.shelf-row:first-child{grid-template-rows:calc(var(--high) + var(--over)) auto auto 1fr;min-height:calc(var(--over) + var(--high) + var(--thick) + var(--zone))}
@@ -115,7 +112,7 @@
 /* one thing: it stands on the first board, and what is known about it lies in the drawers below */
 .in-item .thing-pic{grid-area:1/1;justify-self:center}.in-item .shelf-row{--n:2;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(calc(var(--high)*var(--grow) + 30px),1fr) auto 12px;min-height:0}.in-item{--grow:2}@container page (max-width:819px){.in-item{--grow:1.45}}.in-item{display:grid;grid-template-rows:1fr auto;min-height:calc(var(--over) + 3*(var(--high) + var(--thick) + var(--zone)))}
 .in-item .thing-pic{--u:calc(var(--high)*var(--grow)/300)}
-@container page (max-width:639px){.in-item .pt-big b{font-size:calc(34px*var(--k));white-space:nowrap}#v-inventory .in-item .pt-warned{font-size:calc(17px*var(--k));line-height:1.2}.in-item{--grow:1.25}.in-item .shelf-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s3)}.in-item .pt-side{padding-inline-end:var(--s2)}}
+@container page (max-width:639px){.in-item .pt-big b{font-size:calc(34px*var(--k));white-space:nowrap}#v-inventory .in-item .pt-warned{font-size:max(16px,17px*var(--k));line-height:1.25}.in-item{--grow:1.25}.in-item .shelf-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s3)}.in-item .pt-side{padding-inline-end:var(--s2)}}
 .in-item .pt-side{position:relative;z-index:1;grid-area:1/2;align-self:center;padding-inline-end:var(--s4)}
 .drawers{display:grid;gap:var(--post);padding-top:0;background:color-mix(in srgb,var(--face) 60%,var(--dk))}
 .drawer{padding:var(--s3) var(--s4) var(--s4);background:linear-gradient(115deg,var(--lit),var(--face) 9%,color-mix(in srgb,var(--face) 88%,var(--dk)));box-shadow:inset 1px 1px 0 var(--frost),0 2px 6px var(--dk)}
@@ -155,14 +152,14 @@
 @media (hover:hover) and (pointer:fine){.pt-first:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
 
 /* ---- one product ---- */
-.pt-warned{display:flex;align-items:center;gap:var(--s2)}.pt-warned .pt-sign{width:30px}
-.pt-big{margin-bottom:var(--s3);font-size:calc(24px*var(--k));line-height:1.1}
+.pt-warned{display:flex;align-items:center;gap:var(--s2)}.pt-warned .pt-sign{flex:none;width:28px}.pt-warned{flex-wrap:wrap}.pt-warned>b{flex:1 1 min-content;overflow-wrap:break-word}      /* a word too long to stand beside the sign goes under it, whole */
+.pt-big{margin-bottom:var(--s3);font-size:calc(24px*var(--k));line-height:var(--lh)}
 .pt-big b{font-size:calc(46px*var(--k))}
 .pt-now .pt-level{height:14px;margin:0}
 .pt-state{font-size:calc(21px*var(--k))}
 .pt-facts{margin:0}
-.pt-facts>div{display:flex;justify-content:space-between;gap:var(--s4);padding:7px 0}
-.pt-facts dt{color:var(--mist)}.pt-facts dd{margin:0;font-weight:var(--wb);text-align:end;text-wrap:balance}
+.pt-facts>div{display:flex;flex-wrap:wrap;gap:0 var(--s4);padding:7px 0}
+.pt-facts dt{color:var(--mist)}.pt-facts dd{margin:0 0 0 auto;font-weight:var(--wb);text-align:end;text-wrap:balance}
 .pt-facts dt{flex:none}
 #v-inventory .pt-part>h2{margin-bottom:var(--s2)}
 
@@ -177,7 +174,7 @@
 
 /* ---- the label ---- */
 .pt-scan{display:grid;gap:var(--s4)}
-.pt-frame{position:relative;aspect-ratio:4/3;background:var(--well);box-shadow:var(--in)}
+.pt-frame{border-radius:14px;overflow:hidden;position:relative;aspect-ratio:4/3;background:var(--well);box-shadow:var(--in)}
 .pt-frame video{display:block;width:100%;height:100%;object-fit:cover}
 .pt-steps{display:grid;align-content:start;justify-items:start;gap:var(--s3)}
 .pt-steps h2{text-wrap:balance}
@@ -186,7 +183,7 @@
 .pt-steps .pt-acts+.pt-acts{gap:0 var(--s5)}
 .pt-pics{display:flex;flex-wrap:wrap;gap:var(--s3)}
 .pt-pics li{position:relative}
-.pt-pics img{display:block;width:auto;height:92px;max-width:132px;object-fit:cover}
+.pt-pics img{border-radius:10px;display:block;width:auto;height:92px;max-width:132px;object-fit:cover}
 .pt-x{position:absolute;inset:0 0 auto auto;display:grid;place-items:center;width:48px;height:48px}
 .pt-x .i{width:30px;height:30px;padding:5px;color:var(--hero-ink);background:var(--hero)}
 .pt-wrong{font-weight:var(--wb)}

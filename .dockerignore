@@ -6,3 +6,6 @@ docs/*.mp4
 bench/
 scripts/demo_video/out
 blender/
+.git
+tests/
+**/__pycache__

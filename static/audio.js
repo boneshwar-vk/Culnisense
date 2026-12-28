@@ -1,6 +1,6 @@
 // Hands-free microphone (with simple voice detection) and speaker.
 const Voice = (() => {
-  let ctx, onSpeech, onMeter = () => {}, playing = null, queue = Promise.resolve(), generation = 0, capture = null, mic = null, on = true;
+  let ctx, onSpeech, onMeter = () => {}, playing = null, queue = Promise.resolve(), generation = 0, capture = null, mic = null, on = true, wires = [];
 
   function toWav(chunks, rate) {                      // 16 kHz mono PCM, works on iPhone too
     const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
@@ -33,10 +33,11 @@ const Voice = (() => {
 
   async function init(callback, meter) {
     onSpeech = callback; onMeter = meter || onMeter;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    mic = stream; hearing();
+    drop(); mic = stream; hearing();
+    stream.getAudioTracks()[0].onended = () => { if (mic === stream) { drop(); onMeter(0, 'micoff'); dispatchEvent(new CustomEvent('c-ears')); } };      // unplugged, or no longer allowed
     const source = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1);
     let chunks = [], pre = [], quiet = 0, loud = 0, noise = 0.01, during = false;
     node.onaudioprocess = e => {
@@ -56,8 +57,10 @@ const Voice = (() => {
         chunks = []; loud = 0; quiet = 0;
       }
     };
-    source.connect(node); node.connect(ctx.destination);
+    source.connect(node); node.connect(ctx.destination); wires = [source, node];
   }
+  function drop() { wires.forEach(w => w.disconnect()); wires = []; if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; }
+  document.addEventListener('visibilitychange', () => { if (ctx && !document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {}); });      // a phone call or another app takes the sound away
 
   // Switched off, the microphone itself gives nothing but silence, except while a recipe is dictated.
   function hearing() { if (mic) mic.getAudioTracks().forEach(t => { t.enabled = on || capture !== null; }); }

@@ -3,7 +3,7 @@ import base64, hmac, io, ipaddress, json, re, threading, time, unicodedata
 from typing import Annotated
 from collections import defaultdict, deque
 from urllib.parse import quote
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -63,7 +63,7 @@ async def limits(request: Request, call_next):
         if size > (MAX_REVIEW if review else MAX_VIDEO if request.url.path == "/api/dub" else MAX_UPLOAD):
             return JSONResponse({"error": "That file is too large."}, 413)
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static"):
+    if request.url.path.startswith("/static") or response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Cache-Control"] = "no-cache"  # the browser asks if its copy is still good, so a new version is seen at once
     return response
 
@@ -224,12 +224,15 @@ def usage(response: Response, x_owner_code: str = Header("")):
 
 @app.get("/api/strings")
 def strings(lang: str):
-    """Screen text. Hand translations ship with the app; anything missing is translated once and cached."""
+    """Screen text. Hand translations ship with the app; anything missing is translated once and cached.
+    "names" is {English: translated} for what is kept in English and only shown in the cook's language, such as "Green chillies"."""
     table = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))
     built = table.get(lang_ok(lang)[:2], {})
     missing = [k for k in table["en"] if not built.get(k)]
-    made = dict(zip(missing, brain.tr_many([table["en"][k] for k in missing], lang)))
-    return {k: built.get(k) or made[k] for k in table["en"]}
+    names = [*brain.product_names(), *brain.ELSEWHERE]
+    made = brain.tr_many([table["en"][k] for k in missing] + names, lang)
+    said = dict(zip(missing, made))
+    return {**{k: built.get(k) or said[k] for k in table["en"]}, "names": dict(zip(names, made[len(missing):]))}
 
 
 NOT_FOOD = set("""about aged and beaten big boil boiled broken chopped clove cloves coarsely cold cooked cooled crumbled crushed cubed cubes cup cups cut done drained dried dry
@@ -240,7 +243,11 @@ NOT_FOOD = set("""about aged and beaten big boil boiled broken chopped clove clo
 
 
 @app.get("/api/recipes")
-def recipes(lang: str = "en-IN", q: str = ""):
+def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_length=2000)] = ""):
+    """The dishes everyone can see. own: ids of recipes that this browser has added, which are only listed for who knows them."""
+    if own:
+        mine = [r for rid in own.split(",") if rid.startswith("custom-") and (r := store.get(rid))]
+        return [{"id": r["id"], "name": name} for r, name in zip(mine, brain.tr_many([r["name"] for r in mine], lang_ok(lang)))]
     found = store.search(q, 60)
     names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
     with store.db() as con:
@@ -248,7 +255,8 @@ def recipes(lang: str = "en-IN", q: str = ""):
     facts = lambda r: {"region": r.get("region", ""), "diet": r.get("diet", ""),  # in English, as fixed words the page can sort by
                        "minutes": round(sum(s["minutes"] for s in r["steps"])), "steps": len(r["steps"]),
                        "with": sorted(set(re.findall(r"[a-z]{3,}", " ".join(r.get("ingredients", [])).lower())) - NOT_FOOD)}  # so that the search finds "egg"
-    return [{"id": r["id"], "name": name, **facts(full[r["id"]])} for r, name in zip(found, names)]
+    # "en" is the English name, so that the search finds a dish by both
+    return [{"id": r["id"], "name": name, "en": r["name"], **facts(full[r["id"]])} for r, name in zip(found, names)]
 
 
 @app.get("/api/recipes/{rid}")
@@ -277,12 +285,12 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
 
     def work():
         speech = sv.transcribe(data)
-        text = speech["text"]
+        text = speech["text"][:1000]
         if not text:
             return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
         out = brain.converse(text, speech["tag"], speech["confidence"], lang,
                              store.get(recipe_id) if recipe_id else None, max(step, 0),
-                             brain.eyes_line(eyes, eyes_sure, eyes_age), " / ".join(talk.split("\n"))[-900:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "")
+                             brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-900:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "")
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}

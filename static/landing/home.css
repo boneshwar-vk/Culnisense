@@ -15,7 +15,7 @@ h2{font-size:clamp(27px,2.8vw,42px);line-height:1.14;text-wrap:balance}
 
 /* ---- top and menu ---- */
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) max(var(--pad),calc((100% - 1320px)/2 + var(--pad))) 10px;background:var(--ground)}
-.brand{font-size:26px;font-weight:600;line-height:1}
+.brand{display:inline-flex;align-items:center;min-height:48px;font-size:26px;font-weight:600;line-height:1}
 .key{flex:none;display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:16px;background:var(--ground);color:var(--ink);cursor:pointer;box-shadow:5px 5px 12px var(--dk),-4px -4px 10px var(--lt)}
 .key:active{box-shadow:inset 4px 4px 9px var(--dk),inset -3px -3px 7px var(--lt)}
 .key svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -25,7 +25,7 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
 #menu li a{display:flex;align-items:center;min-height:50px;padding:0 12px;border-radius:12px}
 #menu li a[aria-current]{background:var(--well);box-shadow:inset 3px 3px 8px var(--dk),inset -2px -2px 5px var(--lt)}
 #menu p{margin:20px 12px 2px;color:var(--mist);font-size:16px}
-#menu .go{margin:auto 0 0}
+#menu .go{flex:none;position:sticky;bottom:0;margin:auto 0 0}      /* always in reach, also where the menu is longer than the screen */
 @media (hover:hover){#menu li a:hover{background:var(--well)}}
 
 .go{display:inline-grid;place-items:center;min-height:54px;padding:0 30px;border-radius:16px;background:var(--ink);color:var(--ground);font-weight:600;box-shadow:5px 6px 14px var(--dk),-3px -3px 9px var(--lt);transition:transform .18s}
@@ -36,12 +36,13 @@ section{padding-block:clamp(44px,7vw,92px)}
 
 /* ---- six kitchens ---- */
 #kitchens{padding-top:8px}
-#kitchens h1{margin-bottom:clamp(18px,2.4vw,30px)}
+.hello{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px clamp(20px,2.4vw,36px);margin-bottom:clamp(14px,1.8vw,24px)}.hello p{color:var(--mist);line-height:1.35;text-wrap:pretty}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
 .panel{position:relative;border-radius:28px;background:var(--ground);box-shadow:9px 9px 22px var(--dk),-7px -7px 18px var(--lt)}
-.panel>a{display:flex;flex-direction:column;align-items:center;padding:0 0 clamp(14px,1.7vw,24px);border-radius:28px}
+.panel>a{height:100%;display:flex;flex-direction:column;align-items:center;padding:0 0 clamp(12px,1.2vw,18px);border-radius:28px}
 .scene{position:relative;display:block;width:100%;aspect-ratio:1/.8;container-type:size}
 .bowl{position:absolute;left:50%;top:50%;width:57cqw;height:auto;translate:-50% -50%}
+.panel .dish{display:grid;place-items:center;flex:1;padding:0 8px;margin-bottom:8px;color:var(--mist);font-size:clamp(16px,1.2vw,18px);line-height:1.2;text-align:center;text-wrap:balance}
 .panel .go{min-width:66%;padding:0 8px}
 .panel>a{transition:box-shadow .25s}
 @media (hover:hover){.panel>a:hover{box-shadow:inset 5px 5px 14px var(--dk),inset -4px -4px 12px var(--lt)}}
@@ -123,10 +124,10 @@ section{padding-block:clamp(44px,7vw,92px)}
 .bay .in img{position:absolute;inset:auto auto 0 50%;width:calc(330*var(--u));max-width:none;height:auto;translate:-50%;mix-blend-mode:multiply}.in>i:not([style*=background]) img{mix-blend-mode:normal}
 .bay .in>i::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#0000008c,#ffffff1a 24%,transparent 50%,#00000029 72%,#0000009e),linear-gradient(transparent 55%,#00000059)}
 .bay .in>i::after{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(2*var(--tilt));border-radius:50%;background:linear-gradient(100deg,#ffffff57,#ffffff0f 60%,#0003)}
-.cup .tag{position:relative;z-index:2;display:grid;align-content:center;justify-items:center;margin:clamp(6px,1.5cqw,9px) 6px 14px;padding:6px 4px 7px;border-radius:2px 2px 7px 7px;color:var(--ground);background:linear-gradient(#CFCBBE,var(--ink) 7px);box-shadow:0 4px 9px var(--deep);font-size:clamp(15px,3.5cqw,19px);line-height:1.16;text-align:center}
+.cup .tag{position:relative;z-index:2;display:grid;align-content:center;justify-items:center;margin:clamp(6px,1.5cqw,9px) 6px 14px;padding:6px 4px 7px;border-radius:2px 2px 7px 7px;color:var(--ground);background:linear-gradient(#CFCBBE,var(--ink) 7px);box-shadow:0 4px 9px var(--deep);font-size:clamp(16px,3.5cqw,19px);line-height:1.16;text-align:center}
 .cup .tag b{text-wrap:balance}
-.cup .tag small{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:3px;font-size:.92em;font-weight:600}.tag svg{flex:none;width:1.15em;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-@container (max-width:440px){.bay{position:relative}.tag{position:static;isolation:isolate;margin-inline:2px;padding-inline:4px;font-size:15.5px}.tag small{font-size:14.5px;line-height:1.2}.tag svg{position:absolute;top:8px;right:calc(var(--wr) + 6px);width:26px;filter:drop-shadow(0 2px 4px var(--deep))}}      /* narrow: the sign hangs over the shelf, its words stay on the label */
+.cup .tag small{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:3px;font-size:max(16px,.92em);font-weight:600}.tag svg{flex:none;width:1.15em;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@container (max-width:440px){.bay{position:relative}.cup .tag{position:static;margin-inline:2px;padding-inline:3px;font-size:16px}.cup .tag small{font-size:16px;line-height:1.15}.cup .tag svg{z-index:3;position:absolute;top:8px;right:calc(var(--wr) + 6px);width:26px;filter:drop-shadow(0 2px 4px var(--deep))}}      /* narrow: the sign hangs over the shelf, its words stay on the label */
 /* the doors: home.js hangs them in before the shelf is seen, and they open once */
 .door{position:absolute;z-index:4;inset-block:calc(var(--post)/2) 0;width:calc(50% - var(--post)/2);background:linear-gradient(115deg,var(--edge),var(--slab) 30%,#17252E);box-shadow:inset 0 0 0 1px var(--frost),inset 0 0 0 3px #17252E;transition:transform 1.3s cubic-bezier(.45,.05,.25,1),opacity .3s 1s}
 .door:nth-last-child(2){left:calc(var(--post)/2);transform-origin:0 50%}.door:last-child{right:calc(var(--post)/2);transform-origin:100% 50%}
@@ -153,7 +154,7 @@ footer b{color:var(--ink)}
   html:not(.folded) #kitchens{padding-top:24px}
   #menu{box-shadow:none}
   html:not(.folded) #how .go{display:none}
-  .folded #kitchens h1{margin-bottom:18px}
+  .folded .hello{margin-bottom:18px}
   #faqs{display:grid;grid-template-columns:1fr 2fr;column-gap:clamp(28px,5vw,76px)}
   .folded #menu{translate:-100% 0;visibility:hidden}
   #shade{display:none}
@@ -168,9 +169,10 @@ footer b{color:var(--ink)}
 @media (max-width:759px){
   .grid{grid-template-columns:1fr 1fr}
   .panel,.panel>a{border-radius:22px}
-  .panel>a{padding:0 0 12px}
+  .panel>a{padding:0 0 10px}
   .panel .go{min-width:88%;min-height:48px;padding:0 4px;border-radius:14px}
-  .scene{aspect-ratio:1/.86}
+  .grid{row-gap:12px}.scene{aspect-ratio:1/.83}.panel .dish{margin-bottom:4px;padding:0 2px;line-height:1.1}
+  #kitchens{padding-top:0}
   .tea{border-radius:22px;padding:12px 14px;gap:14px}.tea img{width:84px}.tea .go{min-height:48px;padding:0 16px;border-radius:14px}
   .two{grid-template-columns:1fr}
   .big{width:88px;height:88px;margin:-44px}.big svg{width:40px;height:40px}

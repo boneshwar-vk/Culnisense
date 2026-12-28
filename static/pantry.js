@@ -65,9 +65,7 @@ const Pantry = (() => {
   const here = () => S.screen === 'home' && S.view === 'inventory';
 
   // ---- numbers, dates and amounts, in the cook's language ----
-  const locale = () => S.lang.replace('od-', 'or-') + '-u-nu-latn';                  // browsers know Odia as "or"
-  const number = n => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(n);
-  const unit = (n, name, how) => new Intl.NumberFormat(locale(), { style: 'unit', unit: name, unitDisplay: how, maximumFractionDigits: 2 }).format(n);
+  const { number, unit } = Local, nameOf = Stock.label;
   // A sentence is translated with 1 and 2 in it, because they stand elsewhere in other languages. Here they become the real thing.
   function fill(key, ...values) {
     const left = new Set(values.keys());
@@ -87,10 +85,9 @@ const Pantry = (() => {
   const away = iso => Math.round((dayOf(iso) - dayOf(today())) / DAY);
   function date(at) {
     const d = typeof at === 'string' && /^\d{4}-\d\d-\d\d$/.test(at) ? dayOf(at) : new Date(at);
-    return isNaN(d) ? '' : new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && Math.abs(d - Date.now()) > 90 * DAY && { year: 'numeric' }) }).format(d);
+    return isNaN(d) ? '' : Local.date(d, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && Math.abs(d - Date.now()) > 90 * DAY && { year: 'numeric' }) });
   }
-  const near = days => new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' })
-    .format(...Math.abs(days) < 60 ? [days, 'day'] : Math.abs(days) < 730 ? [Math.round(days / 30.4), 'month'] : [Math.round(days / 365), 'year']);      // today, tomorrow, in 3 days
+  const near = days => Local.near(...Math.abs(days) < 60 ? [days, 'day'] : Math.abs(days) < 730 ? [Math.round(days / 30.4), 'month'] : [Math.round(days / 365), 'year']);      // today, tomorrow, in 3 days
   const by = iso => { const d = away(iso); return `${date(iso)}${d <= 14 ? `, ${near(d)}` : ''}`; };
   const ahead = days => { const d = new Date(); d.setDate(d.getDate() + days); return d.toLocaleDateString('en-CA'); };
   const start = text => text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -101,7 +98,7 @@ const Pantry = (() => {
   const nearest = item => full(item).filter(p => p.expires).sort((a, b) => a.expires < b.expires ? -1 : 1)[0] || full(item)[0] || item.packs[item.packs.length - 1];
   function sorted(items) {                                      // what runs out of days first, then what has no date, then what is finished
     const rank = i => { const s = Stock.state(i); return s.out ? 1e7 : s.days == null ? 1e6 : s.days; };
-    return items.map(i => [rank(i), i]).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).map(([, i]) => i);
+    return items.map(i => [rank(i), i]).sort((a, b) => a[0] - b[0] || nameOf(a[1]).localeCompare(nameOf(b[1]))).map(([, i]) => i);
   }
   const wants = i => { const s = Stock.state(i); return !s.out && (s.expired || s.soon); };
   function tally(items) {                                       // how many have expired, and how many end soon
@@ -136,10 +133,11 @@ const Pantry = (() => {
   // ---- one line that says what just happened and can take it back. It stays until the cook goes to another page ----
   const kept = () => Stock.kept !== false;                      // storage is full or blocked: then the cook must know
   let told = null;
-  function tellCook(at, text, undo, more) { told = { at, text, undo, more }; }
+  function tellCook(at, text, undo, more) {                     // text: a function, so that the line also follows the language
+    told = { at, text, undo, more }; }
   function toldLine(by) {                                       // by: the part of the page where it happened, so that it is seen there
     if (!told || told.at !== arg() || told.by !== by) return;
-    const { undo, more } = told, line = put(el('div', 'pt-told'), put(el('div'), el('p', '', told.text), !kept() && el('p', '', S.t.invlost)));
+    const { undo, more } = told, line = put(el('div', 'pt-told'), put(el('div'), el('p', '', told.text()), !kept() && el('p', '', S.t.invlost)));
     return put(line, more && button('soft', 'more', more.act, S.t[more.key]), undo && button('link', 'undo', () => { told = null; undo(); draw(); atTop(); }, S.t.undo));
   }
 
@@ -147,7 +145,7 @@ const Pantry = (() => {
   const atTop = () => { const h = box.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };       // where the focus goes when the button that had it is gone
   const atTold = () => { const p = box.querySelector('.pt-told p'); if (p) { p.tabIndex = -1; p.focus({ preventScroll: true }); } };
   const title = (text, cls = '') => put(el('h1', cls), word('span', '', text));
-  const back = () => button('link back', 'back', () => open(parent()), parent() ? nameOf(parent()) : S.t.inventory);
+  const back = () => button('link back', 'back', () => open(parent()), parent() ? pageName(parent()) : S.t.inventory);
   const itemAt = () => Stock.get(arg().replace(/^(item|edit):/, ''));
   function parent() {
     const at = arg(), item = /^(item|edit):/.test(at) && itemAt();
@@ -155,7 +153,7 @@ const Pantry = (() => {
     if (at.startsWith('item:')) return item ? item.cat : '';
     return (at === 'scan' || at === 'add') && shelves().includes(from) ? from : '';
   }
-  const nameOf = at => at.startsWith('item:') ? itemAt()?.name || '' : at === 'first' ? S.t.invwatch : shelf(at);
+  const pageName = at => at.startsWith('item:') ? (itemAt() ? nameOf(itemAt()) : '') : at === 'first' ? S.t.invwatch : shelf(at);
   let from = '';                                               // the shelf from which the cook began to add something
   function begin(page) { from = shelves().includes(arg()) ? arg() : from; if (page === 'add') { form = blank(); } else scan = fresh(); open(page); }
   const ways = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => { from = ''; begin('scan'); }, S.t.invscan), button('quiet', 'hand', () => { from = ''; begin('add'); }, S.t.invhand));
@@ -165,7 +163,7 @@ const Pantry = (() => {
   const BAYS = 3;
   function cupboard(kind, ...inside) {
     const example = Stock.isExample() && put(el('div', 'pt-example'), el('p', '', S.t.invexample), button('link', 'clear', () => {
-      Stock.clear(); tellCook(arg(), S.t.invcleared, () => Stock.example()); draw(); atTop();
+      Stock.clear(); tellCook(arg(), () => S.t.invcleared, () => Stock.example()); draw(); atTop();
     }, S.t.invclear));
     return put(el('div', 'cup-room'), put(el('div', 'cup ' + kind), put(el('div', 'cup-top' + (example ? ' says' : '')), example), put(el('div', 'cup-case'), ...inside), el('i', 'cup-foot')));
   }
@@ -239,11 +237,11 @@ const Pantry = (() => {
   function first(all) {                                         // the whole line opens the list, so it is one large target
     const list = sorted(all.filter(wants)), of = kind => list.filter(i => ending(i).kind === kind);
     if (!list.length) return el('p', '', S.t.invcalm);
-    return button('pt-first', 'first', () => open('first'), tally(list).map(([kind, n, k]) => put(el('span', 'pt-names'), sign(kind), el('b', '', `${number(n)} ${S.t[k]}`), el('span', 'pt-who', ': ' + of(kind).slice(0, 2).map(i => i.name).join(', ')))));
+    return button('pt-first', 'first', () => open('first'), tally(list).map(([kind, n, k]) => put(el('span', 'pt-names'), sign(kind), el('b', '', `${number(n)} ${S.t[k]}`), el('span', 'pt-who', ': ' + of(kind).slice(0, 2).map(nameOf).join(', ')))));
   }
 
   // ---- one shelf ----
-  const brands = item => Stock.brands(item).join(', ');
+  const brands = item => { const name = ` ${nameOf(item)} `.toLowerCase(); return Stock.brands(item).filter(b => !name.includes(` ${b.toLowerCase()} `)).join(', '); };      // "Amul Butter" says its brand already
   function lasting(item) {
     const l = Stock.lasts(item); return l && l.sure && l.days != null && !Stock.state(item).out ? fill('invabout', long(l.days)) : '';
   }
@@ -252,9 +250,9 @@ const Pantry = (() => {
     const until = s.out ? '' : s.days != null ? `${S.t.invuseby} ${date(ahead(s.days)).replace(/ /g, '\u00a0')}` : p?.added ? fill('invboughton', date(p.added)) : '';
     const more = !warn && !s.out && s.low && start(S.t.invlow), b = button('thing-open', 'open-' + item.id, () => open('item:' + item.id),
       put(el('span', 'thing-pic'), Jars.of(item, share(item))),
-      put(el('span', 'plate' + (warn ? ' warned' : '')), put(word('b', 'pt-name', item.name), brands(item) && word('span', 'thing-brand', brands(item))), put(el('span', 'thing-is'), el('span', '', left), until && el('span', '', until)),
+      put(el('span', 'plate' + (warn ? ' warned' : '')), put(word('b', 'pt-name', nameOf(item)), brands(item) && word('span', 'thing-brand', brands(item))), put(el('span', 'thing-is'), el('span', '', left), until && el('span', '', until)),
         warn && sign(warn.kind), (warn || more) && el('b', 'thing-warn', warn ? warn.text : more)));
-    b.setAttribute('aria-label', [warn?.text, item.name, brands(item), left, until, more].filter(Boolean).join(', '));
+    b.setAttribute('aria-label', [warn?.text, nameOf(item), brands(item), left, until, more].filter(Boolean).join(', '));
     const li = put(el('div', 'thing' + (s.out ? ' out' : '')), b); li.setAttribute('role', 'listitem'); return li;
   }
   // Three things on every board, two on a phone, filled from the left: they stand under each other from board to board, as the nine compartments do. What is not filled stays free.
@@ -305,28 +303,28 @@ const Pantry = (() => {
     })) : el('p', 'mist', S.t.invbare));
     const dishes = new Map();                                 // the last dishes that were cooked here stand alone, because each can be put back; the older ones are added up
     const lately = (item.uses || []).filter(u => u.chat).slice(-6);
-    for (const u of item.uses || []) { const key = lately.includes(u) ? u : u.dish, d = dishes.get(key) || { name: dishName(u.dish), qty: 0, at: 0, n: 0, chat: key === u && u.chat }; d.qty += u.qty; d.n++; d.at = Math.max(d.at, +new Date(u.at)); dishes.set(key, d); }
+    for (const u of item.uses || []) { const key = lately.includes(u) ? u : u.dish, d = dishes.get(key) || { dish: u.dish, name: dishName(u.dish), qty: 0, at: 0, n: 0, chat: key === u && u.chat }; d.qty += u.qty; d.n++; d.at = Math.max(d.at, +new Date(u.at)); dishes.set(key, d); }
     const uses = section(S.t.invusedin, toldLine('uses'), dishes.size ? put(el('ul', 'lines'), [...dishes.values()].sort((a, b) => b.at - a.at).map(d => put(el('li', 'pt-use'), put(el('div'), word('span', 'pt-dish', d.name), el('span', 'mist', `${d.n > 1 ? `${d.n} ${S.t.times}, ${fill('invlastly', date(d.at))}` : date(d.at)}`)), put(el('div', 'pt-gave'), el('span', '', roughly(d.qty, item.unit, item)), d.chat && putBack(d))))) 
       : el('p', 'mist', S.t.invnouse));
     const acts = put(el('div', 'pt-ways'), button('soft', 'edit', () => { form = correct(item); open('edit:' + item.id); }, S.t.invchange), button('quiet', 'remove', () => {
-      const copy = Stock.remove(item.id); tellCook(item.cat, `${item.name}: ${S.t.removed}`, () => Stock.restore(copy)); open(item.cat);
+      const copy = Stock.remove(item.id); tellCook(item.cat, () => `${nameOf(item)}: ${S.t.removed}`, () => Stock.restore(copy)); open(item.cat);
     }, S.t.remove));
     const stage = put(el('div', 'shelf-row'), put(el('div', 'thing-pic'), Jars.of(item, share(item))), put(el('div', 'pt-side'), now, state && put(el('div', 'pt-state'), put(el('p', 'pt-warned'), warn && sign(warn.kind), el('b', '', start(state))), s.soon && s.opened && el('p', 'mist', S.t.invopened))), el('i', 'board'), el('i', 'under'));
-    return [head(title(item.name), brands(item) && word('p', 'mist', brands(item)), acts, back()), toldLine(), cupboard('item', put(el('div', 'cup-in in-item'), stage, put(el('div', 'drawers'), put(el('div', 'drawer'), facts, why), put(el('div', 'drawer'), packs), put(el('div', 'drawer'), uses))))];
+    return [head(title(nameOf(item)), brands(item) && word('p', 'mist', brands(item)), acts, back()), toldLine(), cupboard('item', put(el('div', 'cup-in in-item'), stage, put(el('div', 'drawers'), put(el('div', 'drawer'), facts, why), put(el('div', 'drawer'), packs), put(el('div', 'drawer'), uses))))];
   }
   // "Used up" was eaten, "Thrown away" was not, so only the first counts for how long things last. Undo brings back all that was ended on this page.
   function ends(item, p, key, label, says) {
     return button('link', key + p.id, () => {
-      const before = told?.at === arg() && told.ended ? told : null, what = [...(before?.ended || []), `${amount(p.left, item.unit, item)} ${S.t[says]}`], was = says === 'invout' ? Stock.finish(item.id, p.id) : Stock.discard(item.id, p.id);
+      const before = told?.at === arg() && told.ended ? told : null, left = p.left, what = [...(before?.ended || []), () => `${amount(left, item.unit, item)} ${S.t[says]}`], was = says === 'invout' ? Stock.finish(item.id, p.id) : Stock.discard(item.id, p.id);
       if (!was) return draw();
-      tellCook(arg(), `${item.name}: ${what.join(', ')}.`, () => { Stock.putBack(was); before?.undo(); }); told.ended = what; told.by = 'packs'; draw(); atTold();
+      tellCook(arg(), () => `${nameOf(item)}: ${what.map(w => w()).join(', ')}.`, () => { Stock.putBack(was); before?.undo(); }); told.ended = what; told.by = 'packs'; draw(); atTold();
     }, S.t[label]);
   }
   function putBack(d) {                                         // the whole dish: it was not cooked, so nothing of it was used
-    const b = button('link', 'back-' + d.chat, () => { Stock.undo(d.chat); tellCook(arg(), `${d.name}: ${S.t.invputback}`); told.by = 'uses'; draw(); atTold(); }, S.t.invback);
+    const b = button('link', 'back-' + d.chat, () => { Stock.undo(d.chat); tellCook(arg(), () => `${dishName(d.dish)}: ${S.t.invputback}`); told.by = 'uses'; draw(); atTold(); }, S.t.invback);
     b.setAttribute('aria-label', `${S.t.invback}: ${d.name}, ${date(d.at)}`); return b;
   }
-  const dishName = id => (S.items || []).find(r => r.id === id)?.name || Records.recipes().find(r => r.id === id)?.name || String(id || '');
+  const dishName = id => Records.dishName(id, String(id || ''));
 
   // ---- the label: the camera, or a photo from the phone. One to three pictures, kept only in memory ----
   const fresh = () => ({ pics: [], reading: false });
@@ -419,9 +417,9 @@ const Pantry = (() => {
   let form = null, ids = 0;
   function correct(item) {
     const packs = full(item).length ? full(item) : item.packs.slice(-1);
-    return { ...blank(), id: item.id, name: item.name, cat: item.cat, kind: item.unit, touched: new Set(), packs: packs.map(p => {
+    return { ...blank(), id: item.id, get name() { return this.typed ?? nameOf(item); }, set name(v) { this.typed = v; }, cat: item.cat, kind: item.unit, touched: new Set(), packs: packs.map(p => {
       const big = item.unit !== 'pc' && (p.left >= 1000 || p.size >= 5000), as = n => String(big ? +(n / 1000).toFixed(3) : +Number(n).toFixed(1));       // both amounts in one unit
-      return { id: p.id, pack: amount(p.size, item.unit, item), size: as(p.size), left: as(p.left), gone: Number(as(p.size - p.left)), unit: big ? { g: 'kg', ml: 'litre' }[item.unit] : item.unit === 'pc' ? Stock.piece(item) : item.unit,
+      return { id: p.id, get pack() { return amount(p.size, item.unit, item); }, size: as(p.size), left: as(p.left), gone: Number(as(p.size - p.left)), unit: big ? { g: 'kg', ml: 'litre' }[item.unit] : item.unit === 'pc' ? Stock.piece(item) : item.unit,
         brand: p.brand || '', made: p.made || '', expires: p.expires || '', wrong: {}, asked: {}, unsure: new Set(), touched: new Set() };
     }) };
   }
@@ -489,8 +487,8 @@ const Pantry = (() => {
       f.querySelectorAll('[data-key]').forEach(i => i.paint && i.paint());
       if (d.id) { send.textContent = S.t.invsave; return; }
       const { unit: u, qty } = inUnit(d), name = d.name.trim(), found = name && Stock.match({ name, cat: d.cat, unit: u, size: qty }), has = found && !found.item.sample && found.item;      // the example makes room for one's own
-      const same = qty > 0 ? has : null, more = i => fill('invaddto', i.name, u === 'bunch' ? `${number(qty)} ${S.t[qty === 1 ? 'invbunch' : 'invbunches']}` : amount(qty, u));
-      const line = !name ? '' : has ? `${has.name}: ${roughly(Stock.left(has), has.unit, has)} ${S.t.remaining}` : S.t.invnew;
+      const same = qty > 0 ? has : null, more = i => fill('invaddto', nameOf(i), u === 'bunch' ? `${number(qty)} ${S.t[qty === 1 ? 'invbunch' : 'invbunches']}` : amount(qty, u));
+      const line = !name ? '' : has ? `${nameOf(has)}: ${roughly(Stock.left(has), has.unit, has)} ${S.t.remaining}` : S.t.invnew;
       if (status.textContent !== line) status.textContent = line;
       send.textContent = same ? more(same) : S.t.invaddnew; d.to = same?.id;
       // Another name may be another product: idli rice beside Sona masoori. Then the cook says which it is.
@@ -507,14 +505,14 @@ const Pantry = (() => {
     repaint();
     f.onsubmit = e => { e.preventDefault(); submit(d.to ? { to: d.to } : {}); };
     const scanned = d.pics.length > 0, head = el('p', scanned ? '' : 'mist', d.note ? S.t[d.note] : '');
-    return [back(), title(d.id ? fill('invchangeit', itemAt().name) : scanned && d.note === 'invcheckit' ? S.t.invcheck : S.t.invhand), d.note && head,
+    return [back(), title(d.id ? fill('invchangeit', nameOf(itemAt())) : scanned && d.note === 'invcheckit' ? S.t.invcheck : S.t.invhand), d.note && head,
       put(el('div', 'pt-check' + (scanned ? '' : ' alone')), scanned && put(el('div', 'pt-label-side'), pictures(d.pics), button('link', 'retake', () => begin('scan'), S.t.invretake)), f)];
   }
   function add(d, where) {
     const { unit: u, qty } = inUnit(d), sample = Stock.match({ name: d.name, cat: d.cat, unit: u, size: qty })?.item;
     if (sample?.sample) { Stock.remove(sample.id); where = { separate: true }; }                             // one's own takes the place of the example, with its own name and unit
     const { item, isNew } = Stock.add({ name: d.name.trim(), brand: d.brand.trim(), cat: d.cat, unit: u, size: qty, made: d.made, expires: d.expires, ...where });
-    tellCook('item:' + item.id, S.t[isNew ? 'invisnew' : 'invismore'], null, { key: 'invnext', act: () => begin('scan') });
+    tellCook('item:' + item.id, () => S.t[isNew ? 'invisnew' : 'invismore'], null, { key: 'invnext', act: () => begin('scan') });
     form = null; open('item:' + item.id);
   }
   function keep(d) {
@@ -526,7 +524,7 @@ const Pantry = (() => {
       const patch = some(p, ['brand', 'size', 'left', 'made', 'expires'], k => k === 'size' || k === 'left' ? inUnit(p, k).qty : p[k].trim());
       if (Object.keys(patch).length) Stock.changePack(d.id, p.id, patch);
     }
-    tellCook('item:' + d.id, S.t.invsaved); form = null; open('item:' + d.id);
+    tellCook('item:' + d.id, () => S.t.invsaved); form = null; open('item:' + d.id);
   }
 
   // ---- when to draw ----
@@ -598,7 +596,7 @@ const Pantry = (() => {
     if (none) return slot.replaceChildren(el('p', 'mist', S.t.invstart), button('link', 'stock', () => view('inventory', ''), S.t.invopen));      // the only place that speaks of it, until the inventory was open once
     if (last.late) return slot.replaceChildren(el('p', 'mist', S.t.invlater));
     if (last.back) return slot.replaceChildren(el('p', 'mist', S.t.invputback));
-    const names = got.slice(0, most).map(({ item, qty, past }) => `${item.name} ${roughly(qty, item.unit, item)}`.replace(/ (?=\S+$)/, '\u00a0') + (past ? ` (${S.t.invpastits})` : '')), rest = got.length - names.length;
+    const names = got.slice(0, most).map(({ item, qty, past }) => `${nameOf(item)} ${roughly(qty, item.unit, item)}`.replace(/ (?=\S+$)/, '\u00a0') + (past ? ` (${S.t.invpastits})` : '')), rest = got.length - names.length;
     const says = `${S.t[last.sample ? 'invtakenex' : 'invtaken']}: ${names.join(', ')}`, lost = !kept() && el('span', 'pt-lost', ' ' + S.t.invlost);
     // The line itself opens the rest, so that nothing more stands between the stove and the stars
     const text = rest > 0 ? button('pt-all mist', 'rest', () => { last.all = true; line(); slot.querySelector('[data-key=taken]').focus({ preventScroll: true }); }, says + ', ', el('u', '', fill('invandmore', number(rest))), lost) : put(el('p', 'mist'), says, lost);

@@ -37,15 +37,14 @@ function chatLines(chat) {
   const leave = (b, act) => go(b, () => { act(); if (phone()) panel('left', 'off'); });
 
   // ---- names, dates ----
-  const locale = () => S.lang.replace('od-', 'or-') + '-u-nu-latn';                  // browsers know Odia as "or"
-  const nameOf = (id, other) => (S.items.find(r => r.id === id) || Records.recipes().find(r => r.id === id) || {}).name || other || '';
+  const nameOf = (id, other) => Records.dishName(id, other);
   function day(at) {
     const midnight = t => new Date(t).setHours(0, 0, 0, 0), then = new Date(at), ago = Math.round((midnight(Date.now()) - midnight(at)) / 864e5);
-    const text = ago === 0 || ago === 1 ? new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(-ago, 'day')
-      : new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', ...(then.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).format(then);
+    const text = ago === 0 || ago === 1 ? Local.near(-ago)
+      : Local.date(then, { day: 'numeric', month: 'long', ...(then.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
     return text.charAt(0).toLocaleUpperCase() + text.slice(1);
   }
-  const clock = at => new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(at));
+  const clock = at => Local.clock(new Date(at));
   const running = chat => !!S.recipe && Records.current === chat;
   const stepOf = chat => `${S.t.step} ${Math.min(chat.step + 1, chat.steps || chat.step + 1)} / ${chat.steps}`;
   const factsOf = r => r ? [r.minutes > 0 && `${r.minutes} ${S.t.min}`, r.steps > 0 && `${r.steps} ${S.t.steps}`].filter(Boolean).join(', ') : '';
@@ -207,7 +206,7 @@ function chatLines(chat) {
     part('ondevice', word('p', 'delwhat', 'mist'), erase, erased));
   function profilePage() {
     if (document.activeElement !== nameField) nameField.value = Records.name();
-    heardLast.textContent = (S.cfg?.languages || {})[S.lang] || new Intl.DisplayNames([locale()], { type: 'language' }).of(locale().slice(0, 2));
+    heardLast.textContent = (S.cfg?.languages || {})[S.lang] || new Intl.DisplayNames([Local.tag()], { type: 'language' }).of(Local.tag().slice(0, 2));
     const all = learned(), done = Object.keys(all).map(id => [nameOf(id), Number(all[id]) || 0]).filter(([name, n]) => name && n > 0).sort((a, b) => b[1] - a[1]);
     cookedNone.hidden = !!done.length;
     cooked.replaceChildren(...done.map(([name, n]) => put(el('li'), el('span', '', name), el('span', 'mist', `${n} ${n === 1 ? S.t.time1 : S.t.times}`))));
@@ -256,7 +255,7 @@ function chatLines(chat) {
   tab('recipes');
 
   function ownPage() {
-    rows(own, 'own', Records.recipes().map(r => ({ id: r.id, name: r.name, sub: Array.isArray(r.steps) && r.steps.length ? `${r.steps.length} ${S.t.steps}` : '' })), {
+    rows(own, 'own', Records.recipes().map(r => ({ id: r.id, name: nameOf(r.id, r.name), sub: Array.isArray(r.steps) && r.steps.length ? `${r.steps.length} ${S.t.steps}` : '' })), {
       open: (r, b) => leave(b, () => openRecipe(r.id)),
       remove: r => { const body = Records.recipes().find(x => x.id === r.id); Records.dropRecipe(r.id); return () => Records.keepRecipe(body); } });
     mine.hidden = !own.children.length;
@@ -277,7 +276,7 @@ function chatLines(chat) {
       const out = await api('/api/dictate', form({ audio: [endDictation(), 'recipe.wav'], lang: S.want }));
       text.value = `${text.value} ${out.text}`.trim();
       if (out.detected) await setLanguage(out.lang);
-    } catch (e) { notice(e.message); }
+    } catch (e) { notice(Local.line(e.message)); }
     finally { dictate.disabled = false; }
   };
   make.onclick = async () => {
@@ -289,7 +288,7 @@ function chatLines(chat) {
       if (out.recipe) Records.keepRecipe({ ...out.recipe, id: out.id });
       text.value = ''; file.value = ''; file.dispatchEvent(new Event('change'));
       if (S.screen === 'add') await openRecipe(out.id);           // they may have gone on to something else meanwhile
-    } catch (e) { notice(e.message); if (S.screen === 'add') say(e.message, { translate: true }); }
+    } catch (e) { const why = Local.line(e.message); notice(why); if (S.screen === 'add') say(why); }
     finally { make.disabled = false; make.textContent = S.t.make; }
   };
   dubgo.onclick = async () => {
@@ -304,7 +303,7 @@ function chatLines(chat) {
         if (s.status === 'failed') break;
         await new Promise(r => setTimeout(r, 5000));
       }
-    } catch (e) { dubstate.textContent = ''; notice(e.message); }
+    } catch (e) { dubstate.textContent = ''; notice(Local.line(e.message)); }
     finally { dubgo.disabled = false; }
   };
 
@@ -319,6 +318,7 @@ function chatLines(chat) {
     for (const box of [$('left'), $('v-saved'), $('v-profile'), $('add')]) box.querySelectorAll('[data-t]').forEach(w => { w.textContent = S.t[w.dataset.t] || ''; });
     if (!langs.options.length) Object.entries(S.cfg?.languages || {}).forEach(([code, name]) => langs.add(new Option(name, code)));
     langs.value = S.lang; if (Voice.capturing) dictate.textContent = S.t.stopdict; if (make.disabled) make.textContent = S.t.making;
+    for (const [id, key] of [['left', 'menu'], ['trace', 'hood']]) $(id).setAttribute('aria-label', S.t[key] || '');
     calm(); modelPage(); draw();
   });
   for (const e of ['c-view', 'c-record', 'c-items']) addEventListener(e, draw);

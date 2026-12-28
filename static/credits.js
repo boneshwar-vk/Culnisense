@@ -19,7 +19,7 @@
   const put = (node, text) => { node.hidden = !text; if (node.textContent !== text) node.textContent = text; };   // no needless repeats to a screen reader
   function day(text) {
     const d = /^\d{4}-\d\d-\d\d$/.test(text) ? new Date(text + 'T12:00') : NaN;
-    return isNaN(d) ? text : new Intl.DateTimeFormat(S.lang.replace('od', 'or'), { day: 'numeric', month: 'short' }).format(d);
+    return isNaN(d) ? text : Local.date(d);
   }
 
   function render() {

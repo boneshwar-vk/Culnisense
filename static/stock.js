@@ -225,7 +225,7 @@ const Stock = (() => {
   const SPELL = { chili: 'chilli', chilly: 'chilli', chile: 'chilli', chilie: 'chilli', leave: 'leaf', dhal: 'dal', daal: 'dal', dhall: 'dal', paner: 'paneer', masalas: 'masala' };
   const PLURAL = w => w.length < 4 || /(ss|us|is)$/.test(w) ? w : /leaves$/.test(w) ? 'leaf' : /ies$/.test(w) ? w.slice(0, -3) + 'y'
     : /(sh|ch|x|o|ss)es$/.test(w) ? w.slice(0, -2) : w.replace(/s$/, '');
-  const words = s => (String(s == null ? '' : s).normalize('NFC').toLowerCase().replace(/&/g, ' and ').match(/[\p{L}\p{M}\p{N}]+/gu) || [])
+  const words = s => (String(s == null ? '' : s).normalize('NFC').replace(/[\u200b-\u200d]/g, '').toLowerCase().replace(/&/g, ' and ').match(/[\p{L}\p{M}\p{N}]+/gu) || [])
     .map(w => { w = PLURAL(w); return SPELL[w] || w; });
   const TAIL = new Set(words('chopped sliced diced cubed cubes crushed grated crumbled shredded minced slit peeled boiled cooked roasted toasted soaked drained washed ' +
     'rinsed halved torn beaten melted softened finely roughly coarsely lightly thinly fresh dried optional pack packet pouch bag box jar bottle tin premium organic ' +
@@ -238,15 +238,28 @@ const Stock = (() => {
   // The same staples as people write them in Hindi, Tamil and Kannada, for what is typed by hand.
   for (const [name, also] of Object.entries(SCRIPTS)) for (const a of also.split(', ')) ALIAS.set(words(a).join(' '), BY.get(name));
   for (const a of NOT.split(', ')) ALIAS.set(words(a).join(' '), null);
-  const trim = list => { let n = list.length; while (n > 1 && TAIL.has(list[n - 1]) && !ALIAS.has(list.slice(0, n).join(' '))) n--; return list.slice(0, n); };
+  // And every product as the page calls it now, in the language of the cook: {English: translated} from /api/strings.
+  let native = new Map(), whole = new Map(), nativeOf;
+  const letters = s => String(s == null ? '' : s).normalize('NFC').replace(/[\u200b-\u200d]/g, '').trim().toLowerCase();
+  function inOwnWords(said) {
+    const names = typeof S === 'object' && S.t?.names || null;
+    if (names !== nativeOf) {
+      nativeOf = names; native = new Map(); whole = new Map([...BY.keys()].map(n => [letters(n), n]));
+      for (const p of BY.values()) { const own = names?.[p.name], w = words(own).join(' '); if (w && !native.has(w)) native.set(w, p); if (w && !whole.has(letters(own))) whole.set(letters(own), p.name); }
+    }
+    return native.get(said);
+  }
+  const known = said => ALIAS.has(said) ? ALIAS.get(said) : inOwnWords(said);        // null: known as something else, undefined: not known
+  // Who types the very word that stands on the page, or "curd" for "Curd", means the product itself, so its name follows the language like all others.
+  const plainName = name => { inOwnWords(''); return whole.get(letters(name)) || name; };
+  const trim = list => { let n = list.length; while (n > 1 && TAIL.has(list[n - 1]) && known(list.slice(0, n).join(' ')) === undefined) n--; return list.slice(0, n); };
 
   // The product a name means. The last words say what a thing is: "tomato ketchup" is not tomato, "toned milk" is milk.
   function product(name, cat) {
     const list = trim(words(String(name == null ? '' : name).replace(/\d[\d.]*\s*(kgs?|gms?|g|ml|ltr|l)\b/gi, ' ')));
     for (let i = 0; i < list.length; i++) {
       const said = list.slice(i).join(' ');
-      if (!ALIAS.has(said)) continue;
-      const p = ALIAS.get(said);                            // a pack of "Coriander" from the masala shelf is the powder
+      const p = known(said); if (p === undefined) continue;                          // a pack of "Coriander" from the masala shelf is the powder
       return p && cat === 'masala' && p.cat !== 'masala' && ALIAS.get(said + ' powder') || p;
     }
     return null;
@@ -495,6 +508,7 @@ const Stock = (() => {
   }
   const soonest = item => inOrder(item).map(p => end(item, p).on || '9')[0] || '9';
   function alike(name, cat) {
+    name = plainName(name);
     const said = words(name), k = product(name, cat), own = i => words(i.name).join(' ') === said.join(' ');
     return !said.length ? [] : data().items.map((i, n) => ({ i, n, own: own(i), fit: fits(i, said) })).filter(x => x.own || k && x.i.kind === k.name)
       .sort((a, b) => b.own - a.own || b.fit - a.fit || a.n - b.n).map(x => x.i);
@@ -571,6 +585,8 @@ const Stock = (() => {
       days = Math.min(Math.floor(days), 3650);
       return { perWeek: round(perWeek), days, until: today(days), sure, ends };
     },
+    // What it is called on the page: a product's own name in the language of the cook, and what somebody typed or scanned as it is.
+    label: item => item.name === item.kind && typeof S === 'object' && S.t?.names?.[item.kind] || item.name,
     find: (name, cat) => alike(name, cat)[0] || null,
     // The cook's products of the same kind, the best match first
     alike: (name, cat) => alike(name, cat),
@@ -602,7 +618,7 @@ const Stock = (() => {
 
     // Goes to what match() gives, or to the item with the id in `to`. With `separate` it is always a product of its own.
     add({ name, brand, cat, unit, size, made, expires, separate, to } = {}) {
-      const items = data().items, k = product(name, cat), bunch = unit === 'bunch';
+      name = plainName(name); const items = data().items, k = product(name, cat), bunch = unit === 'bunch';
       ({ unit, size } = plainUnit(unit, size, k));
       let item = separate ? null : to ? items.find(i => i.id === to && holds(i, unit)) : alike(name, cat).find(i => holds(i, unit));
       const isNew = !item || item.sample;
@@ -619,6 +635,7 @@ const Stock = (() => {
     change(id, patch) {
       const i = data().items.findIndex(x => x.id === id), old = data().items[i];
       if (!old || !isObj(patch)) return null;
+      if (patch.name != null) patch = { ...patch, name: plainName(patch.name) };
       const next = cleanItem({ ...old, ...Object.fromEntries(['name', 'cat', 'unit'].filter(k => patch[k] != null).map(k => [k, patch[k]])) });
       if (!next.name) next.name = old.name;
       // A name in another script is a translation of the same thing. Any other new name may be another product.

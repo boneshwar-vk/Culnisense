@@ -1,0 +1,118 @@
+# What must open a page, and which: page now | place | what is said, several with " / " between them. "-" is nothing. Read by tests/test_places.py.
+browse | inventory | Open the inventory. / Okay, open the inventory. / open inventory / Please open my inventory / can you open the inventory please / Show me the inventory / show the inventory page / go to inventory / inventory please / Inventory / open up the pantry / open the inventory now / Hey Culnisense, open the inventory / could you please show me my inventory / I want to see the inventory / let me see the inventory / open the kitchen inventory / open inventry / take me to the inventory / okay so open the inventory / ok inventory open karo / inventory kholo / inventory dikhao na / inventory ko open karo please / open the cupboard / see all shelves
+browse | inventory:dairy | open the milk products / open the inventory, open the milk product / open milk products shelf / open the dairy / show me the dairy section / open the milk section / open the milk shelf in the inventory / what is in the milk shelf / show me the milk items / what do I have in dairy products
+inventory | inventory:dairy | open the milk products / Milk products / milk product please / open milk / show me the milk / dairy / go to milk products / open the milk box / okay now open the milk products / and then the milk products
+inventory:dairy | inventory:vegetables | open the vegetables / open the vegetables box / vegetables / now show me the vegetables / open vegetables please / vegetable section / go to the vegetables shelf / sabzi dikhao
+inventory | inventory:fruits | open fruits / fruits / show me the fruit shelf
+inventory | inventory:masala | open the masala box / masalas / open masala / show me the spices / spice box
+inventory | inventory:dals | open dals and pulses / dals / open the dal shelf / show me the pulses / show the lentils
+inventory | inventory:grains | open rice / open rice and atta / rice and atta / open the atta / rice shelf / show me the flour
+inventory | inventory:oils | open oils and ghee / oils / open the oil shelf / oil and ghee please
+inventory | inventory:dryfruits | open dry fruits / dry fruits / show me the nuts
+inventory | inventory:more | open tea sugar and more / tea and sugar / open the tea shelf / show me the sugar
+browse | inventory:first | What is expired? / what's expired / show me the expired items / which items are expired / is anything expired / what is about to expire / what is expiring soon / expired products / show me what is expired / which products are expiring / open the expiry dates / anything expired
+inventory | inventory:first | what is expired / expired / what should I use first / use first / what is going to expire / what has gone bad / any expired things
+browse | inventory:scan | scan a product / scan this / scan the product please / scan / open the scanner
+browse | group:south | Show me South Indian food / South Indian / open South Indian / choose the South Indian cuisine / South Indian food please / show me South Indian recipes / show me the South Indian dishes / open south / open the South Indian recipes / show me all the South Indian dishes / select South Indian / I want South Indian food
+browse | group:north | North Indian food / show North Indian dishes / open north india / go to the north indian recipes
+browse | group:east | choose the East Indian cuisine / East Indian food
+browse | group:west | open west indian / show me west indian food
+browse | group:jain | show me jain food / jain recipes / open jain
+browse | group:street | show me street food / street food / open the street food
+browse | group:vrat | show me fasting food / vrat recipes / open vrat
+browse | group:sweets | open sweets / show me the sweets / show me desserts / sweet dishes
+browse | group:breakfast | show me breakfast / open breakfast / breakfast recipes / show me breakfast dishes
+browse | group:rice | open rice / rice dishes / show me rice recipes
+browse | group:under15 | show me quick recipes / quick dishes
+browse | group:alldishes | show me all recipes / all dishes / open all the dishes / show me the recipes / show me dishes
+browse | group:yourrecipes | open my recipes / show me my own recipes
+browse | plan:planquick | open the weekly plan / show me the meal plan
+inventory | group:rice | show me rice dishes
+browse | search | open search / go to the search page / show me the reels / search / open trending
+browse | saved | open saved dishes / show me my saved recipes / open my favourites
+browse | profile | open my profile / go to profile
+group:south | home | go home / go to home / home page / go back home / show me the cuisines / open the home page please
+dish | home | go home / go to home / cook something else
+inventory:dairy | back | go back / back / close it / close / okay go back / close this shelf / go back please
+dish | back | go back / back / close the recipe / okay go back now
+search:pin | back | go back / close the video / close this dish
+inventory:dairy | home | close the inventory / go home
+inventory:dairy | inventory | go back to the inventory / open the inventory
+browse | down | scroll down / show me more / scroll down please
+browse | up | scroll up / go up
+search:reel | down | next / next video / अगला
+search:reel | up | previous / previous video
+inventory:scan | take | take the photo / take the picture / take a photo please / फोटो लो
+inventory:scan | read | read the label / read it
+inventory:add | save | save / save it / add it / add to my kitchen
+dish | save | save this recipe / save it / save this dish
+dish | inventory | open the inventory / show me the inventory
+cooking | inventory | open the inventory
+cooking | home | go home / go to the home page
+browse | inventory | इन्वेंटरी खोलो / inventory खोलो / इन्वेंटरी खोल दो / इन्वेंटरी ओपन करो / मेरी इन्वेंटरी दिखाओ / inventory को open करो / इन्वेंट्री दिखाइए / ज़रा इन्वेंटरी खोल दीजिए / कृपया इन्वेंटरी खोलें
+browse | inventory:dairy | दूध की चीज़ें खोलो / मिल्क प्रोडक्ट्स दिखाओ / इन्वेंटरी में दूध वाला डिब्बा खोलो / milk products खोलो / दूध का सामान दिखाओ
+inventory | inventory:vegetables | सब्ज़ियाँ खोलो / सब्जी दिखाओ / सब्जियां दिखाओ / सब्ज़ियों वाला डिब्बा खोलो / vegetables दिखाओ
+inventory | inventory:masala | मसाले खोलो / मसाला डिब्बा खोलो / मसालों वाला डिब्बा दिखाओ
+inventory | inventory:dals | दालें खोलो / दाल वाला डिब्बा खोलो
+inventory | inventory:first | क्या एक्सपायर हुआ है / क्या एक्सपायर हो गया है / एक्सपायर सामान दिखाओ
+browse | inventory:first | क्या एक्सपायर हुआ है / expired items दिखाओ
+browse | group:south | साउथ इंडियन खाना / साउथ इंडियन खाना दिखाओ / दक्षिण भारतीय खाना दिखाओ / South Indian food दिखाओ / साउथ इंडियन रेसिपी
+inventory | back | वापस जाओ / वापस / पीछे जाओ
+browse | inventory | इन्व्हेंटरी उघडा / inventory उघडा / इन्व्हेंटरी दाखवा / माझी इन्व्हेंटरी उघडा / इन्व्हेंटरीला उघडा
+inventory | inventory:dairy | दुधाचे पदार्थ उघडा / दुधाचे पदार्थ दाखवा / दुधाच्या पदार्थांचा कप्पा उघडा
+inventory | inventory:vegetables | भाज्या दाखवा / भाज्यांचा कप्पा उघडा / भाजीचा कप्पा उघडा
+inventory | inventory:masala | मसाल्यांचा कप्पा उघडा / मसाले दाखवा
+inventory | inventory:fruits | फळे दाखवा / फळांचा कप्पा उघडा
+inventory | back | मागे जा / मागे या
+browse | inventory | இன்வென்டரியை திறக்கவும் / இன்வென்டரி திற / இன்வென்டரியைத் திறங்க / இன்வென்டரி ஓபன் பண்ணுங்க / inventory காட்டு / என் இன்வென்டரியை காட்டுங்கள் / inventoryஐ திற
+inventory | inventory:dairy | பால் பொருட்களைத் திற / பால் பொருட்கள் காட்டு / மில்க் ப்ராடக்ட்ஸ் ஓபன் பண்ணு / milk products திற / பால் பொருட்களை காட்டுங்க
+inventory | inventory:vegetables | காய்கறிகளைத் திற / காய்கறி காட்டு / காய்கறிகள் பிரிவை திற
+inventory | inventory:first | எது காலாவதியானது / எது எக்ஸ்பயர் ஆகி
+browse | group:south | தென்னிந்திய உணவு / தென்னிந்திய உணவு காட்டு / சவுத் இந்தியன் உணவுகளைக் காட்டு
+inventory | back | பின்னால் போ / பின்னாடி போ / திரும்பி போ
+browse | inventory | ఇన్వెంటరీ తెరువు / ఇన్వెంటరీని తెరవండి / ఇన్వెంటరీ ఓపెన్ చేయండి / inventory చూపించు / నా ఇన్వెంటరీని చూపించండి / ఇన్వెంటరీ ఓపెన్ చెయ్యి
+inventory | inventory:dairy | పాల పదార్థాలు చూపించు / పాల ఉత్పత్తులను తెరవండి / మిల్క్ ప్రొడక్ట్స్ ఓపెన్ చేయి / milk products తెరువు
+inventory | inventory:vegetables | కూరగాయలు చూపించు / కూరగాయలను తెరవండి / కూరగాయల విభాగం చూపించు
+inventory | back | వెనక్కి వెళ్ళు / వెనక్కి వెళ్లండి / వెనక్కి
+browse | group:south | సౌత్ ఇండియన్ వంటకాలు / దక్షిణ భారత వంటకాలు చూపించు
+browse | inventory | ಇನ್ವೆಂಟರಿ ತೆರೆಯಿರಿ / ಇನ್ವೆಂಟರಿಯನ್ನು ತೆರೆಯಿರಿ / ಇನ್ವೆಂಟರಿ ಓಪನ್ ಮಾಡಿ / inventory ತೋರಿಸಿ / ನನ್ನ ಇನ್ವೆಂಟರಿ ತೋರಿಸು
+inventory | inventory:dairy | ಹಾಲಿನ ಪದಾರ್ಥಗಳನ್ನು ತೆರೆಯಿರಿ / ಹಾಲಿನ ಉತ್ಪನ್ನಗಳು ತೋರಿಸಿ / milk products ತೆಗೆ
+inventory | inventory:vegetables | ತರಕಾರಿಗಳನ್ನು ತೆರೆಯಿರಿ / ತರಕಾರಿ ತೋರಿಸಿ
+inventory | inventory:first | ಯಾವುದರ ಅವಧಿ ಮುಗಿದಿದೆ / ಯಾವುದು ಎಕ್ಸ್‌ಪೈರ್ ಆಗಿದೆ
+inventory | back | ಹಿಂದೆ ಹೋಗಿ / ಹಿಂದೆ ಹೋಗು / ಹಿಂದೆ
+browse | group:south | ದಕ್ಷಿಣ ಭಾರತದ ಅಡುಗೆ / ಸೌತ್ ಇಂಡಿಯನ್ ಅಡುಗೆ ತೋರಿಸಿ
+browse | inventory | ഇൻവെന്ററി തുറക്കൂ / ഇൻവെന്ററി തുറക്കുക / ഇൻവെന്ററി കാണിക്കൂ / ഇൻവെന്ററി ഓപ്പൺ ചെയ്യൂ / inventory തുറക്ക് / ഇന്‍വെന്ററി തുറക്കൂ
+inventory | inventory:dairy | പാൽ ഉൽപ്പന്നങ്ങൾ തുറക്കൂ / പാൽ ഉൽപ്പന്നങ്ങളുടെ വിഭാഗം കാണിക്കൂ / milk products തുറക്കൂ
+inventory | inventory:vegetables | പച്ചക്കറികൾ കാണിക്കൂ / പച്ചക്കറികളുടെ ഷെൽഫ് തുറക്കൂ / പച്ചക്കറി തുറക്ക്
+inventory | back | പിന്നോട്ട് പോകൂ / തിരികെ പോകൂ
+browse | inventory | ইনভেন্টরি খোলো / ইনভেন্টরি দেখাও / ইনভেন্টরিটা খোলো / আমার ইনভেন্টরি খুলুন / inventory খোলো / ইনভেন্টরি ওপেন করো
+inventory | inventory:dairy | দুধের জিনিস খোলো / দুধের জিনিসগুলো দেখাও / milk products দেখাও
+inventory | inventory:vegetables | সবজি দেখাও / সবজিগুলো দেখাও / সবজির তাক খোলো
+inventory | inventory:first | কোনটার মেয়াদ শেষ / মেয়াদ শেষ জিনিস দেখাও
+inventory | back | ফিরে যাও / ফিরে যান
+browse | group:south | দক্ষিণ ভারতীয় রান্না / দক্ষিণ ভারতীয় খাবার দেখাও
+browse | inventory | ઇન્વેન્ટરી ખોલો / ઇન્વેન્ટરી બતાવો / મારી ઇન્વેન્ટરી ખોલો / inventory ખોલો / ઇન્વેન્ટરી ઓપન કરો
+inventory | inventory:dairy | દૂધની વસ્તુઓ ખોલો / દૂધની વસ્તુઓ બતાવો / milk products બતાવો
+inventory | inventory:vegetables | શાકભાજી બતાવો / શાકભાજી ખોલો
+inventory | inventory:first | શું એક્સપાયર થયું છે
+inventory | back | પાછા જાઓ / પાછળ જાઓ
+browse | group:south | સાઉથ ઇન્ડિયન વાનગીઓ / સાઉથ ઇન્ડિયન વાનગીઓ બતાવો
+browse | inventory | ਇਨਵੈਂਟਰੀ ਖੋਲ੍ਹੋ / ਇਨਵੈਂਟਰੀ ਖੋਲੋ / ਇਨਵੈਂਟਰੀ ਦਿਖਾਓ / ਮੇਰੀ ਇਨਵੈਂਟਰੀ ਖੋਲ੍ਹੋ ਜੀ / inventory ਖੋਲ੍ਹੋ
+inventory | inventory:dairy | ਦੁੱਧ ਦੀਆਂ ਚੀਜ਼ਾਂ ਖੋਲ੍ਹੋ / ਮਿਲਕ ਪ੍ਰੋਡਕਟਸ ਦਿਖਾਓ
+inventory | inventory:vegetables | ਸਬਜ਼ੀਆਂ ਦਿਖਾਓ / ਸਬਜ਼ੀ ਖੋਲ੍ਹੋ
+inventory | back | ਵਾਪਸ ਜਾਓ / ਪਿੱਛੇ ਜਾਓ
+browse | inventory | ଇନଭେଣ୍ଟୋରୀ ଖୋଲ / ଇନଭେଣ୍ଟୋରି ଖୋଲନ୍ତୁ / ଇନଭେଣ୍ଟରି ଦେଖାଅ / inventory ଖୋଲ / ମୋର ଇନଭେଣ୍ଟୋରୀ ଦେଖାନ୍ତୁ
+inventory | inventory:dairy | କ୍ଷୀର ଜିନିଷ ଖୋଲ / milk products ଦେଖାଅ
+inventory | inventory:vegetables | ପରିବା ଦେଖାଅ / ପନିପରିବା ଖୋଲନ୍ତୁ
+inventory | back | ପଛକୁ ଯାଅ
+browse | inventory:vegetables | open the vegetables
+browse | inventory:fruits | open fruits please
+dish | inventory:dairy | open the milk products
+# Talk in a kitchen: these open nothing here (the voice model may still understand the rest)
+browse | - | milk / open the milk / open the oil / open the door / open the window / open the lid / open the fridge / show me the dal / show me the milk / show me the vegetables / see the rice is burning / the milk is boiling / the milk is expired / this milk is expired / is this expired / is it expired / it is expired / has the milk expired / it is sweet / is it sweet / so sweet / that's sweet / this is quick / be quick / come quick / quick please / rice is there / this is rice / where is the rice / how much milk is left / do we have milk / we need milk / get the milk / buy some vegetables / wash the vegetables / cut the vegetables / show me the fast food place / the fruits are there / tea is ready / tea time / tea please / one more tea / sugar please / less sugar / no onion please / see you / see you at home / are you home / when will you come home / papa is home / he is back / I am back / put it back / is it back / come back / call me back / give it back / open this / open it / open that box / close the door / close the gas / close the lid / close it / close the box / shut the door / shut up / show me / show me that / okay / hmm / yes / no / wait / what is dal / what is this / what is for breakfast / what is for lunch / what is there / what is in this box / what is in it / breakfast is ready / breakfast / I had breakfast / I want to cook rice / open dal tadka / don't open the inventory / do not open the inventory / is the inventory open / the inventory is wrong / vegetable dishes / show me dal recipes / what should I use first / use this first / wash this first / first the oil / add milk to it / jain / north / turn the oil on / save some for papa / save me some / take the plate / take it out / take it / read the paper / search for my glasses / the recipe is good / which dish / this dish / nice dish / home / my home / the cupboard is open / something is burning
+dish | - | open the cupboard / open the pantry / show me the rice / open the milk / show me the vegetables please bhaiya / milk / rice / open rice / is it sweet / sweet / scan / scan this / what is expired in this / what should I use first / next / close it / close the lid / quick / breakfast / which rice / show me the sweets / open the vegetables
+inventory:dairy | - | milk is finished / the milk is over / is this expired / this milk is expired / milk / oil / close the door / close the lid / how much milk is left / do we have tomatoes / is there any milk / what is this / the milk is expired / save the milk / no milk / we have no rice / milk and bread are over / it is bad / where is the ghee / who opened the milk / open the door / open the milk packet
+cooking | - | open the lid / open the cupboard / open the pantry / what is expired / what do I use first / go back / scroll down / back / milk / open the milk products / South Indian food / open the milk / close it / see it now / show me / inventory / close the inventory / is it done / next / home / he is home / save it / take it / show me rice / scan this / something else / sweet / open saved dishes / take it back
+browse | - | दूध / दूध लाओ / दूध उबल रहा है / दूध खोलो / तेल दिखाओ / दरवाज़ा खोलो / दरवाज़ा बंद करो / गैस बंद करो / चाय दो / चाय बन गई / मीठा है / यह दूध एक्सपायर हो गया है / होमवर्क दिखाओ / दाल क्या है / चावल कहाँ है / कितना दूध बचा है / सब्जी काटो / खिड़की खोलो / मुझे दिखाओ / क्या है / बंद करो / दूध उघडा / दार उघडा / दार बंद करा / गॅस बंद करा / चहा झाला
+browse | - | பால் / பால் கொதிக்குது / கதவைத் திற / கதவை மூடு / எண்ணெய் ஊத்து / பாலை திற / அரிசி எங்கே / எவ்வளவு பால் இருக்கு / மூடு / காட்டு / என்ன / పాలు / తలుపు తెరువు / తలుపు మూసెయ్ / పాలు పొంగుతున్నాయి / నూనె చూపించు / ఎంత పాలు ఉన్నాయి / ಹಾಲು / ಬಾಗಿಲು ತೆಗೆ / ಬಾಗಿಲು ಮುಚ್ಚಿ / ಹಾಲು ಉಕ್ಕುತ್ತಿದೆ / ಎಷ್ಟು ಹಾಲು ಇದೆ / ಎಣ್ಣೆ ತೋರಿಸು
+browse | - | പാൽ / വാതിൽ തുറക്കൂ / വാതിൽ അടയ്ക്കൂ / പാൽ തിളയ്ക്കുന്നു / എത്ര പാൽ ഉണ്ട് / দুধ / দরজা খোলো / দরজা বন্ধ করো / দুধ ফুটছে / কত দুধ আছে / তেল দেখাও / દૂધ / દરવાજો ખોલો / દરવાજો બંધ કરો / કેટલું દૂધ છે / ਦੁੱਧ / ਦਰਵਾਜ਼ਾ ਖੋਲ੍ਹੋ / ਦਰਵਾਜ਼ਾ ਬੰਦ ਕਰੋ / ਕਿੰਨਾ ਦੁੱਧ ਹੈ / କ୍ଷୀର / କବାଟ ଖୋଲ / କବାଟ ବନ୍ଦ କର / କେତେ କ୍ଷୀର ଅଛି

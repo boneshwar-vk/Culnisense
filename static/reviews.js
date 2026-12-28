@@ -48,7 +48,7 @@ const Reviews = (() => {
   const nameOf = id => ((S.items || []).find(r => r.id === id) || {}).name || '';
   function when(at) {
     const d = new Date(at);
-    return isNaN(d) ? '' : new Intl.DateTimeFormat(S.lang.replace(/^od/, 'or'), { day: 'numeric', month: 'long', year: 'numeric' }).format(d);     // browsers call Odia "or"
+    return isNaN(d) ? '' : Local.date(d, { day: 'numeric', month: 'long', year: 'numeric' });
   }
   const words = r => { const p = r.words && el('p', 'rev-words', r.words); if (p) p.dir = 'auto'; return p; };
   const by = r => el('p', 'mist rev-by', [r.name, when(r.at)].filter(Boolean).join(', '));

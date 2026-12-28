@@ -45,8 +45,8 @@ const Explore = (() => {
   function image(src, focus, w = 600, h = 800) {
     const img = Object.assign(new Image(), { alt: '', loading: 'lazy', decoding: 'async', width: w, height: h, draggable: false });
     img.style.objectPosition = focus || '';
-    img.onerror = () => { gone(src); };
-    img.src = src; return img;
+    img.onerror = () => { if (img.src.includes('/small/')) img.src = src; else gone(src); };
+    img.src = w === 600 ? src.replace(/^\/static\/dishes\/(?=[^/]+$)/, '$&small/') : src; return img;      // a tile takes the small copy (scripts/small_pictures.py)
   }
   function tile(r, s, list, facts = mins(r)) {
     const pic = put(el('span', 'x-pic' + (s.clip?.cut ? ' cut' : '')), image(s.src, s.focus), s.clip && icon('i-play'));
@@ -163,7 +163,7 @@ const Explore = (() => {
   }
 
   // ---- the results ----
-  const low = s => String(s || '').normalize('NFC').toLowerCase();
+  const low = s => String(s || '').normalize('NFC').replace(/[\u200b-\u200d]/g, '').toLowerCase();      // the joiners between letters are typed by some and not by others
   // The same word is written in many ways: panner, biriyani, dosai, gobhi. Without double letters and h, and with a wrong letter or two, they are one.
   const core = w => /[a-z]/.test(w) ? w.normalize('NFD').replace(/[^a-z0-9]/g, '').replace(/(.)h/g, '$1').replace(/(.)\1+/g, '$1') : w;
   function apart(a, b) {                                     // how many letters are wrong, missing, too many or swapped
@@ -177,14 +177,14 @@ const Explore = (() => {
   }
   const OTHER = { chawal: 'rice', bhat: 'rice', dahi: 'curd', yogurt: 'curd', yoghurt: 'curd', chickpea: 'chana', chickpeas: 'chana', chole: 'chana', gram: 'chana', potato: 'aloo', potatoes: 'aloo', okra: 'bhindi', ladyfinger: 'bhindi', cauliflower: 'gobi',
     spinach: 'palak', eggplant: 'brinjal', aubergine: 'brinjal', baingan: 'brinjal', semolina: 'rava', sooji: 'rava', suji: 'rava', pancake: 'chilla', cheela: 'chilla', chai: 'tea', dumpling: 'momos', dumplings: 'momos', momo: 'momos', noodle: 'maggi', noodles: 'maggi', lentil: 'dal', lentils: 'dal',
-    parippu: 'dal', paruppu: 'dal', kidney: 'rajma', anda: 'egg', eggs: 'egg', omlet: 'omelette', omlette: 'omelette', soup: 'rasam', tamatar: 'tomato', nimbu: 'lemon', pyaz: 'onion', dessert: 'sweet', mithai: 'sweet', pudding: 'kheer', sandwich: 'bun', cottage: 'paneer', icecream: 'cream', pulav: 'pulao', pilaf: 'pulao',
+    parippu: 'dal', paruppu: 'dal', kidney: 'rajma', anda: 'egg', eggs: 'egg', omlet: 'omelette', omlette: 'omelette', soup: 'rasam', tamatar: 'tomato', nimbu: 'lemon', pyaz: 'onion', dessert: 'sweet', mithai: 'sweet', pudding: 'kheer', sandwich: 'bun', cottage: 'paneer', dinner: 'curries', supper: 'curries', lunch: 'rice', snack: 'street', snacks: 'street', icecream: 'cream', pulav: 'pulao', pilaf: 'pulao',
     'दाल': 'dal', 'डोसा': 'dosa', 'चाय': 'tea', 'पनीर': 'paneer', 'बिरयानी': 'biryani', 'राजमा': 'rajma', 'खिचड़ी': 'khichdi', 'पालक': 'palak', 'पराठा': 'paratha', 'पुलाव': 'pulao', 'भिंडी': 'bhindi', 'गोभी': 'gobi', 'खीर': 'kheer', 'பருப்பு': 'dal', 'தோசை': 'dosa', 'பிரியாணி': 'biryani', 'ரசம்': 'rasam', 'சாம்பார்': 'sambar', 'பொங்கல்': 'pongal', 'ದೋಸೆ': 'dosa', 'ಬಿರಿಯಾನಿ': 'biryani' };
   const GOOD = { name: 8, kind: 5, other: 4, fold: 6, food: 2, near: 1 };
   // How well a word fits a dish: its name, a list it is on, another word for the same, what is in it, and last a word that is nearly the same.
   function fits(w, r, kinds) {
-    const title = low(`${r.name} ${r.id.replace(/-/g, ' ')}`), parts = title.split(/[\s()]+/), same = OTHER[w] || low(Stock.usual(w)?.name).split(' ')[0], bare = core(w), foods = r.with || [];
+    const title = low(`${r.name} ${r.en || ''} ${r.id.replace(/-/g, ' ')}`), parts = title.split(/[\s()]+/), same = OTHER[w] || low(Stock.usual(w)?.name).split(' ')[0], bare = core(w), foods = r.with || [];
     if (title.includes(w)) return GOOD.name;
-    if (bare.length > 5 && (core(r.name).includes(bare) || core(r.id).includes(bare))) return GOOD.fold;            // palakpaneer
+    if (bare.length > 5 && [r.name, r.en || '', r.id].some(t => core(low(t)).includes(bare))) return GOOD.fold;            // palakpaneer
     const from = (t, x) => x.length > 1 && t.startsWith(x);
     if (parts.some(t => from(core(t), bare))) return GOOD.fold;
     if (kinds.split(/[\s()]+/).some(t => from(t, w) || from(t, w.replace(/y$/, 'i')))) return GOOD.kind;
@@ -198,7 +198,7 @@ const Explore = (() => {
     const best = Math.min(...all.map(x => x[0])); return all.filter(x => x[0] === best).map(x => x[1]);
   };
   function find(words, kindsOf) {
-    const all = items().map(r => ({ r, kinds: low(kindsOf(r)) })), known = [...new Set([...all.flatMap(({ r }) => [...low(r.name).split(/[\s()]+/), ...r.id.split('-'), ...(r.with || [])]), ...Object.keys(OTHER)])];
+    const all = items().map(r => ({ r, kinds: low(kindsOf(r)) })), known = [...new Set([...all.flatMap(({ r, kinds }) => [...kinds.split(/[\s(),]+/), ...low(`${r.name} ${r.en || ''}`).split(/[\s()]+/), ...r.id.split('-'), ...(r.with || [])]), ...Object.keys(OTHER)])];
     const score = words.map(w => {
       const row = all.map(({ r, kinds }) => fits(w, r, kinds)); if (row.some(Boolean)) return row;
       const like = nearly(w, known); return all.map(({ r, kinds }) => like.some(t => fits(t, r, kinds)) ? GOOD.near : 0);
@@ -207,27 +207,33 @@ const Explore = (() => {
     const list = all.map(({ r }, i) => ({ r, hits: hits(i), sum: sum(i) })), full = list.filter(x => x.hits === words.length);
     return (full.length ? full : list.filter(x => x.hits)).sort((a, b) => b.hits - a.hits || b.sum - a.sum);      // if no dish has all the words, those with some of them
   }
+  // The lists that are meant: "brekfast" and "protien" too, and "dinner", which is on no label
+  function listed(kinds, words, begins) {
+    const every = [...new Set(kinds.flatMap(g => low(g.text).split(/[\s(),]+/)))], exact = kinds.filter(g => words.every(w => begins(w, g.text)));
+    const other = Object.fromEntries(words.map(w => [w, kinds.some(g => begins(w, g.text)) || items().some(r => low(`${r.name} ${r.en || ''}`).includes(w)) ? [w] : OTHER[w] ? [OTHER[w]] : nearly(w, every)]));
+    return exact.length ? exact : kinds.filter(g => words.every(w => other[w].some(t => begins(t, g.text))));
+  }
   function results() {
     const typed = low(field.value).split(/\s+/).filter(Boolean), few = typed.filter(w => !/^(food|dish|dishes|recipe|recipes|with|and|the)$/.test(w)), words = few.length ? few : typed;      // 'jain food' is 'jain'
-    const has = text => words.every(w => low(text).includes(w)), starts = r => low(r.name).startsWith(words[0]) || r.id.startsWith(words[0]);
+    const has = text => words.every(w => low(text).includes(w)), starts = r => [r.name, r.en, r.id].some(t => low(t).startsWith(words[0]));
     const begins = (w, text) => low(text).split(/[\s()]+/).some(t => t.startsWith(w.replace(/y$/, 'i')) || t.startsWith(w));      // curry, curries
     const kinds = [...data.shelves.map(s => s.key), ...Object.keys(Home.GROUPS)].map(k => ({ k, text: [k, label(k), S.t[Kitchens.LIST.find(x => x.key === k)?.tag]].join(' '), ids: members(k).map(r => r.id) }));      // "jain", "vrat", "breakfast"
-    const lists = kinds.filter(g => g.ids.length && words.every(w => begins(w, g.text))).sort((a, b) => low(label(b.k)).startsWith(words[0]) - low(label(a.k)).startsWith(words[0]));
+    const lists = listed(kinds.filter(g => g.ids.length), words, begins).sort((a, b) => low(label(b.k)).startsWith(words[0]) - low(label(a.k)).startsWith(words[0]));
     const kindsOf = r => kinds.filter(g => g.k !== 'alldishes' && g.ids.includes(r.id)).map(g => g.text).join(' ');
-    const exact = r => low(r.name) === typed.join(' ');                                                      // a dish of exactly this name stays first
+    const exact = r => [r.name, r.en].some(t => low(t) === typed.join(' '));                                                      // a dish of exactly this name stays first
     const best = find(words, kindsOf).sort((a, b) => exact(b.r) - exact(a.r) || b.hits - a.hits || b.sum - a.sum || starts(b.r) - starts(a.r)), from = best.findIndex(x => seen(x.r)), ahead = from < 0 ? 0 : best.slice(0, from).filter(x => x.hits > best[from].hits || x.sum > best[from].sum).length;
     const found = best.map(x => x.r), first = found.splice(0, ahead);                                        // a better match without a picture still stands first
-    const own = Records.recipes().filter(b => !dish(b.id) && has(b.name)).map(b => ({ id: b.id, name: b.name, minutes: 0 }));      // the server has forgotten these, the browser has not
-    const chats = Records.all().map(c => ({ c, line: c.lines.find(l => has(l.text)) })).filter(({ c, line }) => line || has(`${dish(c.dish)?.name || ''} ${c.name} ${c.dish || ''}`));
+    const own = Records.recipes().map(b => ({ id: b.id, name: Records.dishName(b.id, b.name), en: b.name, minutes: 0 })).filter(b => !dish(b.id) && has(`${b.name} ${b.en}`));      // the server has forgotten these, the browser has not
+    const chats = Records.all().map(c => ({ c, line: c.lines.find(l => has(l.text)) })).filter(({ c, line }) => line || has(`${Records.dishName(c.dish)} ${dish(c.dish)?.en || ''} ${c.name} ${c.dish || ''}`));
     const n = first.length + found.length + own.length;
     any = n + lists.length + chats.length > 0;
     count.textContent = `${lists.map(g => label(g.k) + ', ').join('')}${n} ${S.t.dishes}, ${chats.length} ${S.t.pastchats}`;      // for a screen reader: the numbers, not the whole list
     return [
       lists.length > 0 && put(el('div', 'x-kinds'), lists.map(g => button('soft', () => { keep(); pick(g.k); }, el('span', '', label(g.k)), el('span', 'mist', String(g.ids.length))))),
       n > 0 && section(S.t.dishes, plain(first), found.some(seen) && grid(found.filter(seen), new Set()), plain([...found.filter(r => !seen(r)), ...own])),
-      chats.length > 0 && section(S.t.pastchats, put(el('div', 'x-lines'), chats.slice(0, 20).map(({ c, line }) => button('soft x-line x-chat', () => { keep(); view('chat', c.id); }, el('span', '', dish(c.dish)?.name || c.name),
+      chats.length > 0 && section(S.t.pastchats, put(el('div', 'x-lines'), chats.slice(0, 20).map(({ c, line }) => button('soft x-line x-chat', () => { keep(); view('chat', c.id); }, el('span', '', Records.dishName(c.dish, c.name)),
         el('span', 'mist', line ? cut(line.text, words[0]) : Home.date({ day: 'numeric', month: 'long' }, new Date(c.updated))))))),
-      !any && el('p', 'x-none', S.t.nofind), !any && data.shelves[0] && section(S.t[data.shelves[0].title], row(ids(data.shelves[0]).filter(seen), new Set()))
+      !any && put(el('div', 'x-none'), el('p', '', S.t.nofind), button('soft primary', () => { keep(true); show('add'); }, S.t.add)), !any && data.shelves[0] && section(S.t[data.shelves[0].title], row(ids(data.shelves[0]).filter(seen), new Set()))
     ];
   }
   function cut(text, word) {                                  // a long line, cut at a space a little before the word
@@ -324,7 +330,7 @@ const Explore = (() => {
     const see = clip && button('x-tile', b => watchReels(clip, [r], b), put(el('span', 'x-pic' + (clip.cut ? ' cut' : '')), image(clip.poster), icon('i-play')), el('span', 'sr', S.t.expplay)); if (see) { see.clip = clip; near.observe(see); }
     pin.replaceChildren(button('link x-back', () => Way.back(), S.t.back), put(el('article', 'x-one'),
       put(el('div', 'x-large' + (see && photo(id) ? ' two' : '')), photo(id) && put(el('span', 'x-pic'), image(pic.src, pic.focus, 1152, 864)), see),
-      put(el('div', 'x-words'), head, el('p', 'mist', about(r)), tags.length > 0 && el('p', 'mist', tags.join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(id), S.t.start), save(id)), need, made && el('p', 'mist x-made', made))),
+      put(el('div', 'x-words'), head, el('p', 'mist', about(r)), tags.length > 0 && el('p', 'mist', tags.join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(id), S.t.start), save(id)), need, made && el('p', 'mist x-made', Local.line(made)))),
       section(S.t.explike, wall(like(id), new Set())));
     named(); if (held) head.focus({ preventScroll: true });
     fetchRecipe(id, S.lang).then(full => { if (need.isConnected) put(need, el('h2', '', S.t.ingredients), put(el('ul'), full.ingredients.map(i => el('li', '', i)))); }).catch(() => {});
@@ -363,13 +369,20 @@ const Explore = (() => {
     up.disabled = !at; down.disabled = at === all.length - 1;
     if (had && !document.activeElement.matches('.x-steer :enabled,.x-shut')) s.focus({ preventScroll: true });
   }
+  function reword() {                                        // the language was changed while a video plays: only the words change
+    for (const [b, key] of [[reel, 'videos'], [shut, 'close'], [up, 'expprev'], [down, 'expnext']]) name(b, S.t[key]);
+    for (const s of strip.children) {
+      const r = dish(s.clip.id); if (!r) continue;
+      name(s, r.name); name(s.tap, S.t[s.tap.classList.contains('off') ? 'expplay' : 'exppause']); s.querySelector('h2').textContent = r.name;
+      s.querySelector('p').textContent = [mins(r), protein(r)].filter(Boolean).join(', '); s.querySelector('.x-acts .primary').textContent = S.t.start; mark(s.querySelector('[data-save]'));
+    }
+  }
   let first = [];
   function watchReels(clip, list, from) { first = list; lay({ reel: clip.src }, from); }
   function openReels(src) {                                  // first those of the list it was opened from, then all others
     const all = [...new Set([...first, ...data.shelves.flatMap(ids), ...items()])].flatMap(r => clips(r.id));
     if (!all.some(c => c.src === src)) return false;         // it cannot be played after all
-    name(reel, S.t.videos); name(shut, S.t.close); name(up, S.t.expprev); name(down, S.t.expnext);
-    strip.replaceChildren(...all.map(one)); strip.now = null; reel.showModal(); play();
+    strip.replaceChildren(...all.map(one)); reword(); strip.now = null; reel.showModal(); play();
     const s = [...strip.children].find(x => x.clip.src === src); strip.scrollTop = s.offsetTop; here(s); s.focus({ preventScroll: true });
     [...strip.children].forEach(x => centre.observe(x)); return true;
   }
@@ -385,7 +398,7 @@ const Explore = (() => {
     choices(); near.disconnect(); visible.clear(); count.textContent = '';
     drawn = state(); body.replaceChildren(...(field.value.trim() ? results() : chip ? category() : feed()).flat().filter(Boolean)); play();
   }
-  const state = () => [S.lang, items().length, cols, lost.size, chip, field.value].join('|');
+  const state = () => [S.lang, items().map(r => r.name), cols, lost.size, chip, field.value].join('|');
   const load = () => loading ||= Promise.all([['explore', NONE], ['reels', {}]].map(([f, none]) => fetch(`/static/${f}.json`).then(r => r.ok ? r.json() : none).catch(() => { loading = null; return none; })))
     .then(([a, b]) => { data = { shelves: Array.isArray(a.shelves) ? a.shelves.filter(s => Array.isArray(s.ids)) : [], protein: a.protein || {} }; reels = b; });
   new ResizeObserver(() => { const w = page.clientWidth; if (w && w !== cols) { cols = w; if (S.view === 'search') draw(); } }).observe(page);
@@ -397,7 +410,7 @@ const Explore = (() => {
     if (matchMedia('(hover:hover) and (pointer:fine)').matches) field.focus({ preventScroll: true });        // on a phone the keyboard would cover the pictures
   });
   addEventListener('c-screen', () => { if (S.screen !== 'home' && reel.open) closeReels(); });
-  for (const e of ['c-items', 'c-language']) addEventListener(e, () => { if (state() !== drawn) { if (over.at(-1)?.pin && S.view === 'search') drawPin(); draw(); } if (over.length < Way.overs().length) layers(); });
+  for (const e of ['c-items', 'c-language']) addEventListener(e, () => { if (reel.open) reword(); if (!before.hidden) recent(); if (over.at(-1)?.pin && S.view === 'search' && pin.at !== state()) drawPin(); if (state() !== drawn) draw(); if (over.length < Way.overs().length) layers(); });
   addEventListener('c-record', () => { document.querySelectorAll('[data-save]').forEach(mark); if (!before.hidden) recent(); });
   return { draw, pack };
 })();

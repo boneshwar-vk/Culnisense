@@ -1,3 +1,34 @@
+// Numbers, dates and amounts in the cook's language, the same way on every page. The digits are always 0 to 9, as on a pack.
+const Local = (() => {
+  // Chrome has no Odia, and for Punjabi only "M12 28". So these two are written out here; the words are those of the Unicode tables.
+  const OWN = {
+    pa: { months: 'ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ', on: (d, m, y) => `${d} ${m}${y && ' ' + y}`, near: { '-1': 'ਬੀਤਿਆ ਕੱਲ੍ਹ', 0: 'ਅੱਜ', 1: 'ਭਲਕੇ' }, ago: n => `${n} ਪਹਿਲਾਂ`, ahead: n => `${n} ਵਿੱਚ`,
+      gram: ['ਗ੍ਰਾਮ'], kilogram: ['ਕਿਲੋਗ੍ਰਾਮ'], milliliter: ['ਮਿ.ਲਿ.'], liter: ['ਲਿਟਰ'], day1: ['ਦਿਨ', 'ਦਿਨ', 'ਦਿਨਾਂ'], week1: ['ਹਫ਼ਤਾ', 'ਹਫ਼ਤੇ', 'ਹਫ਼ਤਿਆਂ'], month1: ['ਮਹੀਨਾ', 'ਮਹੀਨੇ', 'ਮਹੀਨਿਆਂ'], year1: ['ਸਾਲ', 'ਸਾਲ', 'ਸਾਲਾਂ'] },
+    od: { months: 'ଜାନୁଆରୀ ଫେବୃଆରୀ ମାର୍ଚ୍ଚ ଅପ୍ରେଲ ମଇ ଜୁନ ଜୁଲାଇ ଅଗଷ୍ଟ ସେପ୍ଟେମ୍ବର ଅକ୍ଟୋବର ନଭେମ୍ବର ଡିସେମ୍ବର', on: (d, m, y) => `${m} ${d}${y && ', ' + y}`, near: { '-1': 'ଗତକାଲି', 0: 'ଆଜି', 1: 'ଆସନ୍ତାକାଲି' }, ago: n => `${n} ପୂର୍ବେ`, ahead: n => `${n}ରେ`,
+      gram: ['ଗ୍ରାମ'], kilogram: ['କିଲୋଗ୍ରାମ'], milliliter: ['ମିଲି'], liter: ['ଲିଟର'], day1: ['ଦିନ'], week1: ['ସପ୍ତାହ'], month1: ['ମାସ'], year1: ['ବର୍ଷ'] }
+  };
+  const tag = () => S.lang.replace('od-', 'or-') + '-u-nu-latn', own = () => OWN[S.lang.slice(0, 2)];      // browsers know Odia as "or"
+  const number = n => new Intl.NumberFormat(own() ? 'en-IN' : tag(), { maximumFractionDigits: 2 }).format(n);
+  function unit(n, name, how = 'long') {                      // 250 g, 2 litres, 3 days
+    const o = own(), word = o && (o[name] || o[name + '1']);
+    return word ? `${number(n)} ${(n !== 1 && word[1]) || word[0]}` : new Intl.NumberFormat(tag(), { style: 'unit', unit: name, unitDisplay: how, maximumFractionDigits: 2 }).format(n);
+  }
+  function near(n, name = 'day') {                            // today, tomorrow, in 3 days, 2 months ago
+    const o = own(), many = Math.abs(n), word = o && o[name + '1'];
+    if (!o) return new Intl.RelativeTimeFormat(tag(), { numeric: 'auto' }).format(n, name);
+    return (name === 'day' && o.near[n]) || (n < 0 ? o.ago(unit(many, name)) : o.ahead(`${number(many)} ${(many !== 1 && word[2]) || word[1] || word[0]}`));
+  }
+  function date(d, style = { day: 'numeric', month: 'short' }) {
+    const o = own(); if (!o) return new Intl.DateTimeFormat(tag(), style).format(d);
+    const day = style.day && o.on(d.getDate(), o.months.split(' ')[d.getMonth()], style.year ? d.getFullYear() : '');
+    return [style.weekday && S.t['day' + d.getDay()], day].filter(Boolean).join(', ');
+  }
+  const clock = d => own() ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : new Intl.DateTimeFormat(tag(), { hour: 'numeric', minute: '2-digit' }).format(d);
+  // A line that stays in English where it is kept, such as the name of a product, as this language says it
+  const line = text => (S.t.names || {})[text] || text;
+  return { tag, number, unit, near, date, clock, line };
+})();
+
 // Everything the app remembers for the cook: chats, saved dishes, own recipes, searches, the plan, the name. Kept only in this browser.
 // If the browser refuses to store things, they stay in memory and the app works the same until the page is closed.
 const Records = (() => {
@@ -72,6 +103,19 @@ const Records = (() => {
     changed(key);
   });
 
+  // Own recipes are not in the list of dishes, so their names are asked for once in each language. Until then, or offline, they stay as they were made.
+  const ownNames = {}, asked = new Set();
+  async function nameOwn() {
+    const lang = S.lang, ids = read('recipes').map(r => r.id).filter(id => /^custom-/.test(id) && !asked.has(lang + id)).slice(0, 40);
+    if (lang === 'en-IN' || !S.items?.length || !ids.length) return;
+    ids.forEach(id => asked.add(lang + id));
+    try { for (const r of await api(`/api/recipes?lang=${lang}&own=${ids.join()}`)) ownNames[lang + r.id] = r.name; } catch (_) { return ids.forEach(id => asked.delete(lang + id)); }
+    if (lang === S.lang) dispatchEvent(new CustomEvent('c-items'));
+  }
+  window.addEventListener('c-language', nameOwn);
+  window.addEventListener('c-record', e => { if (e.detail === 'recipes') nameOwn(); });
+  window.addEventListener('c-screen', () => { const r = S.recipe; if (r && /^custom-/.test(r.id)) ownNames[S.lang + r.id] = r.name; });
+
   return {
     get current() { return current; },
     begin({ dish, name, lang, steps }) {
@@ -137,6 +181,11 @@ const Records = (() => {
     plan: () => read('plan'),
     setPlan(plan) { write('plan', clean.plan(plan)); },
     recipes: () => read('recipes').slice(),
+    // What a dish is called now, in the language of the page. An old chat only keeps the name it was made with when the dish is gone.
+    dishName(id, other) {
+      const own = read('recipes').find(r => r.id === id);
+      return (S.items || []).find(r => r.id === id)?.name || (S.recipe && S.recipe.id === id && S.recipe.name) || ownNames[S.lang + id] || (S.lang === 'en-IN' && own?.name) || other || own?.name || '';
+    },
     keepRecipe(body) { if (isObj(body) && body.id && body.name) write('recipes', [body, ...read('recipes').filter(r => r.id !== body.id)]); },
     dropRecipe(id) { write('recipes', read('recipes').filter(r => r.id !== id)); },
     // What was searched for, the newest first. instead: what the same search was called a moment ago, before more was typed.

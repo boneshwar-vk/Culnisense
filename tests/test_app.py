@@ -11,6 +11,7 @@ import httpx
 from fastapi.testclient import TestClient
 from sarvamai import SarvamAI
 from app import brain, config, notes, sarvam_api as sv, store
+config.TRANSLATIONS = config.ROOT / "none"  # these tests are about translating while the app runs; tests/test_translations.py reads the real file
 from app.main import app
 from app.prompts import load
 

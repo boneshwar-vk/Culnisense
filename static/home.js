@@ -35,8 +35,9 @@ const Home = (() => {
     if (!m || kept[key]) return m && kept[key];
     const ph = kept[key] = el('span', 'photo'), img = new Image();
     img.alt = ''; img.loading = 'lazy'; img.width = 800; img.height = 600; img.style.objectPosition = m.focus || '';
-    img.onerror = () => ph.classList.add('lost'); img.src = m.image;
-    ph.append(img); return ph;
+    img.onerror = () => ph.classList.add('lost'); img.sizes = '(min-width: 900px) 30vw, 46vw';
+    if (/^\/static\/dishes\/[^/]+$/.test(m.image)) img.srcset = `${m.image.replace('dishes/', 'dishes/small/')} 720w, ${m.image} 1200w`;      // scripts/small_pictures.py
+    img.src = m.image; ph.append(img); return ph;
   }
   function ink(id) {                                          // a pen drawing from index.html
     const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
@@ -47,7 +48,7 @@ const Home = (() => {
   const facts = (...parts) => parts.filter(Boolean).join(', ');
   const steps = r => r.steps > 0 ? `${r.steps} ${S.t.steps}` : '';
 
-  const date = (style, d) => new Intl.DateTimeFormat(S.lang.replace(/^od/, 'or'), style).format(d);      // browsers call Odia "or"
+  const date = (style, d) => Local.date(d, style);
 
   // key: which button this is, so the focus can return to it after the page is drawn again
   function button(cls, text, act, key) {
@@ -104,7 +105,7 @@ const Home = (() => {
     const c = Records.all().find(Records.canContinue);
     if (!c) return;
     const row = el('section', 'resume'), words = el('div'), pic = dish(c.dish) && picture(c.dish, 'resume-');
-    words.append(el('p', 'mist', `${S.t.continue}, ${S.t.step} ${c.step + 1}\u00a0/\u00a0${c.steps}`), el('h2', 'big', dish(c.dish)?.name || c.name));
+    words.append(el('p', 'mist', `${S.t.continue}, ${S.t.step} ${c.step + 1}\u00a0/\u00a0${c.steps}`), el('h2', 'big', Records.dishName(c.dish, c.name)));
     if (pic) row.append(pic);
     row.append(words, leave('soft primary', S.t.resume, () => resumeChat(c.id), 'resume'));
     return row;
@@ -143,10 +144,7 @@ const Home = (() => {
     const [y, m, d] = p.from.split('-').map(Number), days = Math.round((midnight(new Date()) - new Date(y, m - 1, d)) / 864e5);
     return ((days % 7) + 7) % 7 || 0;
   }
-  function weekday(n) {
-    const d = new Date(); d.setDate(d.getDate() + n);
-    return Intl.DateTimeFormat.supportedLocalesOf(S.lang.replace(/^od/, 'or')).length ? date({ weekday: 'long' }, d) : S.t['day' + d.getDay()];     // Chrome has no Odia days
-  }
+  function weekday(n) { const d = new Date(); d.setDate(d.getDate() + n); return date({ weekday: 'long' }, d); }
   function plans() {
     const p = Records.plan(), r = p && PLANS[p.key] && dish(PLANS[p.key][offset(p.key)]), pic = r && picture(r.id, 'today-');
     let today;
@@ -171,7 +169,7 @@ const Home = (() => {
   }
 
   // ---- own recipes: opened from the browser's copy if the server has forgotten them (see fetchRecipe) ----
-  const mine = (cls, body, where) => leave(cls, dish(body.id)?.name || body.name, () => openRecipe(body.id), where + body.id);
+  const mine = (cls, body, where) => leave(cls, Records.dishName(body.id, body.name), () => openRecipe(body.id), where + body.id);
   function own() {
     const bodies = Records.recipes();
     fill($('v-group'), back(), el('h1', '', S.t.yourrecipes), bodies.length ? list('lines rows', bodies.map(r => [mine('name', r, 'own-'), el('p', 'mist', S.t.addedby)])) : el('p', 'mist', S.t.nogroup));

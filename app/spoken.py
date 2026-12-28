@@ -45,12 +45,13 @@ def _english(text: str) -> str:
             amount = f"a quarter {one}"
         else:
             shape = re.match(r"\s+(?:cubes?|pieces?|slices?|strips?|thick|long)\b", text[m.end():])      # "in 2 centimetre cubes"
-            amount = f"{m['n']} {one if single or (shape and key in ('cm', 'mm')) else many}"
+            tin = key in ("g", "kg", "ml", "l") and re.match(r"\s+(?:tins?|cans?|packs?|packets?|bottles?|jars?)\b", text[m.end():])      # "a 400 gram tin"
+            amount = f"{m['n']} {one if single or tin or (shape and key in ('cm', 'mm')) else many}"
         amount = amount[0].upper() + amount[1:] if m["n"][0].isupper() else amount
         rest, stop = text[m.end():], m["u"].endswith(".")
         if stop and re.match(r"\s*$|\s+[A-Z]", rest):                                # the end of a sentence, not of a short form
             return amount + "."
-        return amount + (" of" if m["of"] is not None and re.match(r"\s+[A-Za-z]", rest) and key not in ("min", "hr", "sec") else "")
+        return amount + (" of" if m["of"] is not None and re.match(r"\s+[A-Za-z]", rest) and key not in ("min", "hr", "sec") and not re.match(r"\s+(?:tins?|cans?|packs?|packets?|bottles?|jars?)\b", rest) else "")
 
     text = re.sub(rf"\b{AMOUNT}\s*(?P<u>(?:{SHORT})\b\.?(?!\w)|cups?\b)(?P<of>{NOT_OF}(?=\s+[a-z]))?", unit, text, flags=re.I)
     text = re.sub(r"\b(many|more|few) (tbsp|tsp)s?\b", lambda m: f"{m[1]} {UNITS[m[2].lower()][1]}", text, flags=re.I)
@@ -63,7 +64,9 @@ def spoken(text: str, lang: str = "en-IN") -> str:
     say = lambda en, key: w[key] if w else en
     text = re.sub("[½¼¾⅓⅔]", lambda m: " " + FRACTION[m[0]], text or "")
     text = re.sub(r"(\d) ?[–—-] ?(\d)", lambda m: f"{m[1]} {say('to', 'to')} {m[2]}", text)      # 2-3 minutes
+    text = re.sub(r"\b(\d{2,3}) ?C\b(?! ?\w)", lambda m: f"{m[1]}°C", text)                   # "heat to 180 C"
     if w:
+        text = re.sub(r"(\d) +(1/2|1/4|3/4)(?![\d/])", lambda m: m[1] + {"1/2": ".5", "1/4": ".25", "3/4": ".75"}[m[2]], text)      # 1 1/2 is said 1.5
         text = re.sub(r"(?<![\d/] )(?<![\d/])1/([24])(?![\d/])", lambda m: w["half" if m[1] == "2" else "quarter"], text)
     else:
         text = re.sub(r"(\d) +(1/2|1/4|3/4)(?![\d/])", lambda m: f"{m[1]} and {'a ' if m[2][0] == '1' else ''}{SAY[m[2]]}", text)

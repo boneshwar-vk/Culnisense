@@ -1,4 +1,4 @@
-/* The right panel. Flat rows with thin lines; raised only Share and Add video; the chosen tab, the step in hand and a player are sunk. */
+/* The right panel. Flat rows; raised only Share and Add video; the chosen tab, the step in hand and a player are sunk. */
 .side-open,.side-strip{height:100%;min-height:0;flex-direction:column}
 .side-open{display:none;gap:var(--s3);padding:var(--s4) 16px 0;font-size:17px;line-height:1.4}
 .side-strip{display:none;align-items:center;gap:var(--s2);padding:var(--s4) 0;overflow-y:auto}
@@ -12,6 +12,7 @@
 .side-hand{display:grid;justify-items:start;gap:var(--s2)}
 .side-hand textarea{resize:none;line-height:1.35;overflow-wrap:anywhere}
 .side-tabs{display:flex;flex-wrap:wrap;justify-content:space-between}
+:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .side-tab{flex:1 1 auto;padding-inline:4px;font-size:15.5px}      /* long words: three tabs still stand in one row */
 .side-tab{min-height:48px;padding:6px 14px;border-radius:10px;text-align:center;line-height:1.2;color:var(--mist)}
 .side-tab[aria-selected=true]{color:var(--ink);font-weight:var(--wb);background:var(--well);box-shadow:var(--in)}
 
@@ -25,7 +26,7 @@
 .side-panel h3+*{margin-top:var(--s1)}
 .side-panel a.link{display:flex;align-items:center;width:fit-content}
 
-.side-ing button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:46px;padding:6px 0}
+.side-ing button{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:48px;padding:6px 0}
 .side-ing i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--frost)}
 .side-ing [aria-pressed=true]{color:var(--mist);text-decoration:line-through}
 .side-ing [aria-pressed=true] i{background:var(--hero);box-shadow:none}
@@ -63,7 +64,7 @@
 .side-videos .slot{padding-bottom:var(--s2)}
 .side-videos .slot .row{flex-wrap:wrap}
 .side-videos :is(iframe,video){display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:0;border-radius:4px;background:var(--well)}
-.side-add{display:grid;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.side-add{display:grid;gap:var(--s2);padding-top:var(--s3)}
 .side-add .soft{justify-self:start}
 .side-add .wrong:empty{display:none}
 .side-add .wrong{font-weight:var(--wb)}

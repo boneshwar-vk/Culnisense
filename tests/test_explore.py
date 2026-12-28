@@ -49,6 +49,15 @@ class ExploreTests(unittest.TestCase):
             for src in [m.get("image"), *(v.get("src") for v in m.get("videos", []))]:
                 self.assertTrue(not src or there(src), f"{rid}: {src}")
 
+    def test_every_dish_picture_has_its_small_copy(self):
+        """python -m scripts.small_pictures"""
+        for rid, m in read("media.json").items():
+            if m.get("image", "").startswith("/static/dishes/"):
+                name = m["image"].rsplit("/", 1)[1]
+                small, full = STATIC / "dishes" / "small" / name, STATIC / "dishes" / name
+                self.assertTrue(small.exists(), rid)
+                self.assertLess(small.stat().st_size, min(full.stat().st_size, 120_000), rid)
+
     def test_the_page_loads_the_search_and_every_text_it_uses_exists(self):
         page, code = (STATIC / "index.html").read_text(encoding="utf-8"), (STATIC / "explore.js").read_text(encoding="utf-8")
         self.assertIn('href="/static/explore.css"', page)

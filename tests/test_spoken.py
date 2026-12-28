@@ -16,7 +16,7 @@ class Spoken(unittest.TestCase):
             "three quarters tsp salt": "three quarters of a teaspoon of salt", "quarter cup sugar": "a quarter cup of sugar", "1½ tsp salt": "1 and a half teaspoons of salt",
             "250 g okra, washed": "250 grams of okra, washed", "500ml milk": "500 millilitres of milk", "2 potatoes, in 2 cm cubes": "2 potatoes, in 2 centimetre cubes",
             "Boil for 2-3 min. Then add 1 tsp.": "Boil for 2 to 3 minutes. Then add 1 teaspoon.", "Add 1 tsp. of salt": "Add 1 teaspoon of salt", "How many tsp?": "How many teaspoons?",
-            "1 cup rice (about 3 cups cooked)": "1 cup of rice (about 3 cups cooked)", "180°C": "180 degrees Celsius", "salt & pepper": "salt and pepper",
+            "1 cup rice (about 3 cups cooked)": "1 cup of rice (about 3 cups cooked)", "180°C": "180 degrees Celsius", "Heat to 180 C.": "Heat to 180 degrees Celsius.", "a 400 g tin of tomatoes": "a 400 gram tin of tomatoes", "Curd: Expired 2 days ago.": "Curd: Expired 2 days ago.", "salt & pepper": "salt and pepper",
         }.items():
             self.assertEqual(spoken(shown), said)
 
@@ -29,6 +29,7 @@ class Spoken(unittest.TestCase):
         self.assertEqual({len(w) for w in WORDS.values()}, {15})
         self.assertEqual(spoken("2 tbsp तेल, 1/2 tsp हल्दी", "hi-IN"), "2 टेबलस्पून तेल, आधा टीस्पून हल्दी")
         self.assertEqual(spoken("250 g வெண்டைக்காய்", "ta-IN"), "250 கிராம் வெண்டைக்காய்")
+        self.assertEqual(spoken("1½ kg", "ta-IN"), "1.5 கிலோ")
         self.assertEqual(spoken("அடுப்பை அணைக்கவும்.", "ta-IN"), "அடுப்பை அணைக்கவும்.")
 
     def test_nothing_short_is_left_in_our_recipes(self):
