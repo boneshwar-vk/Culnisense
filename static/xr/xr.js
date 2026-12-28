@@ -273,14 +273,14 @@ const SHOTS = 3, SHOT_GAP = 1000;                                            // 
 setInterval(() => { if (!X.real || X.phase !== 'cook' || X.paused || !BEATS[X.beat].add) { shots3 = []; return; } if (inView()) shots3 = [...shots3.slice(1 - SHOTS), picture(640, 0.75)]; }, SHOT_GAP);
 async function spot() {                                                    // what is the cook holding, and what is in the pan?
   const list = pending().filter(i => !(denied.get(BEATS[i].add) > now())), frames = [...shots3]; if (!inView() || !frames.length || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
-  busy = true; const c = chef, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]]));
+  spying = true; const c = chef, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]]));
   try {
     const out = await api('/api/added', { wait: 9000, json: { lang: X.lang, frames, items, shown: chef.state(now()).hand || '' } }); if (X.phase !== 'cook' || c !== chef || X.paused) return;
     under('watch', `${out.held ? 'Shown: ' + out.held : 'Nothing shown'}${out.held_id && out.held_id !== 'other' ? ' = ' + out.held_id : ''}. In the pan: ${out.in_pan.join(', ') || 'nothing new'}`, performance.now() - sentAt, frames.at(-1));
     X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add';
     act(chef.seen(out, now()));
   } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Say what you add.' : 'Not watching: no connection. Say what you add.'; }
-  finally { busy = false; }
+  finally { spying = false; }
 }
 const has = (text, i) => nameOf(i).split(' ').some(w => w.length > 2 && String(text).toLowerCase().includes(w.replace(/(es|s)$/, '')));
 const bare = text => pending().some(i => text.toLowerCase().match(/[\p{L}\p{M}]+/gu)?.every(w => nameOf(i).includes(w)));      // only a name, nothing else
@@ -419,7 +419,7 @@ function stirring(dt, t) {
 }
 
 // ---- the headset's cameras on a real pan ----
-const video = $('#eyes'); let stream = null, first = null, busy = false;
+const video = $('#eyes'); let stream = null, first = null, busy = false, spying = false;      // two kinds of looks, each at its own pace: a slow answer about the hands never holds up the look at the milk
 async function openCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } });
@@ -589,12 +589,12 @@ async function watch() {
   if (wetSeen >= 2 && chef.state(now()).hand !== 'water') act(chef.tap('water', now()));      // it was in the pan from the start
   act(chef.pan({ ...out, listed: out.listed && X.rises }, now(), X.cooked));                 // milk is done just as it threatens to boil over. Smoke is never a sign of "done"
 }
-let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, before = null, lastFrame = null;           // while things go in, two looks at what is added for every look at the food itself
+let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, before = null, lastFrame = null;
 setInterval(() => {
   const b = BEATS[X.beat], t = now(); if (X.real && X.phase === 'cook' && !X.paused) X.cooked += Math.min(5000, t - tickAt); tickAt = t;
-  if (busy) return; const due = t - watchedAt > (chef ? chef.gap(t) : 2500) - 100;
-  if (X.real && X.phase === 'cook' && !X.paused && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) { if (spots % 3 === 2) before = grab(); return spot(); }      // also while a warning stands, once it has been heard
-  if (due) { watchedAt = t; watch(); } else if (X.real && X.phase === 'cook') before = grab();
+  const due = t - watchedAt > (chef ? chef.gap(t) : 2500) - 100;
+  if (X.real && X.phase === 'cook' && !X.paused && !spying && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) spot();      // also while a warning stands, once it has been heard
+  if (busy) return; if (due) { watchedAt = t; watch(); } else if (X.real && X.phase === 'cook') before = grab();
 }, 1000);
 
 // ---- hands, controllers and the mouse all do the same thing: point and press ----
