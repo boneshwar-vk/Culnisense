@@ -209,6 +209,7 @@ async function heard(wav, during) {                                        // du
   if (out.detected) speakLanguage(out.lang);
   if (X.phase === 'sure' || X.phase === 'fit') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
   if (cook ? i === 'next' : ['next', 'yes', 'start'].includes(i)) { if (at === X.beat || (cook && BEATS[at].s === BEATS[X.beat].s)) return cook ? saidNext() : next(); return; }
+  if (i === 'start' && cook && BEATS[at].end) return start();
   if (i === 'previous') return back(true);
   if (i === 'repeat') return speakBeat(true);
   if (i === 'cue') { const cue = X.recipe?.steps[BEATS[X.beat].s].cue; X.guide = X.real; return cue ? say([own('look'), [cue]], { now: true }) : speakBeat(true); }
