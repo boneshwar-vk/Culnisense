@@ -164,7 +164,7 @@ const cut = () => { turnOf++; talking = null; Voice.stop(); speaker.pause(); win
 const hush = () => { toSay = []; cut(); };
 const caption = text => { const c = $('#caption'); c.textContent = text; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); };
 function say(text, opts = {}) {                                            // text: English words of the app, or a list of [text, in English]
-  const parts = (typeof text === 'string' ? [[text, true]] : text).filter(p => p[0]); if (!parts.length) return; const { urgent = false, now = false, step = false, still = () => true } = opts, item = { parts, urgent, step, still, q: opts.q };
+  const parts = (typeof text === 'string' ? [[text, true]] : text).filter(p => p[0]); if (!parts.length) return; const { urgent = false, now = false, step = false, still = () => true } = opts, item = { parts, urgent: urgent || !!opts.loud, step, still, q: opts.q };
   saidLast = [text, opts]; caption(parts.map(p => p[0]).join(' ')); if (!voiceOn && !soundOn) return;
   if (step) toSay = toSay.filter(w => !w.step);
   if (urgent || (now && !talking?.urgent)) cut(); if (urgent || now) toSay.unshift(item); else toSay.push(item); speakUp();
@@ -244,7 +244,7 @@ function act(list, answer) {                                              // ans
 function tell({ say: what, id }, i, answer) {
   const name = i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = what === 'done?' && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
   if (id && i >= 0) X.last = id;
-  if (what === 'rising') { X.soon = SAY.rising; buzz(1, 250); say([own('rising')], { urgent: true }); return; }      // seconds from the rim: it breaks in, like a warning
+  if (what === 'rising') { X.soon = SAY.rising; buzz(1, 250); say([own('rising')], { now: true, loud: true, still: () => c === chef && T() - at < 6 }); return; }      // seconds from the rim: it breaks in, but not into a warning
   if (what === 'in') { wentIn.push({ i, at }); clearTimeout(inSoon); if (answer) sayIn(true); else inSoon = setTimeout(sayIn, 300); return; }
   const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 : chef.state(now()).open === what);
   const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what, name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
@@ -323,7 +323,7 @@ function speakBeat(again) {                                                // th
   const b = BEATS[X.beat], step = X.recipe?.steps[b.s], first = spoken !== b.s; spoken = b.s;
   if (b.end) return say([X.real ? own('end') : [DONE + '.', true]], { step: true });
   if (X.real && b.off) return say([own('off')], { step: true });
-  if (first || again) return say([own('step', '', b.s + 1), [step?.say], ...(X.real && b.blend ? [own('blend')] : [])], { step: true, still: () => BEATS[X.beat].s === b.s && !BEATS[X.beat].end });
+  if (first || again) return say([own('step', '', b.s + 1), [step?.say], ...(step?.cue ? [own('look'), [step.cue + (X.lang === 'en-IN' ? '.' : '')]] : []), ...(X.real && b.blend ? [own('blend')] : [])], { step: true, still: () => BEATS[X.beat].s === b.s && !BEATS[X.beat].end });
   if (!X.real) caption(b.off ? 'Turn off the stove and strain it.' : b.add ? `Add ${b.label[0].toLowerCase() + b.label.slice(1)}.` : b.stir ? 'Now stir.' : step?.cue ? `${SAY.look} ${step.cue}` : '');
 }
 function next() {
