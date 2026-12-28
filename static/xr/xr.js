@@ -86,7 +86,7 @@ function paintCard() {
   else if (b.end) { small = X.recipe ? X.recipe.name : ''; big = DONE; low = X.real ? 'Check that the stove is off.' : ''; }
   else {
     small = `Step ${b.s + 1} of ${STEPS}`; big = step ? step.say : '';
-    low = b.add ? (X.real ? (X.asking ? 'I cannot tell what that is. Say its name.' : X.shown >= 0 ? `That is the ${nameOf(X.shown)}. Put it in.` : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
+    low = b.add ? (X.real ? (X.asking ? 'I cannot tell what that is. Say its name.' : X.shown >= 0 ? thatIs(X.shown) : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
   }
   const status = X.real && !place && !b.end ? X.watching : '';
   card.userData.draw([small, big, low, color, status, X.beat].join('|'), (g, w, h) => {
@@ -192,6 +192,7 @@ const LOOKS = { oil: ['oil', 'cooking oil, a clear yellow liquid'], butter: ['bu
   methi: ['kasuri methi', 'dried green fenugreek leaves'], cream: ['cream', 'cream, a thick white liquid'], water: ['water', 'water in a cup or jug'], leaves: ['tea leaves', 'tea leaves or tea powder, dark brown'], sugar: ['sugar', 'sugar, white crystals'], milk: ['milk', 'milk'] };
 const put = new Set(), nameOf = i => LOOKS[BEATS[i].add][0], pending = () => BEATS.map((b, i) => i).filter(i => BEATS[i].add && BEATS[i].s === BEATS[X.beat].s && !put.has(i) && i >= from(X.beat));
 const from = i => { while (i > 0 && BEATS[i - 1].s === BEATS[i].s && BEATS[i - 1].add) i--; return i; };
+const thatIs = i => /s$/.test(nameOf(i)) ? `Those are the ${nameOf(i)}. Put them in.` : `That is the ${nameOf(i)}. Put it in.`;
 function mark(i) {                                                         // it is in the pan: it leaves the air and goes to the side
   if (put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); Sound.good(); buzz(); X.shown = -1; X.asking = null; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
   if (i === X.beat) enter(X.beat + 1); else setFloating();
@@ -205,7 +206,7 @@ async function spot() {                                                    // wh
     under('watch', `${out.held ? 'Shown: ' + out.held : 'Nothing shown'}${out.held_id && out.held_id !== 'other' ? ' = ' + out.held_id : ''}. In the pan: ${out.in_pan.join(', ') || 'nothing new'}`, performance.now() - sentAt, frame);
     X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add'; const now = of(out.held_id);
     if (now !== undefined && !put.has(now)) {                              // known: say so once, and let it lead
-      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); say(`That is the ${nameOf(now)}. Put it in.`); }
+      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); say(thatIs(now)); }
     } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
     else {
       odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) mark(X.shown);      // it was shown over the pan and now the hand is empty
@@ -226,7 +227,7 @@ function setFloating() {                                                  // eve
   floating.forEach(f => { f.done = put.has(f.i); }); active = floating.find(f => f.i === X.beat && !f.done) || null;
 }
 function enter(i, quick) {
-  const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); while (put.has(X.beat) && X.beat < BEATS.length - 1) X.beat++; const b = BEATS[X.beat]; if (b.s !== same) { X.guide = false; shownAt.clear(); lastIn = []; } odd = 0; X.shown = -1; X.asking = null;
+  const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); while (put.has(X.beat) && X.beat < BEATS.length - 1) X.beat++; const b = BEATS[X.beat]; if (b.s !== same) { X.checkedAt = 0; X.guide = false; shownAt.clear(); lastIn = []; } odd = 0; X.shown = -1; X.asking = null;
   b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); ready = 0; handAngle = null; first = null; shots = [];
   setFloating(); if (b.blend || b.end || b.off) stage.happen(b.then);
   if (!X.real) {
@@ -242,7 +243,7 @@ function speakBeat(again) {
   if (b.off) return say(X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.' : 'Turn off the stove and strain it.');
   if (X.real && b.blend) return say('Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.');
   if (spoken !== b.s || again || !b.add) { const first = spoken !== b.s; spoken = b.s; if (first || again) return say(step?.say, { english: false }); }
-  if (b.add) return say(`Add ${b.label[0].toLowerCase() + b.label.slice(1)}.`); if (b.stir) return say('Now stir.'); if (b.look && step?.cue) return say(step.cue, { english: false });
+  if (b.add) return say(`Add ${b.label[0].toLowerCase() + b.label.slice(1)}.`); if (b.stir) return say('Now stir.'); if (b.look && step?.cue) return say(X.lang === 'en-IN' ? `Wait for this: ${step.cue}.` : step.cue, { english: false });
 }
 function next() {
   if (X.phase !== 'cook') return; const b = BEATS[X.beat];
@@ -472,6 +473,15 @@ function grab(any) {                                                       // th
   } else if (!any && facing().angle > 32) return null;
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * H / W); c.getContext('2d').drawImage(video, x, y, W * k, H * k, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
 }
+// The step shows as done while the app still waits for something: water that was in the pan from the start, or a stir it did not see. Never hold the cook up for that.
+function finished() {
+  const s = BEATS[X.beat].s, end = BEATS.findIndex((b, i) => i >= X.beat && b.s === s && b.look); if (end < 0) return; const left = pending(), hidden = left.filter(i => ['sugar', 'sweet', 'salt'].includes(BEATS[i].add));
+  if (hidden.length && !X.checkedAt) {                                       // this cannot be seen, so ask, once
+    left.filter(i => !hidden.includes(i)).forEach(i => { put.add(i); stage.happen(BEATS[i].then); }); X.checkedAt = T(); enter(hidden[0], true); return say(`Did you add the ${nameOf(hidden[0])}?`);
+  }
+  if (hidden.length && T() - X.checkedAt < 12) return;
+  left.forEach(i => { put.add(i); stage.happen(BEATS[i].then); }); if (BEATS[end].then) stage.happen(BEATS[end].then); X.good = T(); Sound.good(); enter(end + 1);
+}
 async function watch() {
   const b = BEATS[X.beat]; if (!X.real || X.phase !== 'cook' || X.paused || busy || b.blend || b.off || b.end) { if (X.real && (b.blend || b.off || X.paused)) X.watching = 'Not watching'; return; }
   const frame = grab();
@@ -484,7 +494,8 @@ async function watch() {
     if (at !== X.beat && !out.warning) return;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
     if (out.warning) { ready = b.rise && out.listed && out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && X.warn && Date.now() - X.warn.at > 5000) { X.good = T(); return enter(X.beat + 1); } if (!X.warn || X.warn.stir || Date.now() - X.warn.at > 15000) { X.warn = { text: out.say || 'Something looks wrong. Turn off the flame.', low: 'Turn the flame off first', at: Date.now() }; say(out.say, { urgent: true, english: out.say_lang === 'en-IN' && X.lang !== 'en-IN' }); } return; }
-    ready = b.look && out.status === 'ready' ? ready + 1 : 0;              // two sure looks in a row, as in the app
+    ready = out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && !b.look) return finished();
+                  // two sure looks in a row, as in the app
     if (ready >= 2) { X.good = T(); Sound.good(); enter(X.beat + 1); }
   } catch (e) { ready = 0; X.watching = e.status === 402 ? 'Not watching: no credit left. Watch it yourself.' : 'Not watching: no connection. Watch it yourself.'; }
   finally { busy = false; }
