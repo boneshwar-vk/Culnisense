@@ -242,5 +242,5 @@
 .pt-foods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px 32px}
 .pt-foodrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.pt-foodrow label{flex:1;min-width:0;line-height:1.25}
 .pt-foodrow>span{flex:none;display:flex;align-items:center;gap:8px}.pt-foodrow .well{width:96px;min-height:48px;text-align:end}.pt-foodrow .mist{min-width:2.4em}
-.pt-foodrow label{margin:0;padding:0}.drawer>.pt-facts~section:last-child:not(:first-child),.drawer>p+section{margin-top:var(--s4)}
+.pt-form .pt-foodrow label{align-self:center;margin:0}.drawer>.pt-facts~section:last-child:not(:first-child),.drawer>p+section{margin-top:var(--s4)}
 .pt-voice span{overflow-wrap:anywhere;min-width:0}

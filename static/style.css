@@ -192,6 +192,8 @@ body:not([data-screen=camera]) #plate[data-cam=inset] #demotag{display:none}
 #just{color:var(--mist);font-size:18px}
 /* a small camera has room for the verdict only */
 @container mid (max-width:639px) or (max-height:799px){#plate[data-cam=inset] #sees b+span{display:none}}
+/* the camera lies over the corner of the picture there, so the mark stands beside it */
+@container mid (min-width:640px) and (max-height:799px){[data-screen=cooking]:not(.done) #plate[data-cam=inset] .stage .vm{right:calc(clamp(150px,42%,230px) + 20px)}}
 /* room enough: the dish above, the pan below it at full width */
 @container mid (min-width:640px) and (min-height:800px){
   [data-screen=cooking]:not(.done,.unsure,.warned) #plate[data-cam=inset] #cam{inset:52% 0 0;width:auto;aspect-ratio:auto;border:0;border-top:2px solid var(--ground);border-radius:0}
