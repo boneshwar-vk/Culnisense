@@ -365,7 +365,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 .held #cam video{opacity:.45}
 .stove.nocam #cam{display:none}.stove.nocam .stage{visibility:visible;opacity:.6}.stove .vm{display:none}
 .stove #camon{inset:46px auto auto 16px;transform:none;min-height:48px;padding:6px 18px;border-radius:24px}
-.tight:not(.cued) #cue,.tight.cued #adding,.nocam .least #blind{display:none}      /* a tap on a long step shows what to look for */
+.tight:not(.cued,.brief) #cue,.tight.cued #adding,.nocam .least #blind{display:none}      /* a tap on a long step shows what to look for */
 /* the open question takes the place of the step. "What is it?" is answered by a tap on the thing itself */
 .asking :is(#now,#blind,#cue){display:none}
 .asking #cooking:has([data-kind=step]) #cue:not([hidden]){display:block!important;order:1}
