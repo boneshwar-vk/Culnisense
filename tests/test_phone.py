@@ -66,6 +66,7 @@ class PhoneTalk(unittest.TestCase):
         self.assertEqual(t["corrected"], [["oil", "onion"], ["Onions added."]])          # "no, that was onion"
         self.assertEqual(t["tapped"], [1, []])                                           # a tap is not talked about
         self.assertEqual(t["chat"], [0, ["Wait a little."]])                             # an ingredient in a question is not one that went in
+        self.assertEqual(t["told"], [["tea", "sugar"], ["Tea leaves and sugar are in."]])
 
     def test_okay_does_not_interrupt_and_answers_only_what_was_heard(self):
         t = self.out["okay"]

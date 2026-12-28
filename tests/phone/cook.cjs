@@ -64,7 +64,8 @@ const SCENES = {
     q.holds(''); await q.until(() => q.Added.put().includes('oil')); q.holds('butter'); await q.go(4); q.holds(''); await q.go(9); out.both = q.texts(n);
     n = q.said.length; await q.hear('no, that was onion', 'no'); await q.go(4); out.corrected = [q.Added.put(), q.texts(n)];
     n = q.said.length; const was = q.Added.put().length; q.$('adding'); const row = q.$('cooking').children[0]; row.children.find((b, i) => recipes.paneer.steps[0].adds[i].id === 'cashew').onclick(); await q.go(3); out.tapped = [q.Added.put().length - was, q.texts(n)];
-    n = q.said.length; const put = q.Added.put().length; await q.hear('the cardamom is not hot', 'question', { reply: 'Wait a little.' }); await q.go(3); out.chat = [q.Added.put().length - put, q.texts(n)]; return out;
+    n = q.said.length; const put = q.Added.put().length; await q.hear('the cardamom is not hot', 'question', { reply: 'Wait a little.' }); await q.go(3); out.chat = [q.Added.put().length - put, q.texts(n)];
+    const r = page(recipes.tea); await r.begin(1); n = r.said.length; await r.hear('I put the tea leaves and the sugar in', 'ignore'); await r.go(3); out.told = [r.Added.put(), r.texts(n)]; return out;
   },
   async okay() {                                     // a long answer, with a question of the app waiting behind it
     const p = page(recipes.tea), out = {}; await p.begin(1); for (const id of ['tea', 'sugar']) { p.holds(id); await p.go(4.2); p.holds(''); await p.go(5); } await p.until(() => !p.talking());
