@@ -53,9 +53,9 @@ var Chef = (() => {
     function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if it was never seen in the hand
       const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, held.has(i))); lastIn = now; return acts;
     }
-    // A look at the food. out: { status, view, warning }, as from /api/watch. cooked: the time this step has been cooking, in ms
+    // A look at the food. out: { status, view, warning, soon }, as from /api/watch. same: the picture was the one before, so it proves nothing new. cooked: the time this step has been cooking, in ms
     function pan(out, t, cooked) {
-      if (s.over) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
+      if (s.over || out.same) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
       close = !!out.soon || !!out.warning;
       s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0;
       if (s.ready >= (minutes && cooked < minutes * 24000 ? 4 : 2)) return finish(t, true);      // far earlier than the recipe says: look twice as often before believing it
