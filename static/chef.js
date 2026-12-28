@@ -34,7 +34,7 @@ var Chef = (() => {
         odd = 0; const sure = !out.guessed && out.sure === 'high';
         if (!hand || hand.id !== id) { if (hand && hand.yes) return acts; hand = { id, n: 1, sure, yes: false }; acts.push({ show: id }); }      // the cook has said what it is: their word counts
         else { hand.n++; hand.sure = hand.sure || sure; }
-        if (hand.n >= 2 && !hand.yes && !told.has(id)) {            // seen twice: they are showing it. What goes straight in needs no words before it
+        if (hand.n >= (hand.sure ? 4 : 2) && !hand.yes && !told.has(id)) {      // sure: it lights up on the screen, and is named aloud only when they go on holding it, as if waiting for an answer
           if (hand.sure) { told.add(id); last = { id, t }; acts.push({ say: 'held', id }); }
           else if (!waits(t) && may('ask:' + id, t)) { last = { id, t }; acts.push(ask('ask', t, id)); }
         }
@@ -78,6 +78,7 @@ var Chef = (() => {
       if (s.over) return []; const w = waits(t); if (w && ['notyet', 'done?', 'missing'].includes(w.say)) return over(false);
       if (out && out.status === 'ready') return finish(t, true);
       if (out && out.status === 'not_yet') return [ask('notyet', t)];
+      if (!look && s.time >= minutes * 42000) return finish(t, false);      // no camera can judge it and it had its time: their word is enough
       return [ask('done?', t)];
     }
     // yes and no answer the question that waits. Without one, a yes means nothing, and a no takes back the last name
