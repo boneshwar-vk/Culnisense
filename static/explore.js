@@ -22,12 +22,16 @@ const Explore = (() => {
   const local = src => typeof src === 'string' && /^\/static\//.test(src) && !lost.has(src);
   const photo = id => { const m = Media[id]; return m && local(m.image) && !m.cutout ? { src: m.image, focus: m.focus || '' } : null; };
   const clips = id => [reels[id], ...(Media[id]?.videos || [])].filter(v => v && local(v.src) && v.label !== 'sampletea')      // that one is for trying the app without a stove
-    .map(v => ({ id, src: v.src, poster: local(v.poster) ? v.poster : photo(id)?.src || '' })).filter(v => v.poster);
-  // Moving once on a page, and as a photograph the next time, if there is one.
-  function sight(id, used) {
-    const clip = clips(id)[0], pic = photo(id);
-    if (clip && !(pic && used?.has(clip.src))) { used?.add(clip.src); return { clip, src: clip.poster }; }
-    return pic;
+    .map(v => ({ id, cut: v === reels[id], src: v.src, poster: local(v.poster) ? v.poster : photo(id)?.src || '' })).filter(v => v.poster);
+  // Moving once on a page, and as a photograph the next time, if there is one. Never more than two films side by side.
+  const sight = id => clips(id)[0] ? film(clips(id)[0]) : photo(id), film = clip => ({ clip, src: clip.poster });
+  function sights(all, used, still = new Set()) {
+    let beside = 0;
+    return all.map(r => {
+      const clip = clips(r.id)[0], pic = photo(r.id);
+      if (!clip || (pic && (used.has(clip.src) || beside === 2 || still.has(r.id)))) { beside = 0; return pic; }
+      used.add(clip.src); beside++; return film(clip);
+    });
   }
   const seen = r => !!r && !!sight(r.id), mins = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
   const protein = (r, key = 'expgprotein') => data.protein[r.id] > 0 ? `${data.protein[r.id]} ${S.t[key]}` : '';
@@ -44,8 +48,8 @@ const Explore = (() => {
     img.onerror = () => { gone(src); };
     img.src = src; return img;
   }
-  function tile(r, used, list, facts = mins(r)) {
-    const s = sight(r.id, used), pic = put(el('span', 'x-pic'), image(s.src, s.focus), s.clip && icon('i-play'));
+  function tile(r, s, list, facts = mins(r)) {
+    const pic = put(el('span', 'x-pic' + (s.clip?.cut ? ' cut' : '')), image(s.src, s.focus), s.clip && icon('i-play'));
     const b = button('x-tile', () => { keep(); s.clip ? watchReels(s.clip, list, b) : openPin(r.id, b); }, pic,
       put(el('span', 'x-what'), s.clip && el('span', 'sr', S.t.expvideo + ': '), el('span', 'x-name', r.name), facts && el('span', 'mist', facts)));
     if (s.clip) { b.clip = s.clip; near.observe(b); }
@@ -53,20 +57,24 @@ const Explore = (() => {
   }
 
   // Reels on the page play without sound, a few at a time, and only while they can be seen. The video exists only for that long.
-  const visible = new Set();
+  const visible = new Set(); let turn = 0;
   const near = new IntersectionObserver(all => { for (const e of all) visible[e.isIntersecting && e.intersectionRatio > 0.55 ? 'add' : 'delete'](e.target); play(); }, { threshold: [0, 0.6] });
   function play() {
     const now = quiet() || reel.open || document.hidden ? [] : [...visible].filter(b => b.isConnected && !lost.has(b.clip.src)).slice(0, innerWidth < 760 ? 3 : 4);
     for (const v of page.querySelectorAll('.x-tile video')) if (!now.includes(v.closest('.x-tile'))) empty(v);
-    for (const b of now) if (!b.querySelector('video')) { const v = film(b.clip); v.className = 'x-live'; v.onplaying = () => v.classList.add('on'); b.firstChild.append(v); v.play().catch(() => {}); }
+    // Each begins with the finished dish, as its picture does, and a little after the one before, so that no two show the same moment.
+    for (const b of now) if (!b.querySelector('video')) {
+      const v = moving(b.clip), wait = Math.max(0, turn - Date.now()); turn = Date.now() + wait + 2300;
+      v.className = 'x-live'; v.onplaying = () => v.classList.add('on'); b.firstChild.append(v); v.wait = setTimeout(() => v.play().catch(() => {}), wait);
+    }
   }
-  function film(clip) {
+  function moving(clip) {
     const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none', disablePictureInPicture: true, tabIndex: -1, src: clip.src });
     v.setAttribute('aria-hidden', 'true');
     v.onerror = () => { if (v.getAttribute('src')) { v.remove(); gone(clip.src); } };                     // the picture stays
     return v;
   }
-  function empty(v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
+  function empty(v) { clearTimeout(v.wait); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
   document.addEventListener('visibilitychange', () => play());
   still.addEventListener('change', () => play());
 
@@ -91,18 +99,28 @@ const Explore = (() => {
       for (const b of some(photos, big)) for (const h of some(photos.filter(i => !b.includes(i)), high)) { const at = grow(b, h); if (at) return at; }
     return null;
   }
+  // The third film in a row of three, or -1. One without a photograph to show instead is left as it is.
+  function crowd(films) {
+    const on = {}; films.forEach((f, i) => { if (f) for (let k = 0; k < f[3]; k++) on[[f[0], f[1] + k]] = i; });
+    for (const c in on) { const [x, y] = c.split(',').map(Number), three = [on[c], on[[x + 1, y]], on[[x + 2, y]]]; if (three.every(i => i >= 0)) return three.reverse().find(i => !films[i][4]) ?? -1; }
+    return -1;
+  }
   function mosaic(all, used) {
-    const n = cols < 560 ? 3 : cols < 900 ? 4 : 6, tiles = all.map(r => tile(r, used, all));
-    let count = tiles.length, at = null;
-    while (count > 3 && !(at = pack(tiles.slice(0, count).map(b => !!b.clip), n))) count--;                  // what does not fit stands further down
-    if (!at) return row(all, new Set());
+    const n = cols < 560 ? 3 : cols < 900 ? 4 : 6, calm = new Set(); let own, look, at, count, third;
+    do {
+      own = new Set(used); look = sights(all, own, calm); at = null; count = look.length;
+      while (count > 3 && !(at = pack(look.slice(0, count).map(s => !!s.clip), n))) count--;                 // what does not fit stands further down
+      if (!at) return row(all, new Set());
+      third = crowd(at.map((a, i) => look[i].clip ? a : null).map((a, i) => a && photo(all[i].id) ? a : a && [...a, true])); if (third >= 0) calm.add(all[third].id);
+    } while (third >= 0);
+    own.forEach(src => used.add(src));
     const box = el('div', 'x-mosaic'); box.style.setProperty('--n', n);
-    return put(box, tiles.slice(0, count).map((b, i) => { const [x, y, w, h] = at[i]; b.style.gridArea = `${y + 1}/${x + 1}/span ${h}/span ${w}`; if (w > 1) b.classList.add('big'); return b; }));
+    return put(box, at.map(([x, y, w, h], i) => { const b = tile(all[i], look[i], all); b.style.gridArea = `${y + 1}/${x + 1}/span ${h}/span ${w}`; if (w > 1) b.classList.add('big'); return b; }));
   }
   function row(all, used, facts) {                           // swiped sideways; a mouse gets two buttons
-    const box = put(el('div', 'x-row'), all.map(r => tile(r, used, all, facts ? facts(r) : mins(r)))), move = to => box.scrollBy({ left: to * box.clientWidth * 0.9, behavior: still.matches ? 'auto' : 'smooth' });
+    const box = put(el('div', 'x-row'), sights(all, used).map((s, i) => tile(all[i], s, all, facts ? facts(all[i]) : mins(all[i])))), move = to => box.scrollBy({ left: to * box.clientWidth * 0.9, behavior: still.matches ? 'auto' : 'smooth' });
     const before = name(button('soft x-arrow', () => move(-1), icon('i-go')), S.t.expleft), after = name(button('soft x-arrow', () => move(1), icon('i-go')), S.t.expright);
-    const ends = () => { before.disabled = box.scrollLeft < 4; after.disabled = box.scrollLeft + box.clientWidth > box.scrollWidth - 4; arrows.hidden = before.disabled && after.disabled; };
+    const ends = () => { if (box.clientWidth) box.at = box.scrollLeft; before.disabled = box.scrollLeft < 4; after.disabled = box.scrollLeft + box.clientWidth > box.scrollWidth - 4; arrows.hidden = before.disabled && after.disabled; };
     const arrows = put(el('div', 'x-arrows'), before, after);
     box.addEventListener('scroll', ends, { passive: true }); requestAnimationFrame(ends);
     return [arrows, box];
@@ -113,30 +131,29 @@ const Explore = (() => {
     const n = cols < 560 ? 2 : cols < 900 ? 3 : cols < 1150 ? 4 : 5;
     if (all.length < 2 * n) return grid(all, used, facts);
     const columns = Array.from({ length: n }, () => Object.assign(el('div', 'x-column'), { high: 0 })), box = put(el('div', 'x-wall'), columns);
-    all.forEach((r, i) => {
-      const b = tile(r, used, all, facts ? facts(r) : mins(r)), shape = b.clip ? 0.5625 : SHAPES[(i * 3 + Math.floor(i / n)) % SHAPES.length];
+    sights(all, used).forEach((s, i) => {
+      const r = all[i], b = tile(r, s, all, facts ? facts(r) : mins(r)), shape = b.clip ? 0.5625 : SHAPES[(i * 3 + Math.floor(i / n)) % SHAPES.length];
       const to = columns.reduce((a, c) => c.high < a.high - 0.01 ? c : a);
       b.style.setProperty('--shape', shape); to.high += 1 / shape + 0.3; to.append(b);
     });
     return box;
   }
-  const grid = (all, used, facts) => put(el('div', 'x-grid'), all.map(r => tile(r, used, all, facts ? facts(r) : mins(r))));
+  const grid = (all, used, facts) => put(el('div', 'x-grid'), sights(all, used).map((s, i) => tile(all[i], s, all, facts ? facts(all[i]) : mins(all[i]))));
   function plain(all) {                                      // dishes without a picture
-    return all.length > 0 && put(el('div', 'x-lines'), all.map(r => button('soft x-line', () => { keep(); cook(r.id); }, el('span', '', r.name), mins(r) && el('span', 'mist', mins(r)))));
+    return all.length > 0 && put(el('div', 'x-lines'), all.map(r => button('soft x-line', () => { keep(); openRecipe(r.id); }, el('span', '', r.name), mins(r) && el('span', 'mist', mins(r)))));
   }
-  const cook = id => { leaveAll(); openRecipe(id); };
 
   // ---- the page before anything is typed ----
   function feed() {
     const used = new Set(), above = new Set(), out = [];
     data.shelves.forEach((s, n) => {
-      const all = ids(s).filter(seen); if (all.length < (n < 2 ? 2 : 3)) return;
+      const all = ids(s).filter(seen); if (all.length < (cols < 760 ? 3 : 5)) return;
       all.forEach(r => above.add(r.id));
       out.push(section(S.t[s.title], n % 3 || all.length < 6 && n ? row(all, used, s.key === 'protein' ? r => protein(r) || mins(r) : null) : mosaic(all, used)));
     });
     const rest = items().filter(seen).sort((a, b) => above.has(a.id) - above.has(b.id));
     if (rest.length) out.push(section(out.length ? S.t.expmore : '', wall(rest, used)));
-    return out;
+    return out.length ? out : [section(S.t.alldishes, plain(items()))];      // no picture could be loaded
   }
   function category() {
     let all = members(chip); const strong = chip === 'protein', note = S.t[chip + 'note'], used = new Set();
@@ -147,20 +164,62 @@ const Explore = (() => {
 
   // ---- the results ----
   const low = s => String(s || '').normalize('NFC').toLowerCase();
+  // The same word is written in many ways: panner, biriyani, dosai, gobhi. Without double letters and h, and with a wrong letter or two, they are one.
+  const core = w => /[a-z]/.test(w) ? w.normalize('NFD').replace(/[^a-z0-9]/g, '').replace(/(.)h/g, '$1').replace(/(.)\1+/g, '$1') : w;
+  function apart(a, b) {                                     // how many letters are wrong, missing, too many or swapped
+    let two = [], one = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let k = 1; k <= b.length; k++) row[k] = Math.min(one[k] + 1, row[k - 1] + 1, one[k - 1] + (a[i - 1] !== b[k - 1]), i > 1 && k > 1 && a[i - 1] === b[k - 2] && a[i - 2] === b[k - 1] ? two[k - 2] + 1 : 99);
+      two = one; one = row;
+    }
+    return one[b.length];
+  }
+  const OTHER = { chawal: 'rice', bhat: 'rice', dahi: 'curd', yogurt: 'curd', yoghurt: 'curd', chickpea: 'chana', chickpeas: 'chana', chole: 'chana', gram: 'chana', potato: 'aloo', potatoes: 'aloo', okra: 'bhindi', ladyfinger: 'bhindi', cauliflower: 'gobi',
+    spinach: 'palak', eggplant: 'brinjal', aubergine: 'brinjal', baingan: 'brinjal', semolina: 'rava', sooji: 'rava', suji: 'rava', pancake: 'chilla', cheela: 'chilla', chai: 'tea', dumpling: 'momos', dumplings: 'momos', momo: 'momos', noodle: 'maggi', noodles: 'maggi', lentil: 'dal', lentils: 'dal',
+    parippu: 'dal', paruppu: 'dal', kidney: 'rajma', anda: 'egg', eggs: 'egg', omlet: 'omelette', omlette: 'omelette', soup: 'rasam', tamatar: 'tomato', nimbu: 'lemon', pyaz: 'onion', dessert: 'sweet', mithai: 'sweet', pudding: 'kheer', sandwich: 'bun', cottage: 'paneer', icecream: 'cream', pulav: 'pulao', pilaf: 'pulao',
+    'दाल': 'dal', 'डोसा': 'dosa', 'चाय': 'tea', 'पनीर': 'paneer', 'बिरयानी': 'biryani', 'राजमा': 'rajma', 'खिचड़ी': 'khichdi', 'पालक': 'palak', 'पराठा': 'paratha', 'पुलाव': 'pulao', 'भिंडी': 'bhindi', 'गोभी': 'gobi', 'खीर': 'kheer', 'பருப்பு': 'dal', 'தோசை': 'dosa', 'பிரியாணி': 'biryani', 'ரசம்': 'rasam', 'சாம்பார்': 'sambar', 'பொங்கல்': 'pongal', 'ದೋಸೆ': 'dosa', 'ಬಿರಿಯಾನಿ': 'biryani' };
+  const GOOD = { name: 8, kind: 5, other: 4, fold: 6, food: 2, near: 1 };
+  // How well a word fits a dish: its name, a list it is on, another word for the same, what is in it, and last a word that is nearly the same.
+  function fits(w, r, kinds) {
+    const title = low(`${r.name} ${r.id.replace(/-/g, ' ')}`), parts = title.split(/[\s()]+/), same = OTHER[w] || low(Stock.usual(w)?.name).split(' ')[0], bare = core(w), foods = r.with || [];
+    if (title.includes(w)) return GOOD.name;
+    if (bare.length > 5 && (core(r.name).includes(bare) || core(r.id).includes(bare))) return GOOD.fold;            // palakpaneer
+    const from = (t, x) => x.length > 1 && t.startsWith(x);
+    if (parts.some(t => from(core(t), bare))) return GOOD.fold;
+    if (kinds.split(/[\s()]+/).some(t => from(t, w) || from(t, w.replace(/y$/, 'i')))) return GOOD.kind;
+    if (same && (parts.some(t => from(t, same)) || kinds.split(' ').includes(same))) return GOOD.other;
+    if (w.length > 2 && foods.some(t => from(t, w) || from(core(t), bare) || (same && from(t, same)))) return GOOD.food;
+    return 0;
+  }
+  const nearly = (w, words) => {                             // the most similar words that exist, for one that does not
+    const bare = core(w), most = bare.length > 7 ? 2 : bare.length > 3 ? 1 : 0; if (!most) return [];
+    const all = words.map(t => { const x = core(t); return [Math.min(apart(bare, x), bare.length > 4 && x.length > bare.length ? apart(bare, x.slice(0, bare.length)) : 9), t]; }).filter(([d, t]) => d <= most && core(t).length > 2);
+    const best = Math.min(...all.map(x => x[0])); return all.filter(x => x[0] === best).map(x => x[1]);
+  };
+  function find(words, kindsOf) {
+    const all = items().map(r => ({ r, kinds: low(kindsOf(r)) })), known = [...new Set([...all.flatMap(({ r }) => [...low(r.name).split(/[\s()]+/), ...r.id.split('-'), ...(r.with || [])]), ...Object.keys(OTHER)])];
+    const score = words.map(w => {
+      const row = all.map(({ r, kinds }) => fits(w, r, kinds)); if (row.some(Boolean)) return row;
+      const like = nearly(w, known); return all.map(({ r, kinds }) => like.some(t => fits(t, r, kinds)) ? GOOD.near : 0);
+    });
+    const sum = i => score.reduce((n, row) => n + row[i], 0), hits = i => score.filter(row => row[i]).length;
+    const list = all.map(({ r }, i) => ({ r, hits: hits(i), sum: sum(i) })), full = list.filter(x => x.hits === words.length);
+    return (full.length ? full : list.filter(x => x.hits)).sort((a, b) => b.hits - a.hits || b.sum - a.sum);      // if no dish has all the words, those with some of them
+  }
   function results() {
-    const typed = low(field.value).split(/\s+/).filter(Boolean), few = typed.filter(w => !/^(food|dish|dishes|recipe|recipes)$/.test(w)), words = few.length ? few : typed;      // 'jain food' is 'jain'
-    const has = text => words.every(w => low(text).includes(w)), title = r => `${r.name} ${r.id.replace(/-/g, ' ')}`;
-    const starts = r => low(r.name).startsWith(words[0]) || r.id.startsWith(words[0]);
+    const typed = low(field.value).split(/\s+/).filter(Boolean), few = typed.filter(w => !/^(food|dish|dishes|recipe|recipes|with|and|the)$/.test(w)), words = few.length ? few : typed;      // 'jain food' is 'jain'
+    const has = text => words.every(w => low(text).includes(w)), starts = r => low(r.name).startsWith(words[0]) || r.id.startsWith(words[0]);
     const begins = (w, text) => low(text).split(/[\s()]+/).some(t => t.startsWith(w.replace(/y$/, 'i')) || t.startsWith(w));      // curry, curries
     const kinds = [...data.shelves.map(s => s.key), ...Object.keys(Home.GROUPS)].map(k => ({ k, text: [k, label(k), S.t[Kitchens.LIST.find(x => x.key === k)?.tag]].join(' '), ids: members(k).map(r => r.id) }));      // "jain", "vrat", "breakfast"
     const lists = kinds.filter(g => g.ids.length && words.every(w => begins(w, g.text))).sort((a, b) => low(label(b.k)).startsWith(words[0]) - low(label(a.k)).startsWith(words[0]));
     const kindsOf = r => kinds.filter(g => g.k !== 'alldishes' && g.ids.includes(r.id)).map(g => g.text).join(' ');
     const exact = r => low(r.name) === typed.join(' ');                                                      // a dish of exactly this name stays first
-    const found = items().filter(r => { const its = kindsOf(r); return words.every(w => low(title(r)).includes(w) || begins(w, its)); })
-      .sort((a, b) => exact(b) - exact(a) || has(title(b)) - has(title(a)) || starts(b) - starts(a));
+    const best = find(words, kindsOf).sort((a, b) => exact(b.r) - exact(a.r) || b.hits - a.hits || b.sum - a.sum || starts(b.r) - starts(a.r)), from = best.findIndex(x => seen(x.r)), ahead = from < 0 ? 0 : best.slice(0, from).filter(x => x.hits > best[from].hits || x.sum > best[from].sum).length;
+    const found = best.map(x => x.r), first = found.splice(0, ahead);                                        // a better match without a picture still stands first
     const own = Records.recipes().filter(b => !dish(b.id) && has(b.name)).map(b => ({ id: b.id, name: b.name, minutes: 0 }));      // the server has forgotten these, the browser has not
     const chats = Records.all().map(c => ({ c, line: c.lines.find(l => has(l.text)) })).filter(({ c, line }) => line || has(`${dish(c.dish)?.name || ''} ${c.name} ${c.dish || ''}`));
-    const n = found.length + own.length, first = found.length && exact(found[0]) && !seen(found[0]) ? [found.shift()] : [];
+    const n = first.length + found.length + own.length;
     any = n + lists.length + chats.length > 0;
     count.textContent = `${lists.map(g => label(g.k) + ', ').join('')}${n} ${S.t.dishes}, ${chats.length} ${S.t.pastchats}`;      // for a screen reader: the numbers, not the whole list
     return [
@@ -180,7 +239,7 @@ const Explore = (() => {
   const field = Object.assign(el('input', 'well'), { type: 'search', autocomplete: 'off', enterKeyHint: 'search', spellcheck: false, maxLength: 60 }), heading = el('h1', 'sr');
   const count = el('p', 'sr'), before = el('div', 'x-recent'), chips = el('div', 'x-chips'), body = el('div', 'x-body'), pin = el('div', 'x-pin');
   const bar = put(el('div', 'x-bar'), put(el('div', 'x-field'), icon('i-find'), field), before);
-  count.setAttribute('role', 'status'); chips.setAttribute('role', 'group'); pin.hidden = before.hidden = true; heading.id = 'searchname'; field.setAttribute('aria-labelledby', heading.id);
+  count.setAttribute('role', 'status'); chips.setAttribute('role', 'group'); pin.hidden = before.hidden = true; heading.id = 'searchname'; heading.tabIndex = -1; field.setAttribute('aria-labelledby', heading.id);
   put(page, heading, bar, count, chips, body, pin);
   let any = false, saved = '', stop = 0;
   // A search is kept when a result is opened, on Enter, or after a pause; "pan" that became "paneer" is one search, not two.
@@ -219,53 +278,64 @@ const Explore = (() => {
     if (held) chips.querySelector('[aria-pressed=true]')?.focus();
   }
 
-  // ---- what lies over the page: one step in the browser's history each, so the phone's own Back closes it ----
-  const over = [];
-  function push(layer) { over.push({ ...layer, top: main.scrollTop }); history.pushState({ explore: over.length }, ''); }
-  function drop() {
-    const layer = over.pop(); if (layer.reel) return closeReels(layer);
-    drawPin(); if (!over.length && state() !== drawn) draw(); main.scrollTop = layer.top; if (layer.from?.isConnected) layer.from.focus({ preventScroll: true });
+  // ---- what lies over the page: a dish, or the reels. Each is a page for "Back", see Way in app.js, which also says when one is over ----
+  const over = []; let opener = null, at = null;             // at: where the focus was before a recipe was opened from here
+  page.addEventListener('focusin', e => { if (e.target.matches('button')) at = e.target; });
+  function lay(what, from) { opener = from; Way.over(what); }
+  function layers() {
+    if (S.screen !== 'home' || S.view !== 'search' || data === NONE || !items().length) return;
+    const now = Way.overs(), key = l => l && (l.pin || l.reel), was = key(over.findLast(l => l.pin)), old = over.length; let from = null, k = 0;
+    while (k < over.length && k < now.length && key(over[k]) === key(now[k])) k++;
+    while (over.length > k) from = over.pop().from;
+    for (const l of now.slice(k)) { over.push({ ...l, from: opener }); opener = null; }
+    const top = over.at(-1), id = over.findLast(l => l.pin)?.pin;
+    if (reel.open && !top?.reel) closeReels();
+    if (id !== was || (id && pin.at !== state())) drawPin(); else if (id) named();
+    if (state() !== drawn) draw();
+    if (top?.reel && !reel.open && !openReels(top.reel)) return Way.back();        // that video is gone
+    if (top?.reel) return;
+    if (over.length > old) { main.scrollTop = 0; pin.querySelector('h1')?.focus({ preventScroll: true }); }
+    else if (over.length < old) (from?.isConnected ? from : id ? pin.querySelector('h1') : heading).focus({ preventScroll: true });
+    else if (at?.isConnected && at.offsetParent) at.focus({ preventScroll: true });
+    for (const row of page.querySelectorAll('.x-row')) if (row.at) row.scrollLeft = row.at;
   }
-  addEventListener('popstate', () => { while (over.length > (history.state?.explore || 0)) drop(); });
-  function leaveAll() {
-    const n = over.length; if (!n) return;
-    if (reel.open) closeReels({}); over.length = 0; drawPin(); history.go(-n);
-  }
-  $('back').addEventListener('click', e => { if (over.length && S.screen === 'home' && S.view === 'search') { e.stopImmediatePropagation(); history.back(); } }, true);
-  page.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && over.length) history.back(); });
+  addEventListener('c-way', layers);
+  page.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && over.length) Way.back(); });
 
   // ---- one dish, large, and more like it ----
   function save(id) {
     const b = button('soft x-save', () => Records.toggleSave(id), icon('i-save'), el('span')); b.dataset.save = id; mark(b); return b;
   }
   function mark(b) { const on = Records.isSaved(b.dataset.save); b.setAttribute('aria-pressed', on); b.lastChild.textContent = S.t[on ? 'saved' : 'save'] || ''; }
-  const about = r => [r.minutes > 0 && `${r.minutes} ${S.t.minstove}`, protein(r, 'expserving'), Home.eggs(r)].filter(Boolean).join(', ');
+  const about = r => [r.minutes > 0 && `${r.minutes} ${S.t.min}`, protein(r, 'expserving'), Home.eggs(r)].filter(Boolean).join(', ');
   function like(id) {                                        // dishes that share the most lists with this one
     const lists = [...data.shelves.map(s => s.ids), ...['breakfast', 'rice', 'curries', 'teatime', ...Kitchens.LIST.map(k => k.key)].map(k => members(k).map(r => r.id))].filter(l => l.includes(id));
     const near = r => lists.filter(l => l.includes(r.id)).length;
     return items().filter(r => r.id !== id && seen(r)).map(r => [near(r), r]).sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, 20);
   }
-  function openPin(id, from) { push({ pin: id, from }); drawPin(); main.scrollTop = 0; pin.querySelector('h1').focus({ preventScroll: true }); }
+  const openPin = (id, from) => lay({ pin: id }, from);
+  const named = () => { document.title = `${pin.querySelector('h1').textContent} | Culnisense`; };
   function drawPin() {
-    const id = over.findLast(l => l.pin)?.pin, r = dish(id), pic = r && (photo(id) || sight(id));
+    pin.at = state();
+    const id = over.findLast(l => l.pin)?.pin, r = dish(id), pic = r && (photo(id) || sight(id)), held = pin.contains(document.activeElement);
     pin.hidden = !pic; for (const part of [bar, chips, body]) part.hidden = !!pic;
     if (!pic) { pin.replaceChildren(); choices(); return title(); }
     const head = el('h1', '', r.name), need = el('div', 'x-need'), clip = clips(id)[0], made = Media[id]?.credit, tags = Kitchens.of(id); head.tabIndex = -1;
-    const see = clip && button('x-tile', b => watchReels(clip, [r], b), put(el('span', 'x-pic'), image(clip.poster), icon('i-play')), el('span', 'sr', S.t.expplay)); if (see) { see.clip = clip; near.observe(see); }
-    pin.replaceChildren(button('link x-back', () => history.back(), S.t.back), put(el('article', 'x-one'),
+    const see = clip && button('x-tile', b => watchReels(clip, [r], b), put(el('span', 'x-pic' + (clip.cut ? ' cut' : '')), image(clip.poster), icon('i-play')), el('span', 'sr', S.t.expplay)); if (see) { see.clip = clip; near.observe(see); }
+    pin.replaceChildren(button('link x-back', () => Way.back(), S.t.back), put(el('article', 'x-one'),
       put(el('div', 'x-large' + (see && photo(id) ? ' two' : '')), photo(id) && put(el('span', 'x-pic'), image(pic.src, pic.focus, 1152, 864)), see),
-      put(el('div', 'x-words'), head, el('p', 'mist', about(r)), tags.length > 0 && el('p', 'mist', tags.join(', ')), put(el('div', 'x-acts'), button('soft primary', () => cook(id), S.t.start), save(id)), need, made && el('p', 'mist x-made', made))),
+      put(el('div', 'x-words'), head, el('p', 'mist', about(r)), tags.length > 0 && el('p', 'mist', tags.join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(id), S.t.start), save(id)), need, made && el('p', 'mist x-made', made))),
       section(S.t.explike, wall(like(id), new Set())));
-    document.title = `${r.name} | Culnisense`;
+    named(); if (held) head.focus({ preventScroll: true });
     fetchRecipe(id, S.lang).then(full => { if (need.isConnected) put(need, el('h2', '', S.t.ingredients), put(el('ul'), full.ingredients.map(i => el('li', '', i)))); }).catch(() => {});
   }
 
   // ---- reels, one after another over the whole screen ----
-  const reel = el('dialog', 'x-reels'), strip = el('div', 'x-strip'), shut = button('soft x-shut', () => history.back(), icon('i-x'));
+  const reel = el('dialog', 'x-reels'), strip = el('div', 'x-strip'), shut = button('soft x-shut', () => Way.back(), icon('i-x'));
   const step = to => { const at = [...strip.children].indexOf(strip.now); strip.children[at + to]?.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); };
   const up = button('soft x-up', () => step(-1), icon('i-go')), down = button('soft x-down', () => step(1), icon('i-go'));
   document.body.append(put(reel, strip, put(el('div', 'x-steer'), up, down), shut));
-  reel.addEventListener('cancel', e => { e.preventDefault(); history.back(); });
+  reel.addEventListener('cancel', e => { e.preventDefault(); Way.back(); });
   reel.addEventListener('keydown', e => {
     if (e.key === 'Escape') e.stopPropagation();
     const to = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key]; if (to) { e.preventDefault(); step(to); }
@@ -276,7 +346,7 @@ const Explore = (() => {
     const r = dish(clip.id), frame = put(el('div', 'x-frame'), image(clip.poster, '', 720, 1280)), s = name(el('section', 'x-reel'), r.name); s.tabIndex = -1; s.clip = clip;
     const tap = name(button('x-tap', () => { const v = frame.querySelector('video'); if (v) v.paused ? v.play().catch(() => {}) : v.pause(); }, icon('i-play')), S.t.exppause);
     put(frame, tap); s.frame = frame; s.tap = tap;
-    return put(s, frame, put(el('div', 'x-words'), el('h2', '', r.name), el('p', '', [mins(r), protein(r)].filter(Boolean).join(', ')), put(el('div', 'x-acts'), button('soft primary', () => cook(r.id), S.t.start), save(r.id))));
+    return put(s, frame, put(el('div', 'x-words'), el('h2', '', r.name), el('p', '', [mins(r), protein(r)].filter(Boolean).join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(r.id), S.t.start), save(r.id))));
   }
   function here(s) {                                         // this one plays, the next is made ready, the rest let go of theirs
     if (strip.now === s) return; const had = strip.now; strip.now = s; const all = [...strip.children], at = all.indexOf(s);
@@ -284,7 +354,7 @@ const Explore = (() => {
       x.inert = x !== s; let v = x.frame.querySelector('video');
       if (i !== at && (i !== at + 1 || saving())) return v && empty(v);
       if (!v) {
-        v = film(x.clip); x.frame.querySelector('img').after(v); if (i !== at) v.preload = 'auto';
+        v = moving(x.clip); x.frame.querySelector('img').after(v); if (i !== at) v.preload = 'auto';
         v.onloadedmetadata = () => v.classList.toggle('wide', v.videoWidth > v.videoHeight);
         v.onplaying = () => { v.classList.add('on'); x.tap.classList.remove('off'); name(x.tap, S.t.exppause); }; v.onpause = () => { x.tap.classList.add('off'); name(x.tap, S.t.expplay); };
       }
@@ -293,17 +363,18 @@ const Explore = (() => {
     up.disabled = !at; down.disabled = at === all.length - 1;
     if (had && !document.activeElement.matches('.x-steer :enabled,.x-shut')) s.focus({ preventScroll: true });
   }
-  function watchReels(clip, list, from) {                    // first those of the list it was opened from, then all others
-    const all = [...new Set([...list, ...data.shelves.flatMap(ids), ...items()])].flatMap(r => clips(r.id));
-    if (!all.some(c => c.src === clip.src)) return;          // it cannot be played after all
-    push({ reel: true, from }); name(reel, S.t.videos); name(shut, S.t.close); name(up, S.t.expprev); name(down, S.t.expnext);
+  let first = [];
+  function watchReels(clip, list, from) { first = list; lay({ reel: clip.src }, from); }
+  function openReels(src) {                                  // first those of the list it was opened from, then all others
+    const all = [...new Set([...first, ...data.shelves.flatMap(ids), ...items()])].flatMap(r => clips(r.id));
+    if (!all.some(c => c.src === src)) return false;         // it cannot be played after all
+    name(reel, S.t.videos); name(shut, S.t.close); name(up, S.t.expprev); name(down, S.t.expnext);
     strip.replaceChildren(...all.map(one)); strip.now = null; reel.showModal(); play();
-    const s = [...strip.children].find(x => x.clip.src === clip.src); strip.scrollTop = s.offsetTop; here(s); s.focus({ preventScroll: true });
-    [...strip.children].forEach(x => centre.observe(x));
+    const s = [...strip.children].find(x => x.clip.src === src); strip.scrollTop = s.offsetTop; here(s); s.focus({ preventScroll: true });
+    [...strip.children].forEach(x => centre.observe(x)); return true;
   }
-  function closeReels({ from }) {
+  function closeReels() {
     centre.disconnect(); strip.querySelectorAll('video').forEach(empty); strip.now = null; strip.replaceChildren(); reel.close(); play();
-    if (from?.isConnected) from.focus({ preventScroll: true });
   }
 
   // ---- when to draw ----
@@ -319,12 +390,14 @@ const Explore = (() => {
     .then(([a, b]) => { data = { shelves: Array.isArray(a.shelves) ? a.shelves.filter(s => Array.isArray(s.ids)) : [], protein: a.protein || {} }; reels = b; });
   new ResizeObserver(() => { const w = page.clientWidth; if (w && w !== cols) { cols = w; if (S.view === 'search') draw(); } }).observe(page);
   addEventListener('c-view', () => {
-    leaveAll(); if (S.view !== 'search') return void visible.clear();
-    chip = field.value = saved = ''; clearTimeout(stop); load().then(draw);
+    if (reel.open) closeReels(); if (S.view !== 'search') return void visible.clear();
+    heading.textContent = S.t.search || '';                  // before the lists are here: app.js puts the focus and the name of the tab on it
+    if (Way.coming) return void (data === NONE ? load().then(() => { draw(); layers(); }) : play());      // back from a recipe: the page is as it was
+    over.length = 0; drawPin(); chip = field.value = saved = ''; clearTimeout(stop); lost.clear(); load().then(draw);      // a picture that did not come may come now
     if (matchMedia('(hover:hover) and (pointer:fine)').matches) field.focus({ preventScroll: true });        // on a phone the keyboard would cover the pictures
   });
-  addEventListener('c-screen', () => { if (S.screen !== 'home') leaveAll(); });
-  for (const e of ['c-items', 'c-language']) addEventListener(e, () => { if (state() !== drawn) { if (over.at(-1)?.pin && S.view === 'search') drawPin(); draw(); } });
+  addEventListener('c-screen', () => { if (S.screen !== 'home' && reel.open) closeReels(); });
+  for (const e of ['c-items', 'c-language']) addEventListener(e, () => { if (state() !== drawn) { if (over.at(-1)?.pin && S.view === 'search') drawPin(); draw(); } if (over.length < Way.overs().length) layers(); });
   addEventListener('c-record', () => { document.querySelectorAll('[data-save]').forEach(mark); if (!before.hidden) recent(); });
   return { draw, pack };
 })();

@@ -48,7 +48,7 @@ function chatLines(chat) {
   const clock = at => new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(at));
   const running = chat => !!S.recipe && Records.current === chat;
   const stepOf = chat => `${S.t.step} ${Math.min(chat.step + 1, chat.steps || chat.step + 1)} / ${chat.steps}`;
-  const factsOf = r => r ? [r.minutes > 0 && `${r.minutes} ${S.t.minstove}`, r.steps > 0 && `${r.steps} ${S.t.steps}`].filter(Boolean).join(', ') : '';
+  const factsOf = r => r ? [r.minutes > 0 && `${r.minutes} ${S.t.min}`, r.steps > 0 && `${r.steps} ${S.t.steps}`].filter(Boolean).join(', ') : '';
 
   // ---- lists whose rows can be taken away. For six seconds the row says so and can be brought back; nothing pops up. ----
   const gone = [];                                    // {kind, id, at: place in the list, back, timer}

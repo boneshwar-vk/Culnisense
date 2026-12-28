@@ -172,7 +172,8 @@ body:not([data-screen=camera]) #plate[data-cam=inset] #demotag{display:none}
 #words.more{-webkit-mask:linear-gradient(#000 calc(100% - 52px),transparent);mask:linear-gradient(#000 calc(100% - 52px),transparent)}
 #cfacts,#camera p{color:var(--mist)}
 #cing{columns:2;column-gap:var(--s5);font-size:19px;line-height:1.3}
-#cing li{break-inside:avoid;padding:7px 0;border-bottom:1px solid var(--line)}
+#cing li{break-inside:avoid;padding:8px 0}
+#toback{justify-self:start;margin-bottom:-6px}[data-size=phone] #toback{display:none}                 /* the bar on top has Back */
 #cmissing:empty,#tip:empty{display:none}
 #camera #tip{color:var(--ink);font-size:calc(26px*var(--k));line-height:1.3}
 #camera:has(#tip:not(:empty)) [data-t=view]{display:none}
@@ -244,7 +245,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 
 /* home and its pages: one compact row at the foot of the page, always there */
 [data-screen=home] #acts{display:none}
-[data-screen=home] footer{margin:0;padding:12px clamp(16px,2.6vw,40px) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+[data-screen=home] footer{margin:0;padding:12px clamp(16px,2.6vw,40px) calc(12px + env(safe-area-inset-bottom));box-shadow:0 -7px 14px -8px var(--dk)}
 [data-screen=home] footer>*{width:100%;max-width:1240px;margin-inline:auto}
 [data-screen=home] #hearbar .wave{--bh:36px;width:84px;height:58px}
 [data-screen=home] #micstate{font-size:28px}
@@ -258,7 +259,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 :is(.orb,[data-view=new][data-screen=home] #hearbar .wave)::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:50%;background:inherit;box-shadow:4px 6px 12px var(--dk)}
 .orb .wave{margin:auto}
 :is(.orb,[data-view=new][data-screen=home] #hearbar) .wave{--bw:9px;--bh:64px;gap:8px}
-[data-view=new][data-screen=home] footer{order:-1;padding-block:44px 28px;border:0}
+[data-view=new][data-screen=home] footer{order:-1;padding-block:44px 28px;box-shadow:none}
 [data-view=new][data-screen=home] #hearbar{gap:var(--s5)}
 [data-view=new][data-screen=home] #askt{display:block;font-size:calc(clamp(30px,4.6cqw,54px)*var(--k))}
 [data-view=new][data-screen=home] #micstate{margin-top:var(--s2);font-size:30px}
@@ -268,7 +269,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 @container mid (min-width:900px) and (min-height:820px){
   [data-view=new][data-screen=home]:not(.scrolled) #hearbar .wave{--bw:11px;--bh:84px;width:176px;height:176px;gap:10px}
   [data-view=new][data-screen=home] #askt{font-size:calc(58px*var(--k))}}
-[data-view=new][data-screen=home].scrolled #mid footer{padding-block:10px;border-bottom:1px solid var(--line)}
+[data-view=new][data-screen=home].scrolled #mid footer{padding-block:10px;box-shadow:0 7px 14px -8px var(--dk)}
 [data-view=new][data-screen=home].scrolled #mid #hearbar{gap:var(--s4)}
 [data-view=new][data-screen=home].scrolled #mid #hearbar .wave{--bw:6px;--bh:36px;gap:5px;width:84px;height:58px;margin:0;border-radius:14px}
 [data-view=new][data-screen=home].scrolled #mid .wave::before,[data-view=new][data-screen=home].scrolled #mid .wave::after{display:none}
@@ -278,7 +279,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 [data-screen=add] footer{display:none}                     /* nothing listens for commands there; dictation has its own button */
 
 /* ---- the last two things said ---- */
-#last{flex:none;margin-bottom:26px;padding:12px 20px 6px;border:1px solid var(--line);border-radius:6px;font-size:19px;line-height:1.35}
+#last{flex:none;margin-bottom:26px;padding:12px 20px 6px;border-radius:14px;background:var(--well);box-shadow:var(--in);font-size:19px;line-height:1.35}
 #last p{display:grid;grid-template-columns:128px minmax(0,1fr)}
 #last p b{color:var(--mist);font-weight:var(--w)}
 #last p span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -292,6 +293,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 main:has(#talk:not([hidden])){overflow:hidden}
 
 /* ---- a pan warning turns the whole centre ivory, in a heavy black frame that no other page has (home is ivory too) ---- */
+body.warned #last{background:none;box-shadow:inset 0 0 0 1px var(--line)}
 body.warned #mid{--ink:var(--hero-ink);--mist:#33454F;--line:#CFC6AC;--frost:#6F8792;--btn:var(--hero-ink);--btn-ink:var(--hero);--focus:var(--hero-ink);--dk:#B9AF93;--lt:#FFF;--out:4px 5px 10px var(--dk);background:var(--hero)}
 body.warned #mid::after{content:"";position:absolute;z-index:2;inset:0;border:8px solid var(--hero-ink);pointer-events:none}
 body.warned :is(#cam,#pic){--ink:var(--hero);background:var(--hero-ink)}

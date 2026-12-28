@@ -81,7 +81,7 @@ const sayKey = (key, opts) => say(S.t[key], { spare: '#' + key, ...opts });
 const sayPaused = () => { if (S.screen === 'cooking' && !S.finished) sayKey('paused', { still: () => S.paused }); };
 
 function show(name) {
-  shut(); document.body.classList.remove('scrolled'); notice('');
+  Way.leave(); shut(); document.body.classList.remove('scrolled'); notice('');
   const cooking = name === 'camera' || name === 'cooking', dish = cooking || name === 'confirm';
   S.screen = name;
   if (cooking && innerWidth < 1100) hood(false);
@@ -91,7 +91,7 @@ function show(name) {
   if (name === 'home') setView('browse');
   setMic(); showLast(); document.querySelector('main').scrollTop = 0;
   $('demotag').hidden = !(S.demo && cooking);
-  layout(); tell('screen'); arrive();
+  layout(); tell('screen'); Way.went(); arrive();
 }
 // A new page: its name in the browser's tab, and the focus on its heading, so that a keyboard or a screen reader starts there.
 // Cooking is left out: there the focus belongs to Stop and Next (startStep), and a pan warning must not lose it.
@@ -117,9 +117,88 @@ function setView(name, arg = null) {
   VIEWS.forEach(v => $('v-' + v).hidden = v !== name);
 }
 function view(name, arg) {
+  Way.leave();
   if (S.screen !== 'home') show('home');
   shut(); setView(name, arg); document.querySelector('main').scrollTop = 0;
-  layout(); tell('view'); arrive();
+  layout(); tell('view'); Way.went(); arrive();
+}
+
+// ---- the way back ----
+// One list of the pages that were opened, for the whole app: the pages of home, what lies over one of them (a dish or a reel of the
+// search page), a recipe, and the pan. The browser holds the same list, one entry each, so its Back, the phone's Back and the app's own
+// button do the same, and Back on the first page leaves the app. Nobody has to report anything: show() and view() are followed.
+// Every entry in the browser holds the whole list up to itself, so it also works after a reload and for Forward.
+const Way = (() => {
+  const HOME = { at: 'home', view: 'browse', arg: '' }, FORMS = /^(scan|add$|edit:)/, sign = p => JSON.stringify([p.at, p.id, p.view, p.arg, p.over]), same = (a, b) => sign(a) === sign(b);
+  const kept = history.state?.way, tops = new Map();         // how far down each page was read
+  let way = kept?.length ? kept : [HOME], there = way;        // where we are, and what the browser has
+  let moving = 0, going = 0, coming = false, due = false, sure = false;
+  history.replaceState({ way }, '');
+  const last = () => way[way.length - 1], main = document.querySelector('main');
+  const deep = p => p.view !== 'inventory' || p.at !== 'home' ? -1 : !p.arg ? 0 : FORMS.test(p.arg) ? 3 : p.arg.startsWith('item:') ? 2 : 1;      // cupboard, shelf, product, form
+  const now = () => S.screen === 'home' ? { at: 'home', view: S.view, arg: S.arg || '' } : S.screen === 'add' ? { at: 'add' } : { at: S.screen === 'confirm' ? 'dish' : 'pan', id: S.recipe.id };
+
+  function next(p) {                                         // the list after p was opened
+    const found = way.findIndex(q => same(q, p)), pages = way.filter(q => q.at === 'home' || q.at === 'dish');
+    if (p.at === 'dish' || p.at === 'pan') return [...pages.filter(q => q.at === 'home' && !q.over?.reel), { at: 'dish', id: p.id }, ...(p.at === 'pan' ? [p] : [])];       // one dish at a time, and from the pan back to its recipe
+    if (p.at === 'add') return [...pages, p];
+    if (found >= 0) return way.slice(0, found + 1);          // a page that is open already is gone back to
+    if (deep(p) < 0) return [...pages, p];
+    while (deep(pages[pages.length - 1]) >= Math.max(1, deep(p))) pages.pop();                    // a shelf takes the place of a shelf, and a form that was sent is over
+    return [...pages, ...(p.arg && deep(pages[pages.length - 1]) < 0 ? [{ ...p, arg: '' }] : []), p];      // from anywhere, a shelf leads back to the cupboard
+  }
+  // Makes the browser's list the same as ours. Going back there takes a moment, and popstate goes on from here.
+  function sync() {
+    if (moving) return;
+    let k = 0; while (k < way.length && k < there.length && same(way[k], there[k])) k++;
+    const at = Math.min(k, way.length - 1), back = there.length - 1 - at;
+    if (back > 0) return jump(-back);
+    for (; k < way.length; k++) history[k < there.length ? 'replaceState' : 'pushState']({ way: way.slice(0, k + 1) }, '');
+    there = way;
+  }
+  function jump(n) { clearTimeout(moving); moving = setTimeout(() => { moving = 0; }, 1500); history.go(n); }
+  function set(list) { way = list; sync(); }
+
+  // What the browser's Back, or Forward, does on the page
+  function open() {
+    const p = last(); coming = true;
+    if (p.at === 'dish' || p.at === 'pan') { if (S.recipe?.id !== p.id) openRecipe(p.id); else if (p.at === 'pan') goCamera(); else toRecipe(); }
+    else if (p.at === 'add') show('add');
+    else if (S.screen !== 'home' || S.view !== p.view || (S.arg || '') !== p.arg) view(p.view, p.arg);
+    tell('way'); coming = false;
+    if (p.at === 'home') main.scrollTop = tops.get(sign(p)) || 0;
+  }
+  addEventListener('popstate', e => {
+    const to = e.state?.way; going = 0;
+    if (!to) return history.replaceState({ way: there }, '');
+    if (moving) { clearTimeout(moving); moving = 0; there = to; return sync(); }
+    let ok = sure || S.screen !== 'cooking'; sure = false;
+    if (!ok) go($('back'), () => { ok = true; });             // while a pan is on it asks once, as every button does
+    if (!ok) return jump(there.length - to.length);
+    Way.leave(); way = there = to; open();
+  });
+  return {
+    leave() { if (!coming) tops.set(sign(last()), main.scrollTop); },
+    went() {                                                 // told after every page; what follows at once is one step
+      if (coming || due) return; due = true;
+      queueMicrotask(() => { due = false; const p = now(); if (!same(p, last())) set(next(p)); });
+    },
+    over(what) { const p = { ...now(), over: what }, at = way.findIndex(q => same(q, p)); this.leave(); set(at < 0 ? [...way, p] : way.slice(0, at + 1)); tell('way'); },
+    overs() { const all = []; for (let i = way.length - 1; way[i].over; i--) all.unshift(way[i].over); return all; },
+    back() {                                                 // two quick taps are one
+      if (moving || Date.now() - going < 600) return;
+      if (there.length < 2) return S.screen === 'home' ? view('browse') : show('home');
+      going = Date.now(); sure = S.screen === 'cooking'; history.back();
+    },
+    resume() { if (way.length < 2) return false; const p = last(); if (p.at === 'pan') set(way.slice(0, -1)); open(); return true; },      // after a reload
+    get coming() { return coming; }
+  };
+})();
+// From the pan back to the recipe page: what show('home') switches off is off, but the dish and its step stay.
+function toRecipe() {
+  if (S.finished) { S.from = 0; S.snaps = []; Records.begin({ dish: S.recipe.id, name: S.recipe.name, lang: S.lang, steps: S.recipe.steps.length }); }       // it would be cooked again
+  else if (S.screen === 'cooking') S.from = S.step;
+  S.run++; S.opening = null; S.paused = S.finished = false; stopCamera(); Voice.stop(); show('confirm');
 }
 
 // What the page shows as classes on the body, for the stylesheet: a pan warning must also fill the page in a browser without :has().
@@ -183,7 +262,7 @@ function go(button, act) {
   if (armed && armed.button === button && Date.now() - armed.at < 400) return;      // one shaky tap, not two
   if (S.screen !== 'cooking' || S.finished || (armed && armed.button === button)) { disarm(); return act(); }
   disarm();
-  const strip = button.closest('aside') && button.closest('aside').offsetWidth < 120;     // no room for words on a strip
+  const strip = !button.offsetParent || (button.closest('aside') && button.closest('aside').offsetWidth < 120);     // no room for words on a strip
   armed = { button, at: Date.now(), inside: strip ? null : [...button.childNodes], timer: setTimeout(disarm, 4000) };
   button.classList.add('sure');
   if (strip) notice(S.t.leave); else button.replaceChildren(S.t.leave);
@@ -284,7 +363,7 @@ function renderRecipe() {
   $('cing').replaceChildren(...S.recipe.ingredients.map(i => Object.assign(document.createElement('li'), { textContent: i })));
   $('cmissing').textContent = S.recipe.missing.length ? `${S.t.missing}: ${S.recipe.missing.join(', ')}` : '';
   const mins = minutes(S.recipe.steps), media = Media[S.recipe.id] || {};
-  $('cfacts').textContent = `${mins ? `${mins} ${S.t.minstove}, ` : ''}${S.recipe.steps.length} ${S.t.steps}`;
+  $('cfacts').textContent = `${mins ? `${mins} ${S.t.min}, ` : ''}${S.recipe.steps.length} ${S.t.steps}`;
   dishPhoto(media); showSaved();
 }
 // The last dish's photograph must never stand beside this recipe, so it goes at once and the new one is shown when it is there.
@@ -674,7 +753,9 @@ $('closehood').onclick = () => hood(false);
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
-$('back').onclick = () => go($('back'), () => S.screen === 'home' ? view('browse') : S.screen === 'confirm' && ['search', 'saved', 'group'].includes(S.view) ? view(S.view, S.arg) : show('home'));
+$('back').onclick = () => go($('back'), () => Way.back());
+$('toback').onclick = () => Way.back();
+document.querySelector('.top').addEventListener('click', e => { if (S.screen === 'home' && e.target.closest('#back')) { e.stopImmediatePropagation(); Way.back(); } }, true);      // before any page has its own idea of Back
 $('openleft').onclick = () => panel('left');
 $('openright').onclick = () => panel('right');
 $('whole').onclick = () => $('talk').hidden ? openTalk() : closeTalk();
@@ -718,9 +799,10 @@ $('begin').onclick = async () => {
   awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
   await booted;
   const link = new URLSearchParams(location.search), asked = decodeURIComponent(location.pathname.split('/')[2] || '') || link.get('dish'), page = link.get('open');      // a shared link opens its dish; the menu of the home page opens a page
-  if (['search', 'saved', 'inventory', 'profile'].includes(page)) view(page);
-  if (asked) Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]).then(() => { if (S.screen === 'home' && !S.opening) openRecipe(asked, null, { interrupt: false }); });
-  else sayKey('safety', { logged: true }).then(() => sayKey('say', { logged: true }));
+  const was = Way.resume();                          // after a reload: where the cook was
+  if (!was && ['search', 'saved', 'inventory', 'profile'].includes(page)) view(page);
+  if (!was && asked) Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]).then(() => { if (S.screen === 'home' && !S.opening) openRecipe(asked, null, { interrupt: false }); });
+  else sayKey('safety', { logged: true }).then(() => S.screen === 'home' && !S.opening && sayKey('say', { logged: true }));
 };
 
 const booted = (async () => {

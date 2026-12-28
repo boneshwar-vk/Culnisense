@@ -20,7 +20,7 @@
 .l-past h2{flex:none;padding:0 12px 6px;font-size:17px;font-weight:var(--w)}
 .l-past>p{padding:0 12px;font-size:16px}
 .l-list{-webkit-mask:linear-gradient(#000 calc(100% - 24px),transparent);mask:linear-gradient(#000 calc(100% - 24px),transparent);padding-bottom:20px;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#credits{flex:none;display:grid;align-content:center;min-height:83px;margin:0 -12px;padding:10px 24px;border-top:1px solid var(--line)}      /* as high as the voice bar beside it */
+#credits{flex:none;display:grid;align-content:center;min-height:83px;margin:0 -12px;padding:10px 24px}      /* as high as the voice bar beside it */
 #credits:empty{display:none}
 
 /* a row: the name opens it, the small cross takes it away */

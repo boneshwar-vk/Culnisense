@@ -43,7 +43,7 @@ const Home = (() => {
     s.setAttribute('class', 'ink ' + id); s.setAttribute('viewBox', $(id).getAttribute('viewBox')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); s.append(u);
     return s;
   }
-  const mins = r => r.minutes > 0 ? `${r.minutes} ${S.t.minstove}` : '';
+  const mins = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
   const facts = (...parts) => parts.filter(Boolean).join(', ');
   const steps = r => r.steps > 0 ? `${r.steps} ${S.t.steps}` : '';
 
@@ -167,7 +167,7 @@ const Home = (() => {
 
   function inshort(ids) {                                      // how many dinners, and the shortest and the longest time on the stove
     const all = ids.map(dish).filter(Boolean), m = all.map(r => r.minutes).filter(n => n > 0), a = Math.min(...m), b = Math.max(...m);
-    return facts(`${all.length} ${S.t.dinners}`, m.length && `${a === b ? a : `${a}–${b}`} ${S.t.minstove}`);
+    return facts(`${all.length} ${S.t.dinners}`, m.length && `${a === b ? a : `${a}–${b}`} ${S.t.min}`);
   }
 
   // ---- own recipes: opened from the browser's copy if the server has forgotten them (see fetchRecipe) ----

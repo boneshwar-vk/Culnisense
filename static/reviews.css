@@ -9,7 +9,7 @@
 
 /* one dish, at the end of its Docs */
 .rev-box{display:grid;gap:var(--s3)}
-.side-panel>.rev-box{margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line)}
+.side-panel>.rev-box{margin-top:calc(var(--s5) + var(--s3))}
 .rev-said:empty{display:none}
 .rev-sum{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3)}
 .rev-sum b{font-size:30px;line-height:1}
@@ -40,7 +40,7 @@
 .rev-gone{margin-bottom:var(--s2)}
 
 /* the finished screen: small, below what matters */
-.rev-end{max-width:460px;margin-top:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.rev-end{max-width:460px;margin-top:var(--s4)}
 .rev-end .rev-write{font-size:18px}
 @container mid (max-width:639px){                          /* a phone: a lower picture, so that the stars are in sight, and none while writing */
   .done #plate[data-pic=yes]:has(.rev-end:not([hidden])){grid-template-rows:minmax(72px,15cqh) minmax(0,1fr)!important}

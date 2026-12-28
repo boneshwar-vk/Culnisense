@@ -42,7 +42,8 @@
 .x-pic :is(img,video){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .x-pic img{transition:transform .5s var(--ease)}
 .x-pic video{opacity:0;transition:opacity .3s}.x-pic video.on{opacity:1}
-.x-pic .i{position:absolute;z-index:1;top:8px;inset-inline-end:8px;width:26px;height:26px;fill:#FBF5E4;color:#FBF5E4;filter:drop-shadow(0 1px 3px rgb(3 7 10/.75))}
+.x-pic.cut :is(img,video){height:148%;object-position:50% 0}      /* a reel has its words in the lower third: on a tile only what is above them */
+.x-pic .i{position:absolute;z-index:1;top:8px;inset-inline-end:8px;box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:50%;fill:#FBF5E4;color:#FBF5E4;background:rgb(9 16 21/.72)}
 .x-what{display:block;padding:8px 2px 0;font-size:16px;line-height:1.3}
 .x-name{display:block;font-size:calc(18px*max(.88,var(--k)));font-weight:var(--wb);line-height:1.22;overflow-wrap:anywhere}
 .x-what .mist{display:block;margin-top:2px}
