@@ -61,19 +61,20 @@ const Voice = (() => {
       if (!on) { clear(); pre = []; onMeter(0, playing ? 'speaking' : 'off'); return; }      // switched off by the cook
       // While the app is talking, require a louder voice so it does not hear itself. Less so once it is known how little of it comes back.
       const base = Math.max(noise * 3, 0.02), own = playing && clip ? loudness() : 0;
-      const threshold = playing ? Math.max(base * (taught < 12 ? 2.5 : 1.8), own * leak * 2) : base, over = level > threshold;
-      if (own > 0.02) { leak = Math.min(1.5, leak * (level > leak * own ? taught < 12 ? 1.4 : 1.12 : 0.975)); taught++; }      // most of the moments lie below it
-      if (over) { if (!chunks.length) { chunks = [...pre]; during = !!clip || !!playing; speaking = true; } loud += ms; quiet = 0; }
+      const threshold = playing ? Math.max(base * (taught < 12 ? 2.5 : 1.8), own * leak * (1.8 + 0.8 * (clip ? clip.times : 0))) : base, over = level > threshold;
+      if (own > 0.02) { leak = Math.min(1.5, leak * (level > leak * own ? taught < 12 ? 1.4 : over ? 1.03 : 1.12 : 0.975)); taught++; }      // most moments lie below it; what is far above it is somebody else
+      if (over) { if (!chunks.length) { chunks = [...pre]; during = !!clip || !!playing; } loud += ms; quiet = 0; }
       else if (chunks.length) quiet += ms; else if (!playing) noise = noise * 0.975 + level * 0.025;
       if (chunks.length) { chunks.push(data); lowest = Math.min(lowest, level); }
       pre = [...pre.slice(-5), data];
-      if (chunks.length) recent = [...recent.slice(-5), over && voiced(data, rate)];
-      if (playing && clip && !clip.low && recent.filter(Boolean).length > 1) { interrupt(); during = true; }      // a voice, not one clatter of a pan
+      if (chunks.length) recent = [...recent.slice(-5), over ? voiced(data, rate) ? 3 : 1 : 0];      // the last quarter of a second: 3 a voice, 1 a noise
+      speaking = speaking || recent.includes(3);
+      if (playing && clip && !clip.low && taught >= 12 && speaking && recent.reduce((a, b) => a + b, 0) > 5) { clip.over = Math.min(level / Math.max(own, 0.05), leak * 5); interrupt(); during = true; }      // a voice, not one clatter of a pan. In its first half second the app learns what it sounds like itself
       onMeter(level, chunks.length ? 'hearing' : playing ? 'speaking' : 'listening');
       const long = chunks.length * ms > 10000;                         // whoever interrupts is waiting: a short pause ends their sentence
       if (chunks.length && (long || quiet > (during ? loud < 600 ? 400 : 600 : 850))) {
         if (long && quiet < 200) noise = Math.max(noise, Math.min(lowest, 0.1));      // it never got quiet: that is the kitchen, not a sentence
-        const all = chunks, was = during, spoke = loud > 170; clear();
+        const all = chunks, was = during, spoke = loud > 170 && (speaking || !during); clear();
         if (spoke) { chime(); sent(toWav(all, rate), was); } else goOnIn(open ? 1500 : 0);
       }
     };
@@ -102,12 +103,12 @@ const Voice = (() => {
     if (clip.urgent) { clip.low = true; clip.gain.gain.setTargetAtTime(0.35, now, 0.02); return; }      // a warning is never silenced by a noise
     // It goes on a little before this place, where it was quietest: between two words
     let to = Math.floor(where() * 20) - 7, from = Math.max(0, to - 14), at = Math.max(0, to); for (let i = from; i < to; i++) if (clip.loud[i] < clip.loud[at]) at = i;
-    const s = playing; clip.at = to < 4 ? 0 : at / 20; playing = null; clip.held = true;
+    const s = playing; clip.at = to < 4 ? 0 : at / 20; playing = null; clip.held = true; clip.times++;      // each time it takes more to interrupt the same clip, so that nothing can keep it from its end
     clip.gain.gain.setTargetAtTime(0, now, 0.01); s.stop(now + 0.05);
   }
   function goOn() {                                    // nobody speaks and nothing is left to decide: from the place where it was held
     if (!clip || speaking || !(clip.held || clip.low)) return; clearTimeout(timer);
-    if (clip.low) { clip.low = false; clip.gain.gain.setTargetAtTime(1, ctx.currentTime, 0.05); } else run(clip);
+    if (clip.low) { clip.low = false; clip.gain.gain.setTargetAtTime(1, ctx.currentTime, 0.05); } else { leak = Math.min(1.5, Math.max(leak, clip.over * 0.6)); run(clip); }      // perhaps it was the app itself: for a moment it takes a little more
   }
   function goOnIn(wait) { clearTimeout(timer); timer = setTimeout(goOn, wait); }
   function sent(wav, during) {
@@ -148,7 +149,7 @@ const Voice = (() => {
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
         const buffer = await ctx.decodeAudioData(bytes.buffer);
         if (mine !== generation) return;               // "stop" came while the clip was unpacked
-        await new Promise(done => { clip = { buffer, urgent, done, at: 0, loud: parts(buffer) }; run(clip); });
+        await new Promise(done => { clip = { buffer, urgent, done, at: 0, times: 0, loud: parts(buffer) }; run(clip); });
       }
     }).catch(err => console.warn(err));
     return queue;
