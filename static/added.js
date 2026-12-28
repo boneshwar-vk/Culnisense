@@ -60,7 +60,7 @@ const Added = window.Added = (() => {
     row.hidden = !items.length;
     row.replaceChildren(...items.map(i => {
       const put = s.put.includes(i.id), b = el('button', put ? 'in' + (fresh(i.id) ? ' fresh' : '') : s.hand === i.id ? 'shown' : '', (S.recipe.ingredients || [])[i.line] || i.name); b.type = 'button';
-      b.setAttribute('aria-pressed', String(put)); b.onclick = () => act(chef.tap(i.id, Date.now()), true); return b;      // a tap does it too, and undoes it
+      b.setAttribute('aria-pressed', String(put)); b.onclick = () => act(open() === 'what' ? chef.named(i.id, Date.now()) : chef.tap(i.id, Date.now()), true); return b;      // a tap does it too, and undoes it, or answers "What is it?"
     }));
     const at = row.querySelector('.shown'); if (at) at.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
