@@ -23,7 +23,7 @@ const Added = window.Added = (() => {
       const n = Math.round(step().minutes || 0), over = n && !timed && S.cooked >= step().minutes * 60000; if (over) timed = true;       // "2 minutes are over." is said once
       return [over && (n === 1 ? S.t.saytime1 : S.t.saytime.replace('{n}', n)), S.t.saydone].filter(Boolean).join(' ');
     }
-    const text = S.t[{ held: 'sayheld', ask: 'sayask', in: 'sayin', what: 'saywhat', later: 'saylater', missing: 'saymissing', notyet: 'saynotyet', soon: 'saysoon' }[a.say]] || '', name = a.id ? nameOf(a.id) : '';
+    const text = S.t[{ held: 'sayheld', ask: 'sayask', in: 'sayin', what: 'saywhat', later: 'saylater', missing: 'saymissing', notyet: 'saynotyet', soon: 'saysoon', rising: 'sayrising' }[a.say]] || '', name = a.id ? nameOf(a.id) : '';
     const inside = S.lang === 'en-IN' && !text.startsWith('{x}') && !/^.[A-Z]/.test(name) ? name.slice(0, 1).toLowerCase() + name.slice(1) : name;      // "Is it sugar?", but "Sugar added."
     return text.replace('{x}', () => inside);
   }
@@ -33,7 +33,9 @@ const Added = window.Added = (() => {
     const names = ids.map((id, n) => S.lang === 'en-IN' && n ? nameOf(id).slice(0, 1).toLowerCase() + nameOf(id).slice(1) : nameOf(id));
     return S.t.sayins.replace('{x}', () => Intl.ListFormat?.supportedLocalesOf(S.lang).length ? new Intl.ListFormat(S.lang).format(names) : names.join(', '));
   }
-  const KEEP = { ask: 20000, what: 20000, missing: 20000, 'done?': 20000, notyet: 20000, soon: 15000, later: 4000 };
+  // While the next thing is already in the hand, or was put in just now, what went in before is not told yet: "Oil and butter are in." instead of two sentences
+  const more = age => !!chef && chef.left().length > 0 && age < 9000 && (!!chef.state(Date.now()).hand || Date.now() - Math.max(0, ...wentIn.values()) < 2500);
+  const KEEP = { in: 15000, ask: 20000, what: 20000, missing: 20000, 'done?': 20000, notyet: 20000, soon: 15000, later: 4000 };
   // Does what the rules say. reply: it answers something the cook has just said or pressed, so it does not wait
   function act(acts, reply = false) {
     if (!acts) return;
@@ -45,7 +47,8 @@ const Added = window.Added = (() => {
       return S.danger || S.alarm ? Promise.resolve(S.danger).then(() => S.alarm).then(go) : go();      // a warning is heard out first
     }
     if (reply) return says.length && say([went(says.filter(a => a.say === 'in').map(a => a.id)), ...says.filter(a => a.say !== 'in').map(a => a.text)].filter(Boolean).join('\n'), { interrupt: true, still: () => mine === chef });
-    for (const a of says) tellCook(a.text, { keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: chef.left().length ? 1500 : 0 } : {}),
+    const now = says.find(a => a.say === 'rising'); if (now && !S.alarm) say(now.text, { interrupt: true, still: () => mine === chef });      // seconds count: it does not wait for the end of a sentence
+    for (const a of says) if (a !== now) tellCook(a.text, { keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
       still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : !(a.say in KIND) || open() === a.say) });
   }
 
@@ -75,9 +78,10 @@ const Added = window.Added = (() => {
     act(chef.pan(out, Date.now(), S.cooked));
   }
   const time = () => { if (here() && want !== S.run) act(chef.time(Date.now(), S.cooked)); };
+  // Three pictures reach over two seconds, so a look every two seconds misses nothing. Something in the hand: sooner. Nothing moves: rarely, because every look costs
   async function look() {                            // what does the cook hold, and what went into the pan?
     draw();
-    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < 1100 || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
+    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < (chef.state(now).hand ? 1100 : now - (S.moved || 0) < 3000 ? 1800 : 6000) || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
     const left = chef.left().map(i => i.id), frames = S.ring.slice(-FRAMES).map(s => s.url); if (!left.length || !frames.length || now - (S.eyes ? S.eyes.at : S.stepStart) > 5000) return;      // the food itself is looked at first
     const mine = chef; S.busy = true; gap = now;
     try {

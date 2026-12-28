@@ -94,14 +94,14 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
 // What the app says of its own accord (a step that began by itself, an ingredient, a question, a lost connection) never cuts anything off: it waits until the cook has
 // been heard and answered, and until a warning is over. What is no longer true by then, or too old, is dropped, and what is left is said in one go.
 let waiting = [], waiter = 0;
-function tellCook(text, { keep = 6000, still = () => true, spare = '', put = '', rest = 0 } = {}) {       // put: this went into the pan. rest: so long it waits for the next thing, so that both are told in one sentence
+function tellCook(text, { keep = 6000, still = () => true, spare = '', put = '', rest = null } = {}) {       // put: this went into the pan. rest(age): it still waits for the next thing, so that both are told in one sentence
   const run = S.run, stops = S.stops, at = Date.now();
-  waiting.push({ text, at, spare, put, due: at + rest, good: () => (run === S.run || (spare && atStove())) && stops === S.stops && Date.now() - at < keep && still() }); hush();
+  waiting.push({ text, at, spare, put, rest, good: () => (run === S.run || (spare && atStove())) && stops === S.stops && Date.now() - at < keep && still() }); hush();
 }
 const joined = list => { const put = list.filter(w => w.put).map(w => w.put); return [Added.went(put), ...list.filter(w => !w.put).map(w => w.text)].filter(Boolean).join('\n'); };
 function hush() {
   clearTimeout(waiter); waiting = waiting.filter(w => w.good()); if (!waiting.length) return;
-  const age = Date.now() - waiting[0].at, rests = waiting.every(w => w.due > Date.now());             // somebody is talking or was just heard: not for ever, a kitchen is never quite still
+  const age = Date.now() - waiting[0].at, rests = waiting.every(w => w.rest && w.rest(age));             // somebody is talking or was just heard: not for ever, a kitchen is never quite still
   if (rests || S.loud || S.alarm || (thinking && age < 5000) || (S.mic === 'hearing' && age < 2500)) return waiter = setTimeout(hush, 150);
   const alone = waiting.find(w => w.spare), now = alone ? [alone] : waiting; waiting = waiting.filter(w => !now.includes(w));
   say(joined(now), { wait: 15000, spare: alone ? alone.spare : '', still: () => now.some(w => w.good()) }); if (waiting.length) waiter = setTimeout(hush, 150);
@@ -519,12 +519,22 @@ function quality({ data, width: w, height: h }) {
   const n = (w - 2) * (h - 2), sharp = square / n - (sum / n) ** 2;
   return sharp * (light < 45 || light > 215 ? 0.3 : 1) * (1 - glare / grey.length);
 }
+// Does anything move? A hand with an ingredient always changes the picture, so while nothing does, nobody has to be asked what is being added.
+const small = Object.assign(document.createElement('canvas'), { width: 40, height: 30 }), ink = small.getContext('2d', { willReadFrequently: true }); let still = [];
+function stirs(c) {
+  ink.drawImage(c, 0, 0, 40, 30); const d = ink.getImageData(0, 0, 40, 30).data, now = new Float32Array(1200); let mean = 0;
+  for (let i = 0; i < 1200; i++) mean += now[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+  mean /= 1200; for (let i = 0; i < 1200; i++) now[i] -= mean;      // a lamp or the camera's own brightness is not a movement
+  still = [...still.slice(-3), now]; let n = 0; for (let i = 0; i < 1200; i++) if (Math.abs(now[i] - still[0][i]) > 18) n++;
+  return n > 36;                                       // 3 % of the picture, against one second ago
+}
 // Several pictures are taken between checks, and the eyes get the best of the last two seconds, not one mid-stir blur.
 function takeShot() {
   S.shots = S.shots.filter(s => Date.now() - s.at < 2000);
   if (!['camera', 'cooking'].includes(S.screen) || !canSee()) return;
-  const [c, g] = draw(240);
-  const shot = { at: Date.now(), score: quality(g.getImageData(0, 0, c.width, c.height)), url: draw(640)[0].toDataURL('image/jpeg', 0.7) }; S.shots.push(shot);
+  const [c, g] = draw(240), at = Date.now();
+  if (stirs(c)) S.moved = at;
+  const shot = { at, score: quality(g.getImageData(0, 0, c.width, c.height)), url: draw(640)[0].toDataURL('image/jpeg', 0.7) }; S.shots.push(shot);
   if (shot.at - (S.ring.at(-1)?.at || 0) > 900) S.ring = [...S.ring.slice(-3), shot];       // one a second: together they show a hand that comes and goes (added.js)
 }
 function grab() {

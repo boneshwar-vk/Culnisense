@@ -456,7 +456,7 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str, cooked: float |
     if view != "ok" or not s["look_for"] or (status == "ready" and sure != "high"):  # only a sure look moves the cook on
         status = "unsure"
     result = {"status": status, "view": view, "sure": sure, "seen": str(out.get("seen", "")),
-              "warning": out.get("warning") in ("listed", "other", True), "soon": level in ("climbing", "at the rim") or level == "boiling" and not reached(level, s["look_for"]), "prism": None}
+              "warning": out.get("warning") in ("listed", "other", True), "rising": level == "climbing" and not reached(level, s["look_for"]), "soon": level in ("climbing", "at the rim") or level == "boiling" and not reached(level, s["look_for"]), "prism": None}
     broke = None
     if status == "ready" and config.USE_PRISM and not rises:  # second opinion before speaking. What rises cannot wait for it
         try:
