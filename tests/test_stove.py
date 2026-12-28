@@ -116,6 +116,10 @@ console.log(JSON.stringify(seen));"""
         self.assertEqual(self.play(["added", "leaves"], ["wait", 60], ["hold", "sugar"], ["pan", "ready"], ["pan", "ready"], ["empty"], ["empty"], ["pan", "ready"], ["pan", "ready"])[3:],
                          ["", "", "", "in sugar", "", ""])                                                          # never while it is in the hand, and not at once after it
 
+    def test_not_yet_to_what_is_missing_is_given_time(self):
+        out = self.play(["wait", 60], *[["pan", "ready"]] * 2, ["no"], ["wait", 15], ["pan", "not_yet"], ["wait", 40], ["pan", "not_yet"], minutes=1)
+        self.assertEqual((out[2], out[5], out[7]), ("missing leaves", "", "done?"))
+
     def test_is_it_done_waits_for_its_answer(self):
         self.assertEqual(self.play(["pan", "not_yet", 3], ["wait", 200], ["yes"]), ["done?", "", "next"])
         out = self.play(["pan", "not_yet", 3], ["guess", "sugar"], ["guess", "sugar"], ["yes"], ["empty"], ["empty"], ["wait", 200], ["pan", "not_yet", 6])

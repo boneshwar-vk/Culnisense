@@ -73,7 +73,7 @@ var Chef = (() => {
     }
     // The time alone never moves a step on. When it is over the app asks, once; after a "not yet" once more, when half as long again has gone by.
     function time(t, cooked) {
-      s.time = cooked; if (s.over || warned || waits(t) || holding(t)) return [];
+      s.time = cooked; if (s.over || warned || waits(t) || holding(t) || t < hold) return [];
       const due = minutes ? since(t, cooked) >= minutes * 60000 || cooked >= minutes * 90000 : look ? t - Math.max(lastPut, clear) > 180000 : !left().length && t - lastPut > 12000;      // no time in the recipe, and the camera has not been able to tell for three minutes
       return due && (!asked.has('done?') || (s.notyet && cooked >= s.notyet)) && !(s.notyet = 0) && may('done?', t, 0) ? [ask('done?', t)] : [];
     }

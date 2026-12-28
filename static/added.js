@@ -50,7 +50,7 @@ const Added = window.Added = (() => {
       return S.danger || S.alarm ? Promise.resolve(S.danger).then(() => S.alarm).then(go) : go();      // a warning is heard out first
     }
     if (reply) return says.length && say([went(says.filter(a => a.say === 'in').map(a => a.id)), ...says.filter(a => a.say !== 'in').map(a => a.text)].filter(Boolean).join('\n'), { interrupt: true, still: () => mine === chef, begins: () => says.forEach(a => mine.aloud(a.say, Date.now())) });
-    const now = says.find(a => a.say === 'rising'); if (now) risen = mine; if (now && !S.alarm) say(now.text, { interrupt: true, wait: 5000, still: () => mine === chef }).then(ok => { if (!ok && !S.paused && mine === chef && risen === mine) Voice.alarm(); });      // seconds count: it does not wait for the end of a sentence
+    const now = says.find(a => a.say === 'rising'); if (now) risen = mine; if (now && !S.alarm) say(now.text, { interrupt: true, urgent: true, still: () => mine === chef });      // seconds count: it does not wait for the end of a sentence
     for (const a of says) if (a !== now) tellCook(a.text, { begins: () => mine.aloud(a.say, Date.now()), keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
       still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : a.say === 'soon' ? risen !== mine : !(a.say in KIND) || open() === a.say) });
   }
