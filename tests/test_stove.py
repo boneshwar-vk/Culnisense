@@ -74,7 +74,7 @@ console.log(JSON.stringify(seen));"""
         return json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=30).stdout)
 
     def test_what_is_held_is_named_once_and_said_to_be_in_once(self):
-        self.assertEqual(self.play(*[["hold", "leaves"]] * 5, ["empty"], ["empty"], ["empty"]), ["", "", "", "held leaves", "", "", "in leaves", ""])
+        self.assertEqual(self.play(*[["hold", "leaves"]] * 5, ["empty"], ["empty"], ["empty"]), ["", "", "held leaves", "", "", "", "in leaves", ""])
         self.assertEqual(self.play(["hold", "leaves"], ["hold", "leaves"], ["empty"], ["empty"]), ["", "", "", "in leaves"])      # what goes straight in is not named before
         self.assertEqual(self.play(["added", "leaves"], ["empty"]), ["in leaves", ""])
 
@@ -108,6 +108,11 @@ console.log(JSON.stringify(seen));"""
     def test_what_can_boil_over_is_said_before_it_does_and_once(self):
         out = self.play(["pan", "not_yet", .5], ["pan", "not_yet", .6, {"soon": True}], ["pan", "not_yet", .7, {"soon": True}], rises=True)
         self.assertEqual(out, ["", "soon", ""])
+
+    def test_what_climbs_is_said_once_more_and_not_every_time(self):
+        up = ["pan", "not_yet", .7, {"soon": True, "rising": True}]
+        self.assertEqual(self.play(up, up, up, up, up, rises=True), ["soon", "", "rising", "", ""])
+        self.assertEqual(self.play(up, up, ["pan", "not_yet", .7, {"soon": True}], up, up, rises=True), ["soon", "", "", "", ""])          # foam that comes and goes
 
 
 if __name__ == "__main__":

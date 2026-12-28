@@ -16,7 +16,7 @@ var Chef = (() => {
   // rises: something in it can boil over, such as milk
   function step({ items = [], later = [], look = true, minutes = 0, rises = false, now = 0 } = {}) {
     const put = new Set(), told = new Set(), held = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
-    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = 0, hold = 0;      // hand: what is being held. open: the question that waits for an answer
+    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = 0, climbs = 0, hold = 0;      // hand: what is being held. open: the question that waits for an answer
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
     const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
     const ask = (say, t, id) => { open = { say, id, t }; return id === undefined ? { say } : { say, id }; };
@@ -34,9 +34,9 @@ var Chef = (() => {
       if (acts.length) return acts;
       if (known) {
         odd = 0; const sure = !out.guessed && out.sure === 'high';
-        if (!hand || hand.id !== id) { if (hand && hand.yes) return acts; hand = { id, n: 1, sure, yes: false }; held.add(id); acts.push({ show: id }); }      // the cook has said what it is: their word counts
+        if (!hand || hand.id !== id) { if (hand && hand.yes) return acts; hand = { id, n: 1, at: t, sure, yes: false }; held.add(id); acts.push({ show: id }); }      // the cook has said what it is: their word counts
         else { hand.n++; hand.sure = hand.sure || sure; }
-        if (hand.n >= (hand.sure ? 4 : 2) && !hand.yes && !told.has(id)) {      // sure: it lights up on the screen, and is named aloud only when they go on holding it, as if waiting for an answer
+        if ((hand.sure ? t - hand.at >= 6000 && hand.n > 2 : hand.n > 1) && !hand.yes && !told.has(id)) {      // sure: it lights up on the screen, and is named aloud only when they go on holding it, as if waiting for an answer
           if (hand.sure) { told.add(id); last = { id, t }; acts.push({ say: 'held', id }); }
           else if (!waits(t) && may('ask:' + id, t)) { last = { id, t }; acts.push(ask('ask', t, id)); }
         }
@@ -53,12 +53,13 @@ var Chef = (() => {
     function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if it was never seen in the hand
       const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, held.has(i))); lastIn = now; return acts;
     }
-    // A look at the food. out: { status, view, warning, soon }, as from /api/watch. same: the picture was the one before, so it proves nothing new. cooked: the time this step has been cooking, in ms
+    // A look at the food. out: { status, view, warning, soon, rising }, as from /api/watch. same: the picture was the one before, so it proves nothing new. cooked: the time this step has been cooking, in ms
     function pan(out, t, cooked) {
       if (s.over || out.same) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
       close = out.soon || out.warning ? close || t : 0;
-      s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0;
+      s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0; climbs = out.rising ? climbs + 1 : 0;
       if (s.ready >= (minutes && cooked < minutes * 24000 ? 4 : 2)) return finish(t, true);      // far earlier than the recipe says: look twice as often before believing it
+      if (climbs > 2 && may('rising', t, 60000)) { asked.set('soon', t); return [{ say: 'rising' }]; }      // three looks in a row: it is on its way up, and seconds from the rim
       if (rises && !out.warning && s.ready === 0 && (out.soon || (minutes && cooked >= minutes * 36000)) && may('soon', t, 1e9)) return [{ say: 'soon' }];
       return time(t, cooked);
     }

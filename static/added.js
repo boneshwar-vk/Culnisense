@@ -23,7 +23,7 @@ const Added = window.Added = (() => {
       const n = Math.round(step().minutes || 0), over = n && !timed && S.cooked >= step().minutes * 60000; if (over) timed = true;       // "2 minutes are over." is said once
       return [over && (n === 1 ? S.t.saytime1 : S.t.saytime.replace('{n}', n)), S.t.saydone].filter(Boolean).join(' ');
     }
-    const text = S.t[{ held: 'sayheld', ask: 'sayask', in: 'sayin', what: 'saywhat', later: 'saylater', missing: 'saymissing', notyet: 'saynotyet', soon: 'saysoon' }[a.say]] || '', name = a.id ? nameOf(a.id) : '';
+    const text = S.t[{ held: 'sayheld', ask: 'sayask', in: 'sayin', what: 'saywhat', later: 'saylater', missing: 'saymissing', notyet: 'saynotyet', soon: 'saysoon', rising: 'sayrising' }[a.say]] || '', name = a.id ? nameOf(a.id) : '';
     const inside = S.lang === 'en-IN' && !text.startsWith('{x}') && !/^.[A-Z]/.test(name) ? name.slice(0, 1).toLowerCase() + name.slice(1) : name;      // "Is it sugar?", but "Sugar added."
     return text.replace('{x}', () => inside);
   }
@@ -47,7 +47,8 @@ const Added = window.Added = (() => {
       return S.danger || S.alarm ? Promise.resolve(S.danger).then(() => S.alarm).then(go) : go();      // a warning is heard out first
     }
     if (reply) return says.length && say([went(says.filter(a => a.say === 'in').map(a => a.id)), ...says.filter(a => a.say !== 'in').map(a => a.text)].filter(Boolean).join('\n'), { interrupt: true, still: () => mine === chef });
-    for (const a of says) tellCook(a.text, { keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
+    const now = says.find(a => a.say === 'rising'); if (now && !S.alarm) say(now.text, { interrupt: true, still: () => mine === chef });      // seconds count: it does not wait for the end of a sentence
+    for (const a of says) if (a !== now) tellCook(a.text, { keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
       still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : !(a.say in KIND) || open() === a.say) });
   }
 
