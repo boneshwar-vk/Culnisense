@@ -1,5 +1,50 @@
-// Inventory: the kitchen as a rack of shelves, one shelf, one product, and a label read by the camera. What is in it comes from Stock.
-// S.arg says which page: '' the rack, a category, 'first' what to use first, 'item:<id>', 'edit:<id>', 'scan', or 'add'.
+// What stands on the boards. A thing that is kept in a jar or a bottle is put together from the glass and what is in it, so that the jar is as full as the stock says.
+// Other things have a picture of their own. For what the kitchen does not know there is a plain tin, a basket or a bowl: never a picture of something else.
+const Jars = (() => {
+  const SRC = '/static/pantry/', jar = (fill, colour) => ({ glass: 'jar', fill, colour }), powder = colour => jar('powder', colour), bottle = colour => ({ glass: 'bottle', colour });
+  const THINGS = {
+    'Turmeric powder': powder('#E3A51B'), 'Red chilli powder': powder('#B92A1C'), 'Kashmiri chilli powder': powder('#A5161F'), 'Coriander powder': powder('#B08F55'), 'Cumin powder': powder('#96704A'), 'Garam masala': powder('#7B5233'),
+    'Sambar powder': powder('#B65C2C'), 'Rasam powder': powder('#A5552F'), 'Chana masala powder': powder('#84533A'), 'Biryani masala': powder('#A0633A'), 'Pav bhaji masala': powder('#A84428'), 'Goda masala': powder('#66442E'),
+    'Misal masala': powder('#96452A'), 'Chaat masala': powder('#94805E'), 'Kitchen king masala': powder('#AF7835'), 'Hing': powder('#DDBB77'), 'Kasuri methi': jar('kasuri'), 'Amchur': powder('#BFA477'), 'Dry ginger powder': powder('#DFC898'), 'Saffron': powder('#A5281A'), 'Poppy seeds': powder('#D9D1BC'),
+    'Coriander seeds': jar('coriander'), 'Cumin seeds': jar('cumin'), 'Mustard seeds': jar('mustard'), 'Black pepper': jar('pepper'), 'Cardamom': jar('cardamom'), 'Cloves': jar('cloves'), 'Cinnamon': jar('cinnamon'), 'Bay leaves': jar('bay'), 'Star anise': jar('anise'),
+    'Dry red chillies': jar('redchilli'), 'Fenugreek seeds': jar('fenugreek'), 'Fennel seeds': jar('fennel'), 'Ajwain': jar('cumin'), 'Whole garam masala': jar('anise'),
+    'Toor dal': jar('toor'), 'Moong dal': jar('moong'), 'Urad dal': jar('urad'), 'Chana dal': jar('chana'), 'Masoor dal': jar('masoor'), 'Chickpeas': jar('chickpeas'), 'Kala chana': jar('kala'), 'Rajma': jar('rajma'), 'Green moong': jar('greenmoong'), 'Moth beans': jar('moth'), 'Dried peas': jar('peas'), 'Roasted chana dal': jar('chana'),
+    'Rice': 'drum', 'Basmati rice': jar('basmati'), 'Idli rice': jar('rice'), 'Atta': 'drum', 'Maida': powder('#F6F0E2'), 'Besan': powder('#E9CB72'), 'Rava': jar('rava'), 'Rice flour': powder('#F6F3EA'), 'Ragi flour': powder('#A98A78'), 'Bajra flour': powder('#B8B09A'), 'Jowar flour': powder('#E3D8BE'),
+    'Poha': jar('poha'), 'Vermicelli': jar('vermicelli'), 'Sabudana': jar('sago'), 'Oats': jar('oats'), 'Corn flour': powder('#F8F5EA'), 'Dalia': jar('rava'), 'Dosa batter': 'batter',
+    'Milk': bottle('#F7F3E8'), 'Curd': 'curd', 'Paneer': 'paneer', 'Butter': 'butter', 'Fresh cream': 'cream', 'Cheese': 'cheese', 'Buttermilk': 'buttermilk', 'Milk powder': powder('#F6EFDC'),
+    'Onions': 'onions', 'Tomatoes': 'tomatoes', 'Potatoes': 'potatoes', 'Ginger': 'ginger', 'Garlic': 'garlic', 'Green chillies': 'greenchillies', 'Coriander leaves': 'coriander', 'Mint leaves': 'mint', 'Lemons': 'lemons', 'Carrots': 'carrots', 'Beans': 'beans', 'Green peas': 'greenpeas',
+    'Cauliflower': 'cauliflower', 'Cabbage': 'cabbage', 'Okra': 'okra', 'Brinjal': 'brinjal', 'Capsicum': 'capsicum', 'Cucumber': 'cucumber', 'Beetroot': 'beetroot', 'Mushrooms': 'mushrooms', 'Coconut': 'coconut',
+    'Bananas': 'bananas', 'Apples': 'apples', 'Mangoes': 'mangoes', 'Oranges': 'oranges', 'Papaya': 'papaya', 'Pomegranate': 'pomegranates', 'Sambar onions': 'onions', 'Bitter gourd': 'bittergourd', 'Pineapple': 'pineapple', 'Peri peri masala': powder('#C2481E'), 'Puffed rice': jar('rice'), 'Condensed milk': powder('#F3E6C4'), 'Dried figs': jar('dates', '#C9A070'), 'Spinach': 'greens', 'Fenugreek leaves': 'greens', 'Amaranth leaves': 'greens', 'Curry leaves': 'curryleaves', 'Radish': 'radish', 'Sweet potato': 'sweetpotatoes', 'Raw mango': 'rawmangoes', 'Sweet corn': 'sweetcorn', 'Khoya': 'khoya', 'Raw bananas': 'rawbananas', 'Pumpkin': 'pumpkin', 'Bottle gourd': 'bottlegourd', 'Drumstick': 'drumstick', 'Spring onions': 'springonions', 'Grapes': 'grapes', 'Guava': 'guava', 'Watermelon': 'watermelon',
+    'Cooking oil': bottle('#E8C04A'), 'Mustard oil': bottle('#C98A12'), 'Groundnut oil': bottle('#DDAE3C'), 'Coconut oil': bottle('#EFE9D2'), 'Sesame oil': bottle('#B87A1E'), 'Olive oil': bottle('#A9A032'), 'Ghee': powder('#EBCB62'), 'Vinegar': bottle('#EDEBDD'), 'Soy sauce': bottle('#2E1710'), 'Tomato ketchup': bottle('#A51F14'),
+    'Cashews': jar('cashews'), 'Almonds': jar('almonds'), 'Raisins': jar('raisins'), 'Peanuts': jar('peanuts'), 'Walnuts': jar('walnuts'), 'Pistachios': jar('pistachios'), 'Makhana': jar('makhana'), 'Dates': jar('dates'), 'Dry coconut': powder('#F6F1E4'), 'Sesame seeds': jar('sesame'), 'Melon seeds': jar('sesame'),
+    'Salt': powder('#F5F4EF'), 'Rock salt': powder('#ECCFC6'), 'Black salt': powder('#A0807C'), 'Sugar': jar('sugar'), 'Jaggery': 'jaggery', 'Tea leaves': jar('tea'), 'Green tea': jar('tea', '#7E8F58'), 'Coffee powder': jar('coffee'), 'Instant coffee': jar('coffee'), 'Instant noodles': 'noodles', 'Papad': 'papad', 'Pav': 'pav', 'Bread': 'bread',
+    'Eggs': 'eggs', 'Sev': jar('sev'), 'Farsan': jar('sev'), 'Tamarind': 'tamarind', 'Ginger garlic paste': powder('#DCC48E'), 'Pickle': jar('pickle'), 'Honey': bottle('#C6801A'), 'Green chutney': powder('#5F7C35'), 'Tamarind chutney': powder('#5A2A1A'), 'Baking soda': powder('#FAF9F5'), 'Baking powder': powder('#FAF9F5'),
+    'Coconut milk': bottle('#F7F4EA'), 'Peanut butter': powder('#B98448'), 'Soya chunks': jar('soya'), 'Biscuits': 'biscuits'
+  };
+  const PLAIN = { dairy: 'can', vegetables: 'basket', fruits: 'bowl', oils: 'bottle' };      // else a steel tin
+  // Width and height of each picture. They were all made in one studio, with one camera, one window on the left and one scale, so one factor (--u) fits them all.
+  const SIZE = {apples: [378, 227], bananas: [302, 285], basket: [310, 141], batter: [264, 126], beans: [333, 85], beetroot: [279, 154], biscuits: [257, 101], bittergourd: [299, 147], bottle: [126, 301], bottlegourd: [300, 133], bowl: [292, 124], bread: [341, 150], brinjal: [317, 208], butter: [284, 97], buttermilk: [130, 172], cabbage: [228, 225], can: [202, 281], capsicum: [252, 205], carrots: [295, 121], cauliflower: [239, 225], cheese: [266, 118], coconut: [326, 190], coriander: [288, 215], cream: [216, 107], cucumber: [310, 133], curd: [232, 171], curryleaves: [346, 191], drum: [200, 278], drumstick: [416, 69], eggs: [310, 166], garlic: [297, 155], ginger: [154, 150], grapes: [292, 175], greenchillies: [267, 77], greenpeas: [244, 134], greens: [323, 201], guava: [345, 221], jaggery: [284, 129], jar: [186, 287], khoya: [284, 119], lemons: [265, 155], mangoes: [347, 209], mint: [253, 160], mushrooms: [244, 170], noodles: [257, 131], okra: [289, 96], onions: [320, 225], oranges: [358, 219], paneer: [284, 116], papad: [262, 258], papaya: [295, 157], pav: [290, 104], pineapple: [178, 287], pomegranates: [332, 184], potatoes: [353, 190], pumpkin: [298, 180], radish: [295, 115], rawbananas: [302, 285], rawmangoes: [319, 129], springonions: [209, 270], sweetcorn: [237, 92], sweetpotatoes: [266, 143], tamarind: [284, 108], tin: [194, 210], tomatoes: [386, 186], watermelon: [247, 277]};
+  const art = item => THINGS[item.kind], name = item => art(item)?.glass || art(item) || PLAIN[item.cat] || 'tin';
+  function stand(what, ...inside) { const j = el('span', 'jar ' + what), [w, h] = SIZE[what] || [190, 200]; j.style.cssText = `--w:${w};--h:${h}`; j.append(...inside); return j; }
+  const pic = what => Object.assign(new Image(), { alt: '', decoding: 'async', draggable: false, onerror() { this.remove(); }, src: `${SRC}shelf-${what}.webp` });
+  function of(item, share) {
+    const a = art(item), gone = !(share > 0), what = a?.glass || (a && !gone ? a : PLAIN[item.cat] || 'tin');      // what is used up leaves its empty jar, basket or bowl
+    if (what !== 'jar' && what !== 'bottle') return stand(what, pic(what));
+    const room = el('i', 'jar-in'), food = el('i', 'jar-food');
+    if (!gone) { food.style.height = 100 * share + '%'; food.style.backgroundColor = a?.colour || (a ? '' : '#DDAE3C'); if (a?.fill) food.style.backgroundImage = `url(${SRC}fill-${a.fill}.webp)`; food.append(el('i')); room.append(food); }
+    return stand(what, room, pic(what));
+  }
+  // The things of a category that are seen in its compartment: from the front of the list, as many as stand beside each other, and not five jars of one powder
+  function group(items) {                                       // those that do not look alike
+    const out = [], seen = new Set();
+    for (const i of items) { const look = JSON.stringify(art(i) || name(i)); if (seen.has(look) || out.length > 7) continue; seen.add(look); out.push(i); }
+    return out;
+  }
+  return { of, group, empty: () => stand('jar', el('i', 'jar-in'), pic('jar')) };
+})();
+
+// Inventory: a kitchen cupboard with nine compartments, the same cupboard with the things of one compartment, one product, and a label read by the camera.
+// What is in it comes from Stock, how it looks comes from Jars. S.arg says which page: '' the cupboard, a category, 'first' what to use first, 'item:<id>', 'edit:<id>', 'scan', or 'add'.
 // Words from labels and people only ever become textContent. Nothing is added before the cook has seen it and pressed the button.
 const Pantry = (() => {
   const box = $('v-inventory'), DAY = 864e5, SHOTS = 3, LONGEST = 1600;
@@ -14,7 +59,8 @@ const Pantry = (() => {
     const now = Date.now(), again = now - tap.at < 400 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40;
     if (again) { e.preventDefault(); e.stopImmediatePropagation(); } else tap = { at: now, x: e.clientX, y: e.clientY };
   }, true);
-  const open = arg => view('inventory', arg);
+  let spot = null;                                             // where the cupboard stood before the page went back to its top
+  const open = arg => { spot = box.querySelector('.cup')?.getBoundingClientRect().top ?? null; view('inventory', arg); spot = null; };
   const arg = () => S.arg || '', shelves = () => Stock.CATS.map(c => c.key), shelf = key => S.t['cat' + key] || key;
   const here = () => S.screen === 'home' && S.view === 'inventory';
 
@@ -63,10 +109,25 @@ const Pantry = (() => {
     for (const [k, c] of [['invpast', n(s => s.expired && !s.out)], ['invsoon', n(s => s.soon && !s.expired && !s.out)], ['invlow', n(s => s.low && !s.out)], ['invout', n(s => s.out)]]) if (c) return `${c} ${S.t[k]}`;
     return '';
   }
-  function level(item) {                                        // how full, like looking at a jar
-    const packs = full(item), size = packs.reduce((n, p) => n + Math.max(p.size, p.left), 0), bar = el('span', 'pt-level'), fill = el('i');
-    fill.style.width = (size ? Math.max(3, 100 * Stock.left(item) / size) : 0) + '%';
+  const share = item => { const size = full(item).reduce((n, p) => n + Math.max(p.size, p.left), 0); return size ? Math.max(.03, Stock.left(item) / size) : 0; };      // how full, of the packs that are open or whole
+  function level(item) {
+    const bar = el('span', 'pt-level'), fill = el('i'); fill.style.width = 100 * share(item) + '%';
     const s = Stock.state(item); bar.classList.toggle('past', s.expired); bar.classList.toggle('low', s.low); put(bar, fill); bar.setAttribute('aria-hidden', 'true'); return bar;
+  }
+
+  // The two warnings: a red round sign for what has expired, a yellow three-cornered one for what ends in a few days. The words beside them say the same.
+  function sign(kind) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'pt-sign ' + kind); s.setAttribute('aria-hidden', 'true');
+    for (const [name, d] of [['base', kind === 'past' ? 'M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Z' : 'M12 3 22.3 21H1.7Z'], ['mark', kind === 'past' ? 'M12 6.4v6.8M12 17.2v.1' : 'M12 9.4v5.2M12 17.9v.1']]) {
+      const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', d); p.setAttribute('class', name); s.append(p);
+    }
+    return s;
+  }
+  function ending(item) {                                       // {kind, text}: "Expired 2 days ago", "Use within 3 days"
+    const s = Stock.state(item); if (s.out || !(s.expired || s.soon)) return null;
+    const since = s.expired && s.days < 0 ? s.days : null;
+    return s.expired ? { kind: 'past', text: since === null ? start(S.t.invpast) : fill('invpastsince', near(since)) }
+      : { kind: 'soon', text: s.days < 1 ? S.t.invusetoday : s.days === 1 ? S.t.invusetomorrow : fill('invusein', long(s.days)) };
   }
 
   // ---- one line that says what just happened and can take it back. It stays until the cook goes to another page ----
@@ -82,7 +143,7 @@ const Pantry = (() => {
   // ---- pieces of a page ----
   const atTop = () => { const h = box.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };       // where the focus goes when the button that had it is gone
   const atTold = () => { const p = box.querySelector('.pt-told p'); if (p) { p.tabIndex = -1; p.focus({ preventScroll: true }); } };
-  const title = (text, cls = '') => put(el('h1', 'ruled ' + cls), word('span', '', text));
+  const title = (text, cls = '') => put(el('h1', cls), word('span', '', text));
   const back = () => button('link back', 'back', () => open(parent()), parent() ? nameOf(parent()) : S.t.inventory);
   const itemAt = () => Stock.get(arg().replace(/^(item|edit):/, ''));
   function parent() {
@@ -95,33 +156,75 @@ const Pantry = (() => {
   let from = '';                                               // the shelf from which the cook began to add something
   function begin(page) { from = shelves().includes(arg()) ? arg() : from; if (page === 'add') { form = blank(); } else scan = fresh(); open(page); }
   const ways = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => { from = ''; begin('scan'); }, S.t.invscan), button('quiet', 'hand', () => { from = ''; begin('add'); }, S.t.invhand));
-  function photo(key, cls = 'photo') {
-    const ph = el('span', cls), m = Media['pantry-' + key];
-    if (!m?.image) return ph;                                  // a plain panel until there is a photograph
-    const img = Object.assign(new Image(), { alt: '', width: 600, height: 800, onerror() { this.remove(); } });
-    img.style.objectPosition = m.focus || ''; img.src = m.image; return put(ph, img);
+
+  // ---- the cupboard ----
+  // One piece of furniture for every page: the same top, case, foot and boards at the same place. Only what stands in it changes.
+  const BAYS = 3;
+  function cupboard(kind, ...inside) {
+    const example = Stock.isExample() && put(el('div', 'pt-example'), el('p', '', S.t.invexample), button('link', 'clear', () => {
+      Stock.clear(); tellCook(arg(), S.t.invcleared, () => Stock.example()); draw(); atTop();
+    }, S.t.invclear));
+    return put(el('div', 'cup-room'), put(el('div', 'cup ' + kind), put(el('div', 'cup-top' + (example ? ' says' : '')), example), put(el('div', 'cup-case'), ...inside), el('i', 'cup-foot')));
+  }
+  // The name, the ways to add something, and one or two lines: as high on every page, so that the cupboard stands still when its doors move
+  const head = (name, say, acts, before) => put(el('header', 'pt-top'), put(el('div', 'pt-title'), before, name), acts, put(el('div', 'pt-say' + (say ? '' : ' none')), say));
+  // Between two pages of the cupboard its doors swing shut, and when they open the other things are in it. The new page is there from the first moment, complete
+  // and with the focus on its heading. What moves lies over it: the old things and two doors. So whatever comes in between (another page, another language, a second tap) only takes that away.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), SHUT = 450, REST = 50, WIDE = 550, OUT = 106;
+  function swing(cup, old, top, high) {
+    const room = cup.querySelector('.cup-case'), now = room.querySelector('.cup-in'), seen = old && (old.querySelector('.cup-in.was') || old.querySelector('.cup-in'));
+    const turned = [...(old?.querySelectorAll('.cup-door') || [])].map(d => { const m = new DOMMatrix(d.dataset.at || 'none'); return Math.min(OUT, Math.abs(Math.atan2(m.m13, m.m11)) * 180 / Math.PI); });      // doors that were still moving go on from where they are
+    if (seen) { seen.classList.add('was'); seen.inert = true; seen.setAttribute('aria-hidden', 'true'); room.append(seen); }
+    if (calm.matches) { if (seen) seen.animate({ opacity: [1, 0] }, { duration: 220, fill: 'forwards' }).onfinish = () => seen.remove(); return; }
+    const doors = put(el('div', 'cup-doors'), ['left', 'right'].map(side => put(el('i', 'cup-door ' + side), el('i', 'cup-shade')))), dark = el('i', 'cup-dark'); doors.setAttribute('aria-hidden', 'true');
+    room.append(dark, doors); cup.classList.add('moving');
+    const shut = old ? SHUT : 0, rest = old ? REST : 60, all = shut + rest + WIDE, a = shut / all, b = (shut + rest) / all, moves = [];
+    const go = (node, frames, time = { duration: all, fill: 'both' }) => moves.push(node.animate(frames, time));
+    const IN = 'cubic-bezier(.55,.05,.55,.95)', FREE = 'cubic-bezier(.35,0,.25,1)', steps = list => list.filter((f, i) => !i || f.offset > list[i - 1].offset || f.offset > 0);
+    [...doors.children].forEach((d, i) => {
+      const s = i ? 1 : -1, at = turned[i] ?? OUT, turn = deg => `rotateY(${s * deg}deg)`, late = i ? 25 / all : 0;      // one door a moment after the other, as with two hands
+      go(d, steps([{ offset: 0, transform: turn(old ? at : 0), easing: IN }, ...(old ? [{ offset: a - .025 + late, transform: turn(0), easing: 'ease-out' }, { offset: a + .02 + late, transform: turn(1.6), easing: 'ease-in' }] : []), { offset: b + late, transform: turn(0), easing: FREE }, { offset: 1, transform: turn(OUT) }]));
+      go(d.firstChild, steps([{ offset: 0, opacity: old ? .75 : 0, easing: IN }, ...(old ? [{ offset: a, opacity: 0 }] : []), { offset: b, opacity: 0, easing: FREE }, { offset: 1, opacity: .75 }]));
+      go(d, [{ offset: 0, opacity: old && at === OUT ? 0 : 1 }, ...(old ? [{ offset: a * .22, opacity: 1 }] : []), { offset: b + (1 - b) * .8, opacity: 1 }, { offset: 1, opacity: 0 }]);
+    });
+    go(dark, steps([{ offset: 0, opacity: old ? 0 : .85 }, ...(old ? [{ offset: a, opacity: .85 }] : []), { offset: b, opacity: .85, easing: FREE }, { offset: 1, opacity: 0 }]));
+    if (seen) go(seen, [{ offset: 0, visibility: 'visible' }, { offset: a, visibility: 'visible' }, { offset: a + .001, visibility: 'hidden' }, { offset: 1, visibility: 'hidden' }]);
+    if (seen) go(now, [{ offset: 0, visibility: 'hidden' }, { offset: a, visibility: 'hidden' }, { offset: a + .001, visibility: 'visible' }, { offset: 1, visibility: 'visible' }]);
+    const from = old ? high : 0, to = room.offsetHeight;
+    if (from && Math.abs(from - to) > 2) go(room, [{ offset: 0, height: from + 'px' }, { offset: a, height: from + 'px', easing: 'ease-in-out' }, { offset: Math.min(1, b + .22), height: to + 'px' }, { offset: 1, height: to + 'px' }]);
+    const rise = top == null ? 0 : top - cup.getBoundingClientRect().top;
+    if (Math.abs(rise) > 1) go(cup, [{ offset: 0, transform: `translateY(${rise}px)`, easing: 'ease-in-out' }, { offset: a, transform: 'none' }, { offset: 1, transform: 'none' }]);
+    let over = false;
+    const end = () => { if (over) return; over = true; moves.forEach(m => m.cancel()); seen?.remove(); doors.remove(); dark.remove(); cup.classList.remove('moving'); };
+    moves[0].onfinish = end; doors.onclick = end;               // a tap on the doors is somebody in a hurry
+    doors.onmousedown = e => e.preventDefault();                // and the heading keeps the focus
   }
 
   // ---- the rack ----
   function rack() {
     const all = Stock.all(), cats = shelves();
-    const example = Stock.isExample() && put(el('div', 'pt-example'), el('p', '', S.t.invexample), button('link', 'clear', () => {
-      Stock.clear(); tellCook('', S.t.invcleared, () => Stock.example()); draw(); atTop();
-    }, S.t.invclear));
-    const tiles = cats.slice(0, 8).map(key => {
-      const items = Stock.inCat(key), many = items.length ? count(items.length) : S.t.invbare, b = button('open', 'cat-' + key, () => open(key), photo(key), el('i', 'pt-board'), el('span', 'tag', shelf(key))), want = needs(items);
+    const bays = cats.map(key => {
+      const items = Stock.inCat(key), many = items.length ? count(items.length) : S.t.invbare, much = items.length ? [`${number(items.length)}`, el('span', 'bay-unit', ' ' + (items.length === 1 ? S.t.invone : S.t.invmany))] : many, want = needs(items), past = items.filter(i => ending(i)?.kind === 'past').length, soon = items.filter(i => ending(i)?.kind === 'soon').length;
+      const warns = (past > 0 || soon > 0) && put(el('span', 'bay-warn'), sign(past ? 'past' : 'soon'), el('b', '', number(past || soon)), el('span', 'bay-why', S.t[past ? 'invpast' : 'invsoon']));
+      const b = button('bay-open', 'cat-' + key, () => open(key), put(el('span', 'bay-in' + (items.length ? '' : ' none')), stands(items)), el('i', 'board'), put(el('span', 'plate'), el('b', '', shelf(key)), ' ', put(el('span', 'bay-more'), put(el('span', 'bay-many'), much), warns)));
       b.setAttribute('aria-label', [shelf(key), many, want].filter(Boolean).join(', '));
-      return put(el('li'), put(b, put(el('span', 'pt-count'), el('span', '', many), want && el('b', '', want))));
+      return put(el('li', 'bay'), b);
     });
-    const rest = cats.slice(8).map(key => {
-      const items = Stock.inCat(key), want = needs(items);
-      return put(el('li'), button('line', 'cat-' + key, () => open(key), el('span', '', shelf(key)), put(el('span', 'mist'), [items.length ? count(items.length) : S.t.invbare, want].filter(Boolean).join(', '))));
-    });
-    const grid = put(el('ul', 'kitchens pt-rack'), tiles), more = put(el('ul', 'lines pt-more'), rest);
-    for (const l of [grid, more]) l.setAttribute('role', 'list');
-    return [title(S.t.inventory, 'mid'), toldLine(), put(el('div', 'pt-top'), all.length ? put(el('div', 'pt-say'), first(all), example) : empty(), ways()), grid, more, el('p', 'pt-where' + (kept() ? ' mist' : ' pt-lost'), S.t[kept() ? 'invwhere' : 'invlost'])];
+    const grid = put(el('ul', 'cup-in bays'), bays); grid.setAttribute('role', 'list');
+    return [head(title(S.t.inventory), all.length ? first(all) : empty(), ways()), toldLine(), cupboard('rack', grid), el('p', 'pt-where' + (kept() ? ' mist' : ' pt-lost'), S.t[kept() ? 'invwhere' : 'invlost'])];
   }
-  const empty = () => put(el('div', 'pt-say'), el('p', '', S.t.invempty), !told && button('link', 'example', () => { Stock.example(); draw(); }, S.t.invseeex));
+  function fit() {                                              // as many things in each compartment as there is room for
+    for (const bay of box.querySelectorAll('.bay-in')) {
+      const all = [...bay.children], edge = getComputedStyle(bay), gap = parseFloat(getComputedStyle(all[1] || bay).marginLeft) + bay.clientWidth * .03; all.forEach(j => { j.hidden = false; });
+      let room = bay.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight);
+      if (room > 0) all.map(j => j.offsetWidth).forEach((w, i) => { w += i && gap; if (!i || w <= room) room -= w; else all[i].hidden = true; });
+    }
+  }
+  function stands(items) {                                      // what is seen in a compartment: the real things, as full as they are. An empty jar where nothing is kept
+    const there = sorted(items.filter(i => !Stock.state(i).out));
+    return there.length ? Jars.group(there).map(i => Jars.of(i, share(i))) : [Jars.empty()];
+  }
+  const empty = () => put(el('div', 'pt-none'), el('p', '', S.t.invempty), !told && button('link', 'example', () => { Stock.example(); draw(); }, S.t.invseeex));
   function first(all) {                                         // the whole line opens the list, so it is one large target
     const list = sorted(all.filter(wants)), past = list.filter(i => Stock.state(i).expired), soon = list.filter(i => !Stock.state(i).expired);
     if (!list.length) return el('p', '', S.t.invcalm);
@@ -135,31 +238,38 @@ const Pantry = (() => {
 
   // ---- one shelf ----
   const brands = item => Stock.brands(item).join(', ');
-  const cell = (cls, label, ...value) => put(el('div', cls), el('span', 'pt-label', label), put(el('span'), ...value));
   function lasting(item) {
     const l = Stock.lasts(item); return l && l.sure && l.days != null && !Stock.state(item).out ? fill('invabout', long(l.days)) : '';
   }
-  function row(item) {
-    const s = Stock.state(item), p = nearest(item), until = !s.out && s.days != null ? ahead(s.days) : '', will = lasting(item), used = Stock.used(item), name = word('span', 'pt-name', item.name);
-    const state = s.out ? '' : s.expired ? S.t.invpast : s.soon ? S.t[s.opened ? 'invopensoon' : 'invusesoon'] : s.low ? S.t.invlow : '';
-    const made = s.out || !p ? '' : p.made ? cell('pt-made', S.t.invmade, date(p.made)) : p.added ? put(el('div', 'pt-made pt-bought'), el('span', '', fill('invboughton', date(p.added)))) : '';
-    return put(el('li', 'pt-row' + (s.out ? ' out' : '')),
-      put(el('div', 'pt-what'), button('pt-open', 'open-' + item.id, () => open('item:' + item.id), name), brands(item) && word('span', 'mist', brands(item)), state && el('span', 'pt-mark', state)),
-      cell('pt-left', S.t.invleft, s.out ? S.t.invout : roughly(Stock.left(item), item.unit, item)), level(item),
-      put(el('div', 'pt-pair'), made,
-        cell('pt-by' + (s.expired || s.soon ? ' now' : '') + (until ? '' : ' no'), S.t.invuseby, until && by(until))),
-      put(el('div', 'pt-pair'), cell('pt-used' + (used ? '' : ' no'), S.t.invused, used ? roughly(used, item.unit, item) : ''), cell('pt-lasts' + (will ? '' : ' no'), S.t.invlasts, will)));
+  function thing(item) {                                        // one product on its board, with its label on the edge
+    const s = Stock.state(item), p = nearest(item), warn = ending(item), left = s.out ? S.t.invout : `${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}`;
+    const until = s.out ? '' : s.days != null ? `${S.t.invuseby} ${date(ahead(s.days)).replace(/ /g, '\u00a0')}` : p?.added ? fill('invboughton', date(p.added)) : '';
+    const more = !warn && !s.out && s.low && S.t.invlow, b = button('thing-open', 'open-' + item.id, () => open('item:' + item.id),
+      put(el('span', 'thing-pic'), Jars.of(item, share(item)), warn && sign(warn.kind)),
+      put(el('span', 'plate'), put(word('b', 'pt-name', item.name), brands(item) && word('span', 'thing-brand', brands(item))), put(el('span', 'thing-is'), el('span', '', left), until && el('span', '', until)),
+        warn ? put(el('b', 'thing-warn'), sign(warn.kind), el('span', '', warn.text)) : more && el('b', 'thing-warn', more)));
+    b.setAttribute('aria-label', [warn?.text, item.name, brands(item), left, until, more].filter(Boolean).join(', '));
+    const li = put(el('div', 'thing' + (s.out ? ' out' : '')), b); li.setAttribute('role', 'listitem'); return li;
   }
-  function list(items) {
-    const head = put(el('div', 'pt-head'), ['invproduct', 'invleft', 'invmade', 'invuseby', 'invused', 'invlasts'].map(k => el('span', '', S.t[k]))); head.setAttribute('aria-hidden', 'true');
-    const rows = put(el('ul', 'pt-list'), sorted(items).map(row)); rows.setAttribute('role', 'list');
-    return [head, rows];
+  // Three things on every board, two on a phone, filled from the left: they stand under each other from board to board, as the nine compartments do. What is not filled stays free.
+  const across = () => box.clientWidth - 40 < 520 ? 2 : 3;
+  let per = 0;
+  function boards(items, none) {
+    per = across();
+    const n = items.length, all = put(el('div', 'cup-in things')); if (n) all.setAttribute('role', 'list');
+    for (let i = 0; i < Math.max(BAYS, Math.ceil(n / per)); i++) {
+      const line = put(el('div', 'shelf-row'), items.slice(i * per, (i + 1) * per).map((item, at) => { const t = thing(item); t.style.gridColumn = at + 1; return t; }), !n && i === 0 && put(el('div', 'bare-in'), none), el('i', 'board'));
+      line.style.setProperty('--n', per); if (n) line.setAttribute('role', 'none');
+      put(all, line);
+    }
+    return all;
   }
   function shelfPage(key) {
     const items = key === 'first' ? Stock.all().filter(wants) : Stock.inCat(key), want = needs(items);
-    const facts = el('p', 'mist', items.length ? [count(items.length), key !== 'first' && want].filter(Boolean).join(', ') : key === 'first' ? S.t.invcalm : S.t.invnone);
-    const acts = key !== 'first' && put(el('div', 'pt-ways'), button('soft primary', 'scan', () => begin('scan'), S.t.invscan), button('quiet', 'hand', () => begin('add'), S.t.invhand));
-    return [back(), put(el('header', 'pt-cover' + (key === 'first' ? ' plain' : '')), key !== 'first' && photo(key), put(el('div'), title(key === 'first' ? S.t.invfirst : shelf(key)), facts), acts), toldLine(), items.length ? list(items) : ''];
+    const facts = items.length ? el('p', 'mist', [count(items.length), key !== 'first' && want].filter(Boolean).join(', ')) : '';
+    const acts = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => begin('scan'), S.t.invscan), button('quiet', 'hand', () => begin('add'), S.t.invhand));
+    const none = put(el('p', 'bare-say'), key === 'first' ? S.t.invcalm : S.t.invnone);
+    return [head(title(key === 'first' ? S.t.invfirst : shelf(key)), facts, key !== 'first' && acts(), back()), toldLine(), cupboard('one', boards(sorted(items), none))];
   }
 
   // ---- one product ----
@@ -169,7 +279,7 @@ const Pantry = (() => {
     if (!item) return [button('link back', 'back', () => open(''), S.t.inventory), title(S.t.inventory), toldLine(), el('p', 'mist', S.t.invgone)];
     const s = Stock.state(item), l = Stock.lasts(item) || {}, will = lasting(item), used = Stock.used(item), p = nearest(item);
     const now = put(el('div', 'pt-now'), put(el('p', 'pt-big'), s.out ? S.t.invout : [el('b', '', roughly(Stock.left(item), item.unit, item)), ' ', el('span', '', S.t.remaining)]), level(item));
-    const state = s.out ? '' : s.expired ? `${S.t.invpast}, ${near(s.days)}` : s.soon ? `${S.t.invusesoon}, ${near(s.days)}` : s.low ? S.t.invlow : '';
+    const warn = ending(item), state = s.out ? '' : warn ? warn.text : s.low ? S.t.invlow : '';
     const facts = put(el('dl', 'pt-facts'), [[S.t.invuseby, !s.out && s.days != null && by(ahead(s.days))], s.out ? ['', ''] : p?.made ? [S.t.invmade, date(p.made)] : [S.t.invbought, p?.added && date(p.added)],
       [S.t.invlasts, will && (l.until ? fill('invuntil', will, date(l.until)) : will)], [S.t.invused, used > 0 && roughly(used, item.unit, item)]].filter(([, v]) => v).map(([k, v]) => put(el('div'), el('dt', '', k), el('dd', '', v))));
     const why = will && el('p', 'mist', [S.t[{ uses: 'invbyuse', counted: 'invbycount' }[l.sure] || 'invbyusual'], l.ends === 'expiry' && S.t.invbydate].filter(Boolean).join(' '));
@@ -187,8 +297,8 @@ const Pantry = (() => {
     const acts = put(el('div', 'pt-ways'), button('soft', 'edit', () => { form = correct(item); open('edit:' + item.id); }, S.t.invchange), button('quiet', 'remove', () => {
       const copy = Stock.remove(item.id); tellCook(item.cat, `${item.name}: ${S.t.removed}`, () => Stock.restore(copy)); open(item.cat);
     }, S.t.remove));
-    return [back(), put(el('header', 'pt-title'), title(item.name), brands(item) && word('p', 'mist', brands(item))), toldLine(),
-      put(el('div', 'pt-item'), put(el('div', 'pt-side'), now, state && put(el('div', 'pt-state'), el('b', '', start(state)), s.soon && s.opened && el('p', 'mist', S.t.invopened)), facts, why, acts), put(el('div'), packs, uses))];
+    const stage = put(el('div', 'shelf-row'), put(el('div', 'thing-pic'), Jars.of(item, share(item)), warn && sign(warn.kind)), put(el('div', 'pt-side'), now, state && put(el('div', 'pt-state'), put(el('p', 'pt-warned'), warn && sign(warn.kind), el('b', '', start(state))), s.soon && s.opened && el('p', 'mist', S.t.invopened))), el('i', 'board'), el('i', 'under'));
+    return [head(title(item.name), brands(item) && word('p', 'mist', brands(item)), acts, back()), toldLine(), cupboard('item', put(el('div', 'cup-in in-item'), stage, put(el('div', 'drawers'), put(el('div', 'drawer'), facts, why), put(el('div', 'drawer'), packs), put(el('div', 'drawer'), uses))))];
   }
   // "Used up" was eaten, "Thrown away" was not, so only the first counts for how long things last. Undo brings back all that was ended on this page.
   function ends(item, p, key, label, says) {
@@ -407,16 +517,21 @@ const Pantry = (() => {
 
   // ---- when to draw ----
   // Whoever opens the inventory for the first time, and has nothing in it, finds the example kitchen. One that was cleared stays empty.
-  let met = false;
+  let met = false, shown = null;                              // shown: the page of the cupboard that is on the screen, null while another part of the app is
   const PAGES = { '': rack, scan: scanPage, add: formPage };
   function draw() {
-    if (!here() || !S.t.inventory) return camera();
-    if (!met) { met = true; Stock.begin(); }
+    if (!here() || !S.t.inventory) { if (!here()) shown = null; return camera(); }
+    const newly = !met; if (!met) { met = true; Stock.begin(); }
     const at = arg(), page = PAGES[at] || (at.startsWith('item:') ? itemPage : at.startsWith('edit:') ? formPage : at === 'first' || shelves().includes(at) ? () => shelfPage(at) : rack);
     const was = document.activeElement, inside = box.contains(was), key = inside && was.dataset.key, name = inside && was.tagName === 'H1';
     const [a, b] = key && was.type === 'text' ? [was.selectionStart, was.selectionEnd] : [];
     box.dataset.page = at.split(':')[0] || 'rack';
-    box.replaceChildren(...page().flat(2).filter(Boolean));
+    const old = (shown !== null && shown !== at && box.querySelector('.cup')) || null, top = old && (spot ?? old.getBoundingClientRect().top), high = old && old.querySelector('.cup-case').offsetHeight;
+    if (old) old.querySelectorAll('.cup-door').forEach(d => { d.dataset.at = getComputedStyle(d).transform; });
+    const went = old && !old.querySelector('.was') && old.querySelector('.cup-in'), sizes = went && getComputedStyle(old);        // what is behind the closing doors keeps its own sizes
+    if (went) for (const k of ['--high', '--zone', '--over', '--u']) went.style.setProperty(k, sizes.getPropertyValue(k));
+    box.replaceChildren(...page().flat(2).filter(Boolean)); shown = at; fit();
+    const cup = box.querySelector('.cup'); if (cup && (old || newly)) swing(cup, old, top, high);
     const now = key && box.querySelector(`[data-key="${CSS.escape(key)}"]`);
     if (name) atTop(); else if (now) { now.focus({ preventScroll: true }); if (a != null) now.setSelectionRange(a, b); }
     camera();
@@ -425,6 +540,7 @@ const Pantry = (() => {
   addEventListener('c-view', () => { if (told && !(here() && told.at === arg())) told = null; lost = false; draw(); });
   addEventListener('c-stock', () => { if (!/^(add|edit:|scan)/.test(arg())) draw(); });                  // a form is never changed under somebody who is writing
   addEventListener('c-stock-kept', () => { if (!/^(add|edit:|scan)/.test(arg())) draw(); });
+  new ResizeObserver(() => { if (here()) box.querySelector('.cup.one') && across() !== per ? draw() : fit(); }).observe(box);
   document.addEventListener('visibilitychange', camera);
   // On a phone "Back" is in the bar on top: from a shelf it leads to the rack, not out of the inventory.
   document.querySelector('.top').addEventListener('click', e => { if (here() && arg() && e.target.closest('#back')) { e.stopPropagation(); open(parent()); } }, true);

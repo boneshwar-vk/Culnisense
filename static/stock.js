@@ -30,6 +30,7 @@ const Stock = (() => {
     ["Misal masala", "masala", "g", 5, 100, 7, {"tsp": 2.4, "keep": 270, "or": ["Goda masala"]}, "misal pav masala"],
     ["Chaat masala", "masala", "g", 6, 100, 2, {"tsp": 2.5, "keep": 270}, "chat masala"],
     ["Kitchen king masala", "masala", "g", 8, 100, 4, {"tsp": 2.4, "keep": 270}, "kitchen king, sabzi masala"],
+    ["Peri peri masala", "masala", "g", 3, 100, 5, {"tsp": 2.5, "keep": 270}, "peri peri, piri piri, piri piri masala, peri peri seasoning, peri peri powder"],
     ["Black pepper", "masala", "g", 8, 100, 1.5, {"tsp": 2.4, "each": 0.05, "keep": 540}, "pepper, peppercorns, black peppercorns, kali mirch, black pepper powder, pepper powder, milagu, kali mirch powder"],
     ["Hing", "masala", "g", 2, 50, 0.2, {"tsp": 2.5, "keep": 540}, "asafoetida, asafetida, hing powder, perungayam, ingu, compounded asafoetida, bandhani hing"],
     ["Cardamom", "masala", "g", 4, 50, 0.6, {"tsp": 2, "each": 0.2, "pc": 0.2, "keep": 365}, "green cardamom, elaichi, choti elaichi, cardamom pods, cardamom powder, elaichi powder, elakkai, elakki"],
@@ -73,6 +74,7 @@ const Stock = (() => {
     ["Bajra flour", "grains", "g", 80, 500, 100, {"cup": 125, "keep": 60}, "bajra atta, bajra, pearl millet flour"],
     ["Jowar flour", "grains", "g", 80, 500, 100, {"cup": 125, "keep": 60}, "jowar atta, jowar, sorghum flour"],
     ["Poha", "grains", "g", 120, 500, 90, {"cup": 90, "keep": 180}, "aval, flattened rice, beaten rice, avalakki, thick poha, chivda poha, atukulu, chira"],
+    ["Puffed rice", "grains", "g", 25, 200, 30, {"cup": 15, "keep": 120}, "muri, murmura, mamra, kurmura, pori, mandakki, borugulu"],
     ["Vermicelli", "grains", "g", 50, 400, 50, {"cup": 100, "keep": 270}, "semiya, sevai, seviyan, sewai, vermicelli semiya"],
     ["Sabudana", "grains", "g", 40, 500, 85, {"cup": 170, "keep": 365}, "sago, tapioca pearls, javvarisi, sabbakki, saggubiyyam"],
     ["Oats", "grains", "g", 120, 1000, 40, {"cup": 90, "keep": 270}, "rolled oats, oat"],
@@ -89,6 +91,7 @@ const Stock = (() => {
     ["Buttermilk", "dairy", "ml", 700, 500, 200, {"cup": 243, "d": 1.02, "keep": 5, "open": 2}, "chaas, butter milk, mor, majjige"],
     ["Khoya", "dairy", "g", 30, 200, 100, {"cup": 200, "keep": 10, "open": 4}, "mawa, khoa"],
     ["Condensed milk", "dairy", "g", 30, 400, 60, {"cup": 306, "keep": 270, "open": 10}, "sweetened condensed milk"],
+    ["Ice cream", "dairy", "ml", 100, 700, 60, {"cup": 132, "each": 60, "d": 0.55, "keep": 180, "open": 45}, "vanilla ice cream, malai ice cream, kulfi"],
     ["Milk powder", "dairy", "g", 40, 500, 20, {"cup": 120, "keep": 270}, "skimmed milk powder, dairy whitener"],
 
     ["Onions", "vegetables", "g", 1500, 2000, 60, {"cup": 150, "pc": 100, "keep": 30}, "onion, red onion, pyaz, pyaaz, kanda, vengayam, eerulli, onion paste"],
@@ -196,7 +199,7 @@ const Stock = (() => {
     ["Fish", "more", "g", 300, 500, 500, {"cup": 140, "keep": 2}, "fish fillets, fish pieces, fish fillet"]
   ];
   // These end like a product above and are something else.
-  const NOT = "ice cream, sour cream, whipping cream powder, cream cheese, almond milk, soy milk, soya milk, oat milk, badam milk, flavoured milk, " +
+  const NOT = "sour cream, whipping cream powder, cream cheese, almond milk, soy milk, soya milk, oat milk, badam milk, flavoured milk, " +
     "chocolate milk, rose milk, cocoa butter, cheese spread, hair oil, idli rava, curry leaf powder, moringa leaves, curd rice, lemon rice, fried rice, " +
     "coconut water, cooked dal water, custard apple, rose apple, betel leaves, chicken masala, green tea extract, cold coffee, black pepper sauce";
   const SCRIPTS = {
@@ -760,11 +763,11 @@ const Stock = (() => {
     ["Toor dal", [1000, 0, 90, 150, 40], [1000, 640, 35, 205, 12]], ["Moong dal", [500, 180, 60, 180, 29]], ["Urad dal", [500, 260, 50, 190, 24]],
     ["Chickpeas", [500, 210, 85, 215, 33]], ["Rajma", [500, 330, 100, 200, 35]],
     ["Rice", [5000, 2150, 45, 320, 17]], ["Basmati rice", [1000, 370, 120, 420, 28]], ["Atta", [5000, 1200, 20, 70, 12]], ["Rava", [500, 160, 40, 80, 27]],
-    ["Besan", [500, 280, 65, 5, 30]], ["Poha", [500, 230, 50, 130, 25]],
+    ["Besan", [500, 280, 65, 5, 30]], ["Poha", [500, 230, 50, 130, 25]], ["Dosa batter", [1000, 350, 7, -2, 6]],
     ["Milk", [1000, 0, 2, 0, 2], [1000, 1000, 0, 3, 0]], ["Curd", [400, 0, 8, 2, 6], [400, 400, 2, 8, 1]], ["Paneer", [200, 0, 14, -2, 12], [200, 200, 5, 7, 3]],
     ["Butter", [500, 210, 60, 120, 27]], ["Fresh cream", [250, 160, 8, 2, 6]],
     ["Onions", [2000, 1150, null, 18, 8]], ["Tomatoes", [1000, 420, null, 4, 5]], ["Potatoes", [2000, 1300, null, 19, 9]], ["Ginger", [200, 110, null, 10, 9]],
-    ["Garlic", [250, 160, null, 30, 11]], ["Green chillies", [100, 15, null, 6, 5]], ["Coriander leaves", [100, 35, null, 1, 4]], ["Okra", [500, 0, null, -1, 6]],
+    ["Garlic", [250, 160, null, 30, 11]], ["Green chillies", [100, 15, null, -1, 5]], ["Coriander leaves", [100, 35, null, 1, 4]], ["Okra", [500, 0, null, -1, 6]],
     ["Lemons", [6, 3, null, 9, 8]], ["Green peas", [500, 290, 60, 110, 20]],
     ["Bananas", [12, 5, null, 3, 2]], ["Apples", [1000, 620, null, 12, 6]], ["Pomegranate", [500, 500, null, 14, 3]],
     ["Cooking oil", [1000, 0, 80, 190, 23], [1000, 780, 40, 230, 3]], ["Ghee", [500, 190, 45, 225, 30]], ["Mustard oil", [500, 340, 70, 200, 35]],

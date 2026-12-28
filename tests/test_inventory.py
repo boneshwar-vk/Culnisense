@@ -267,10 +267,16 @@ class StockListTests(unittest.TestCase):
         packs = rows("EXAMPLE")
         self.assertGreaterEqual(len(packs), 45)
         self.assertEqual({PRODUCTS[name]["cat"] for name, *_ in packs}, set(labels.CATS))
+        past, soon = set(), set()
         for name, *all_ in packs:
             for size, left, made, good, bought in all_:
                 self.assertTrue(0 <= left <= size and bought >= 0 and (made is None or made >= bought), name)
-                self.assertTrue(left == 0 or good >= 0, f"{name}: nothing in the example is past its date")
+                if left and good < 0:
+                    past.add(name)
+                elif left and good <= (2 if PRODUCTS[name]["cat"] in ("vegetables", "fruits", "dairy") else 7):
+                    soon.add(name)
+        self.assertTrue(1 <= len(past) <= 3, past)                   # so that both signs on the shelf can be seen
+        self.assertGreaterEqual(len(soon), 1)
 
     def test_the_example_dishes_are_the_real_recipes(self):
         body = re.search(r"const COOKED_DISHES = (\{.*?\n  \});", SOURCE, re.S)[1]

@@ -1,5 +1,6 @@
-/* Inventory: a kitchen rack. The photographs stand on thin shelf boards, the name is the label on the edge, and the rest is flat text.
-   Only buttons are raised, only levels and fields are sunk. No colour says anything: what matters is in words, heavier or outlined. */
+/* Inventory: one kitchen cupboard, three boards of three. Its material is the slab of the look, lit from the upper left like every button.
+   Only buttons are raised, only levels and fields are sunk. The two signal colours say nothing alone: each has its own shape and words beside it. */
+:root{--past:#F0483E;--past-mark:#FFF;--soon:#FFD23C;--soon-mark:#1B1500}
 #v-inventory{--gap:22px;max-width:1080px;margin-inline:auto;padding-bottom:var(--s5)}
 @container page (min-width:640px){#v-inventory>*{--gap:26px}}
 @container page (min-width:900px){#v-inventory>*{--gap:36px}}
@@ -15,91 +16,147 @@
 .pt-ways,.pt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3)}
 
 /* ---- the rack ---- */
-.pt-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3) var(--s4)}
-.pt-say{flex:1 1 420px;display:grid;gap:2px}
-.pt-say p,.pt-first{line-height:1.4}
-.pt-names{display:block}
-@container page (max-width:639px){.pt-third{display:none}#v-inventory h1.mid{margin-bottom:var(--s2);font-size:calc(30px*var(--k))}.pt-top{gap:var(--s2) var(--s4)}#v-inventory .pt-rack{margin-top:var(--s4)}.pt-say{flex-basis:100%}}
-.pt-first{min-height:48px;font-size:calc(18px*max(.9,var(--k)))}
-.pt-example{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);color:var(--mist)}
-#v-inventory .pt-rack{margin-top:calc(.75*var(--gap));row-gap:0}
-#v-inventory .pt-rack>li,#v-inventory .pt-rack .open{display:grid;grid-row:span 4;grid-template-rows:subgrid;justify-items:center}      /* the lines under the photographs stay level when one label is longer */
-.pt-rack>li{padding-bottom:calc(.75*var(--gap))}
-#v-inventory .pt-rack .photo{aspect-ratio:1}
-@media (max-height:960px){@container page (min-width:900px){#v-inventory .pt-rack .photo{aspect-ratio:6/5}#v-inventory .pt-rack>li{padding-bottom:var(--s4)}#v-inventory .pt-rack{margin-top:var(--s4)}}}      /* the whole rack in one look on a laptop */
-@media (max-height:760px){@container page (min-width:900px){#v-inventory .pt-rack .photo{aspect-ratio:3/2}#v-inventory .pt-rack>li{padding-bottom:var(--s2)}#v-inventory .pt-rack{margin-top:var(--s3)}#v-inventory h1.mid{margin-bottom:var(--s2)}.pt-count{min-height:0}}}
-/* the board: the photographs of a row stand on it. It runs from one to the next and a little past the last, and carries the label */
-.pt-board{justify-self:stretch;height:5px;margin-inline:calc(var(--gap)/-2);border:solid var(--ink);border-width:1.5px 0}
-#v-inventory .pt-rack .tag{max-width:98%;margin-top:-26px;min-height:44px;padding-inline:12px}
-@container page (max-width:639px){#v-inventory .pt-rack .tag{font-size:calc(18px*var(--k))}}
-.pt-count{display:grid;align-content:start;justify-items:center;gap:1px;min-height:calc(2.6em + 9px);padding-top:var(--s2);line-height:1.3;text-align:center;color:var(--mist)}
-.pt-count b{color:var(--ink)}
-#v-inventory .pt-more{margin-top:calc(.75*var(--gap));border-top:1px solid var(--line)}
-.pt-more .line{gap:var(--s3)}
-.pt-more .line>:last-child{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:end}
+/* ---- what stands above the cupboard: as high on every page of it ---- */
+.pt-top{display:grid;grid-template:"name say acts" minmax(56px,auto)/fit-content(50%) minmax(0,1fr) auto;align-items:center;gap:var(--s2) var(--s4)}
+.pt-title{grid-area:name;display:flex;align-items:center;gap:var(--s4)}
+.pt-title .back{flex:none}
+#v-inventory .pt-title h1{margin:0}
+.pt-top>.pt-ways{grid-area:acts}
+.pt-say{grid-area:say;display:grid;align-items:center;min-width:0;line-height:1.35}
+.pt-none{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4)}
+.pt-first{display:grid;width:100%;min-height:48px;align-content:center;text-align:start;font-size:calc(17px*max(.9,var(--k)))}
+.pt-names{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}      /* what does not fit is on the page behind it */
+@container page (max-width:899px){.pt-top{grid-template:"name acts" minmax(56px,auto) "say say" 48px/minmax(0,1fr) auto;gap:0 var(--s4)}.pt-say:has(.pt-none){grid-row-end:span 1;min-height:max-content}}
+@container page (max-width:639px){.pt-top{grid-template:"name" auto "say" auto "acts" auto/minmax(0,1fr);gap:0}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}#v-inventory .pt-title h1::after{content:none}.pt-title .back{display:none}.pt-say{min-height:46px}.pt-say.none{min-height:10px}.pt-first{font-size:16px}.pt-third{display:none}}
+.pt-example{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--s3);padding:2px var(--s3);text-align:center;color:var(--ink)}
+#v-inventory .pt-example .link{min-height:44px;color:inherit}
+@container page (min-width:640px){#v-inventory[data-page=item] .pt-title h1{font-size:calc(34px*var(--k))}}
+
+/* ---- the furniture ---- */
+.cup-room{--side:16px;margin:var(--s3) calc(-1*var(--side)) 0;padding:0 var(--side);overflow-x:clip}      /* the doors swing out past the case, and must not make the page wider */
+@container page (min-width:640px){.cup-room{--side:20px}}@container page (min-width:900px){.cup-room{--side:32px}}
+.cup{--face:var(--slab);--lit:color-mix(in srgb,var(--slab) 62%,var(--frost));--deep:color-mix(in srgb,var(--well) 55%,var(--ground));--back:color-mix(in srgb,var(--ground) 72%,var(--slab));--wall:color-mix(in srgb,var(--slab) 62%,var(--ground));
+  --over:24px;--post:12px;--floor:14px;--thick:13px;--zone:72px;--high:clamp(104px,(100dvh - 254px - var(--over))/3 - var(--thick) - var(--zone),170px);--u:calc(var(--high)/290);position:relative;filter:drop-shadow(0 16px 18px color-mix(in srgb,var(--dk) 85%,transparent))}
+.cup-top,.cup-foot{display:block}
+.cup-top{position:relative;z-index:1;min-height:16px;margin-inline:-6px;border-radius:5px 5px 2px 2px;background:linear-gradient(var(--lit),var(--face) 34%,color-mix(in srgb,var(--face) 70%,var(--dk)));box-shadow:inset 0 1px 0 var(--frost),0 5px 9px var(--dk)}
+.cup-case{position:relative;padding:var(--post) var(--post) 0;background:linear-gradient(100deg,var(--lit),var(--face) 5%,var(--face) 93%,color-mix(in srgb,var(--face) 66%,var(--dk)));box-shadow:inset 1px 0 0 var(--frost);perspective:1900px;perspective-origin:50% min(50%,320px)}
+.cup-foot{height:16px;margin-inline:10px;border-radius:0 0 4px 4px;background:linear-gradient(var(--dk),color-mix(in srgb,var(--face) 45%,var(--dk)))}
+.cup-in{position:relative;background:var(--back)}
+.cup-in.was{position:absolute;inset:var(--post) var(--post) auto;z-index:1}
+.cup.moving .cup-in:not(.was){height:100%;overflow:clip}      /* while the height of the case changes, nothing hangs out below the doors */
+
+/* one compartment, seen from the middle of the cupboard: a back wall, the side wall that is further away, and the floor the things stand on */
+.bays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--post);grid-template-rows:calc(var(--high) + var(--over)) auto minmax(var(--zone),auto) repeat(2,var(--high) auto minmax(var(--zone),auto))}
+.bay,.bay-open{display:grid;grid-row:span 3;grid-template-rows:subgrid;width:100%}
+.bay-open,.shelf-row{position:relative;background:linear-gradient(90deg,color-mix(in srgb,var(--wall) 60%,var(--dk)),var(--wall) var(--wl),transparent 0 calc(100% - var(--wr)),var(--lit) 0,var(--wall)),radial-gradient(120% 130% at 32% 40%,color-mix(in srgb,var(--back) 86%,var(--frost)),transparent 72%),var(--back)}
+.bay{--wl:4px;--wr:4px}.bay:nth-child(3n+1){--wl:13px;--wr:1px}.bay:nth-child(3n){--wl:1px;--wr:13px}
+.shelf-row{--wl:13px;--wr:13px}
+.bay-open{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center}
+.bay-in,.thing-pic{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;justify-self:stretch}
+.bay-in{gap:3%;padding:0 calc(var(--wr) + 2px) calc(var(--floor)*.36) calc(var(--wl) + 2px)}
+.bay-in::before,.shelf-row::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:var(--floor);background:linear-gradient(color-mix(in srgb,var(--back) 60%,var(--dk)),var(--wall) 45%,var(--lit));clip-path:polygon(var(--wl) 0,calc(100% - var(--wr)) 0,100% 100%,0 100%)}
+.shelf-row::before{z-index:0;grid-area:1/1/2/-1}
+.bay:nth-child(-n+3) .bay-open::before,.shelf-row:first-child::after{content:"";position:absolute;z-index:0;inset:0 0 auto;height:44px;background:linear-gradient(color-mix(in srgb,var(--dk) 60%,transparent),transparent)}
+/* the board: a lit edge, its own thickness, and the shadow it throws on what is under it */
+.board{position:relative;z-index:2;display:block;justify-self:stretch;height:var(--thick);margin-inline:calc(var(--post)/-2);background:linear-gradient(var(--frost) 1.5px,var(--lit) 0,var(--face) 60%,color-mix(in srgb,var(--face) 72%,var(--dk)))}
+.bay:nth-child(3n+1) .board{margin-inline-start:0}.bay:nth-child(3n) .board{margin-inline-end:0}.shelf-row .board{margin-inline:0}
+.board::after{content:"";position:absolute;inset:100% 0 auto;height:44px;background:linear-gradient(color-mix(in srgb,var(--dk) 92%,transparent),transparent);pointer-events:none}
+/* the label hangs over the edge of the board, as in a shop: paper, in the ivory of the look */
+.plate{position:relative;z-index:3;align-self:start;margin:-4px 4px 8px;padding:5px 12px 6px;border-radius:2px 2px 7px 7px;line-height:1.2;font-size:16px;overflow-wrap:anywhere;color:var(--hero-ink);background:linear-gradient(color-mix(in srgb,var(--hero) 82%,var(--dk)),var(--hero) 7px);box-shadow:0 4px 9px var(--dk)}
+.plate>b{display:block;font-size:calc(18px*var(--k))}
+.bay .plate{width:min(100% - 16px,280px)}
+.bay-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 14px}
+.thing .plate{display:grid;grid-row:3;align-content:start;align-self:stretch;width:min(100% - 16px,290px)}
+.thing-brand{margin-inline-start:7px;font-size:16px;font-weight:var(--w)}
+.thing-is{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px}.thing-is>*{white-space:nowrap}
+#v-inventory .plate>.thing-warn{display:block;font-size:16px;line-height:1.2}.thing-warn .pt-sign{display:inline-block;width:18px;margin-inline-end:6px;vertical-align:-3px}
+@container page (min-width:640px) and (max-width:899px){.cup{--high:clamp(104px,(100dvh - 306px - var(--over))/3 - var(--thick) - var(--zone),146px)}.plate{padding-inline:6px}}
+@container page (max-width:639px){.cup{--over:10px;--post:9px;--thick:11px;--zone:52px;--high:clamp(108px,(100dvh - 530px)/3,120px)}.cup.rack{--high:clamp(80px,(100dvh - 384px)/3 - 72px,120px);--u:calc(var(--high)/300)}
+.bay .plate{position:static;align-self:stretch;display:block;align-content:center;width:calc(100% - 4px);margin:-4px 2px 8px;padding:4px 2px 5px}.bay .plate>b{display:inline;font-size:16px;line-height:1.15}.bay-more{display:contents}.bay-many{font-size:15px;white-space:nowrap}.bay-many:not(:has(.bay-unit)){display:block}.bay-many:has(.bay-unit)::before{content:"("}.bay-many:has(.bay-unit)::after{content:")"}.bay .plate>b,.bay-many{position:relative;z-index:3}.bay-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bay-in{gap:0}.bay-in>.jar+.jar{margin-inline-start:-13px}
+.shelf-row{--wl:3px;--wr:3px}.thing-brand{display:block;margin:0;line-height:1.15}.thing .plate{width:calc(100% - 8px);margin-inline:4px;padding-inline:2px}.thing-is>*{white-space:normal}#v-inventory .plate>.thing-warn{font-size:15px}.thing-warn .pt-sign{width:15px;margin-inline-end:3px;vertical-align:-2px}
+#v-inventory .pt-example{gap:0 8px;padding:0 6px;font-size:calc(16px*var(--k))}}
+/* a low screen: the whole cupboard is still seen in one look */
+@media (max-height:800px){@container page (min-width:640px){.cup{--over:12px}.cup.rack{--zone:58px;--high:clamp(84px,(100dvh - 254px - var(--over))/3 - var(--thick) - var(--zone),110px)}}}
+
+/* a thing as it stands there. --u is the size of one pixel of the pictures, so that a jar, an onion and a drum keep their sizes to each other */
+.jar:not([hidden]){display:block}.jar{position:relative;z-index:1;flex:none;width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.jar::before{content:"";position:absolute;z-index:-1;inset:auto -5% calc(-7*var(--u)) -1%;height:calc(34*var(--u));border-radius:50%;background:radial-gradient(closest-side,var(--dk),color-mix(in srgb,var(--dk) 70%,transparent) 55%,transparent)}      /* the light comes from the left, so the shadow lies a little to the right */
+.jar img{position:relative;z-index:1;display:block;width:100%;height:100%}
+.jar-in{position:absolute;z-index:0;inset:26% 4.5% 4%;overflow:hidden}.bottle .jar-in{inset:27% 4.5% 4%;clip-path:polygon(32% 0,68% 0,100% 27%,100% 100%,0 100%,0 27%)}
+.jar-food{--tilt:calc(21*var(--u));position:absolute;inset:auto 0 0;border-radius:50%/var(--tilt);background-position:50% 100%;background-size:calc(330*var(--u)) auto;background-blend-mode:multiply;min-height:calc(2*var(--tilt))}
+.jar-food::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgb(0 0 0/.55),rgb(255 255 255/.10) 24%,transparent 50%,rgb(0 0 0/.16) 72%,rgb(0 0 0/.62)),linear-gradient(transparent 55%,rgb(0 0 0/.35))}
+.jar-food>i{position:absolute;inset:0 0 auto;height:calc(2*var(--tilt));border-radius:50%;background:linear-gradient(100deg,rgb(255 255 255/.34),rgb(255 255 255/.06) 60%,rgb(0 0 0/.2));box-shadow:0 1px 1px rgb(0 0 0/.25)}
+.bay-in.none .jar{opacity:.75}
+.pt-sign{display:block;width:26px;aspect-ratio:1;overflow:visible}
+.pt-sign .base{fill:var(--past);stroke:var(--dk);stroke-width:1.2;stroke-linejoin:round}.pt-sign .mark{fill:none;stroke:var(--past-mark);stroke-width:3;stroke-linecap:round}
+.pt-sign.soon .base{fill:var(--soon)}.pt-sign.soon .mark{stroke:var(--soon-mark);stroke-width:2.6}
+.bay-warn{display:flex;align-items:center;gap:6px;font-weight:700}.bay-warn .pt-sign{flex:none;width:18px}#v-inventory .bay-warn b{font-size:inherit}
+@container page (max-width:639px){.bay-warn{position:absolute;z-index:4;inset:3px 3px auto auto;padding:1px 8px 1px 2px;border-radius:20px;color:var(--ink);background:var(--ground);box-shadow:0 3px 8px var(--dk),0 0 0 1px var(--line)}.bay-warn .pt-sign{width:24px}.bay-why{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
+/* the boards of one category */
+.shelf-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:var(--high) auto auto 1fr;min-height:calc(var(--high) + var(--thick) + var(--zone));padding-inline:var(--wl)}.shelf-row:first-child{grid-template-rows:calc(var(--high) + var(--over)) auto auto 1fr;min-height:calc(var(--over) + var(--high) + var(--thick) + var(--zone))}
+.thing,.thing-open{display:grid;grid-row:1/span 3;grid-template-rows:subgrid;width:100%}
+.thing-open{position:relative;justify-items:center;text-align:center}
+.thing-pic{justify-self:center;padding-bottom:calc(var(--floor)*.36)}
+.thing-pic>.pt-sign{position:absolute;z-index:3;bottom:calc(var(--high)*.5);inset-inline-start:calc(100% - 8px);width:34px;filter:drop-shadow(0 2px 4px var(--dk))}
+.thing.out .jar{opacity:.7}
+.bare-in{position:relative;z-index:1;display:grid;place-items:center;grid-area:1/1/2/-1;padding:12px;text-align:center}
+.shelf-row>.board{grid-area:2/1/3/-1}.under{grid-area:3/1}
+
+/* one thing: it stands on the first board, and what is known about it lies in the drawers below */
+.in-item .thing-pic{grid-area:1/1;justify-self:center}.in-item .shelf-row{--n:2;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(calc(var(--high)*var(--grow) + 30px),1fr) auto 12px;min-height:0}.in-item{--grow:2}@container page (max-width:819px){.in-item{--grow:1.45}}.in-item{display:grid;grid-template-rows:1fr auto;min-height:calc(var(--over) + 3*(var(--high) + var(--thick) + var(--zone)))}
+.in-item .thing-pic{--u:calc(var(--high)*var(--grow)/300)}.in-item .thing-pic>.pt-sign{display:none}      /* the sign stands beside it, with its words */
+@container page (max-width:639px){.in-item .pt-big b{font-size:calc(34px*var(--k));white-space:nowrap}#v-inventory .in-item .pt-warned{font-size:calc(17px*var(--k));line-height:1.2}.in-item{--grow:1.25}.in-item .shelf-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s3)}.in-item .pt-side{padding-inline-end:var(--s2)}}
+.in-item .pt-side{position:relative;z-index:1;grid-area:1/2;align-self:center;padding-inline-end:var(--s4)}
+.drawers{display:grid;gap:var(--post);padding-top:0;background:color-mix(in srgb,var(--face) 60%,var(--dk))}
+.drawer{padding:var(--s3) var(--s4) var(--s4);background:linear-gradient(115deg,var(--lit),var(--face) 9%,color-mix(in srgb,var(--face) 88%,var(--dk)));box-shadow:inset 1px 1px 0 var(--frost),0 2px 6px var(--dk)}
+#v-inventory .drawer .lines>li{border:0}
+.in-item .board::after{height:12px}
+@container page (min-width:820px){.drawers{grid-template-rows:auto 1fr;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}.drawer:first-child{grid-row:span 2}}
+
+/* the doors: two framed panels with a steel grip, hinged on the outer edges */
+.cup-doors{position:absolute;z-index:6;inset:calc(var(--post)*.5) calc(var(--post)*.5) 0;transform-style:preserve-3d;cursor:pointer}
+.cup-door{position:absolute;inset-block:0;width:50%;background:linear-gradient(115deg,var(--lit),var(--face) 30%,color-mix(in srgb,var(--face) 80%,var(--dk)));box-shadow:inset 0 0 0 1px var(--frost),inset 0 0 0 3px color-mix(in srgb,var(--face) 80%,var(--dk));will-change:transform}
+.cup-door.left{left:0;transform-origin:0 50%}.cup-door.right{right:0;transform-origin:100% 50%}
+.cup-door::before{content:"";position:absolute;inset:clamp(18px,7%,34px);border-radius:4px;background:linear-gradient(115deg,color-mix(in srgb,var(--face) 82%,var(--dk)),var(--face));box-shadow:inset 3px 4px 8px var(--dk),inset -1px -1px 0 var(--frost)}
+.cup-door::after{content:"";position:absolute;top:calc(50% - 46px);width:9px;height:92px;border-radius:5px;background:linear-gradient(90deg,#8d979b,#eef2f2 35%,#7d878b 75%,#4b5458);box-shadow:4px 5px 8px var(--dk)}
+.cup-door.left::after{right:9px}.cup-door.right::after{left:9px}
+.cup-shade,.cup-dark{position:absolute;inset:0;background:var(--dk);opacity:0}
+.cup-shade{z-index:1}.cup-dark{z-index:5;inset:var(--post) var(--post) 0;pointer-events:none}
+@media (hover:hover) and (pointer:fine){.bay-open:hover .jar,.thing-open:hover .jar{transform:translateY(-3px)}.jar{transition:transform .25s var(--ease)}.bay-open:hover .plate>b,.thing-open:hover .pt-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}}
+:is(.bay-open,.thing-open):focus-visible{outline:0}:is(.bay-open,.thing-open):focus-visible::after{content:"";position:absolute;z-index:5;inset:2px;border:3px solid var(--focus);border-radius:6px;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.jar{transition:none}}
+
 .pt-where{margin-top:var(--s4);font-size:17px}
 
 /* ---- what just happened ---- */
-.pt-told{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-bottom:var(--s4);padding-top:var(--s2);border-top:1px solid var(--line)}
+.pt-told{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s2)}
 .pt-part .pt-told{margin-bottom:0;padding-block:var(--s2)}
 .pt-told p:focus{outline:0}
 .pt-told p,.pt-lost{color:var(--ink);font-weight:var(--wb)}
 
 /* ---- one shelf ---- */
-.pt-cover{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);margin-bottom:var(--s4)}
-.pt-cover .photo{flex:none;width:104px;aspect-ratio:3/4}
-.pt-cover>div:not(.pt-ways){flex:1 1 200px}
-#v-inventory .pt-cover h1{margin:0 0 var(--s1)}
-@container page (max-width:559px){.pt-cover .photo{width:78px}#v-inventory .pt-cover h1::after{content:none}#v-inventory h1{font-size:calc(34px*var(--k))}}
+@container page (max-width:559px){#v-inventory h1{font-size:calc(34px*var(--k))}}
 .pt-name{font-size:calc(21px*var(--k));font-weight:var(--wb);line-height:1.25;overflow-wrap:anywhere}
-.pt-list{border-top:1px solid var(--line)}
-.pt-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:7px var(--s3);padding:14px 0;border-bottom:1px solid var(--line);line-height:1.35}
-.pt-what{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s2)}
-.pt-open::after{content:"";position:absolute;inset:0}         /* the whole row opens the product */
-.pt-open:focus-visible{outline:0}.pt-open:focus-visible::after{outline:3px solid var(--focus);outline-offset:-3px}
-.pt-row .now,.pt-dates .now{font-weight:var(--wb)}
-.pt-mark{margin-top:4px;padding:1px 8px;border:1.5px solid var(--ink);font-size:17px;font-weight:var(--wb)}
-.pt-left{text-align:end;font-weight:var(--wb)}
-.pt-row .pt-label{color:var(--mist);font-weight:var(--w)}
-.pt-row :is(.pt-left,.pt-by) .pt-label,.pt-row .pt-left .pt-label{position:static}
-.pt-pair{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 var(--s3);font-size:17px}
-.pt-pair>div{display:flex;flex-wrap:wrap;gap:0 6px;flex:0 0 36%;min-width:fit-content}.pt-pair>:last-child{flex:1 0 58%}      /* two columns that line up from row to row; words too long for them stand one under the other */
-.pt-pair .no{display:none}.pt-pair .pt-bought{color:var(--mist)}
-.pt-out,.pt-row.out{color:var(--mist)}
-.pt-head{display:none}
+.pt-dates .now{font-weight:var(--wb)}
 /* a plain level, like looking at a jar from the side; hatched when its date has passed */
-.pt-level{grid-column:1/-1;display:block;height:8px;border:1px solid var(--frost)}
-.pt-level i{display:block;height:100%;background:var(--mist)}.pt-level.low i{background:var(--hero)}      /* only what runs low is bright */
+.pt-level{display:block;height:7px;border-radius:4px;overflow:hidden;background:var(--well);box-shadow:inset 1px 1px 2px var(--dk),inset 0 0 0 1px var(--line)}
+.pt-level i{display:block;height:100%;border-radius:4px;background:var(--mist)}.pt-level.low i{background:var(--hero)}      /* only what runs low is bright */
 .pt-level.past i{background:repeating-linear-gradient(135deg,var(--hero) 0 2px,transparent 2px 6px)}
-@container page (max-width:819px){.pt-left .pt-label{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@container page (min-width:820px){
-  .pt-head,.pt-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.3fr) minmax(0,.65fr) minmax(0,1fr);column-gap:var(--s4)}
-  .pt-head{align-items:end;padding-bottom:var(--s2);color:var(--mist);font-size:17px;line-height:1.25}
-  .pt-row{grid-template-rows:auto auto;padding-block:13px}
-  .pt-pair,.pt-pair>div{display:contents}
-  .pt-row .pt-label{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .pt-what{grid-area:1/1/3/2}
-  .pt-left{grid-area:1/2;text-align:start}.pt-level{grid-area:2/2;margin-inline-end:var(--s4)}
-  .pt-pair>.pt-made>:last-child{grid-area:1/3/3/4}.pt-pair>.pt-by>:last-child{grid-area:1/4/3/5}
-  .pt-pair>.pt-used>:last-child{grid-area:1/5/3/6}.pt-pair>.pt-lasts>:last-child{grid-area:1/6/3/7}
-}
-@media (hover:hover){.pt-row:hover .pt-name,.pt-first:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
+@media (hover:hover) and (pointer:fine){.pt-first:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
 
 /* ---- one product ---- */
-.pt-title{margin-bottom:var(--s4)}
-#v-inventory .pt-title h1{margin:var(--s2) 0 0}
-.pt-item{display:grid;gap:var(--s5)}
-.pt-side{display:grid;align-content:start;gap:var(--s4)}
+.pt-warned{display:flex;align-items:center;gap:var(--s2)}.pt-warned .pt-sign{width:30px}
 .pt-big{margin-bottom:var(--s3);font-size:calc(24px*var(--k));line-height:1.1}
 .pt-big b{font-size:calc(46px*var(--k))}
 .pt-now .pt-level{height:14px;margin:0}
 .pt-state{font-size:calc(21px*var(--k))}
 .pt-facts{margin:0}
-.pt-facts>div{display:flex;justify-content:space-between;gap:var(--s4);padding:11px 0;border-top:1px solid var(--line)}
-.pt-facts>div:last-child{border-bottom:1px solid var(--line)}
-.pt-facts dt{color:var(--mist)}.pt-facts dd{margin:0;font-weight:var(--wb);text-align:end}
+.pt-facts>div{display:flex;justify-content:space-between;gap:var(--s4);padding:7px 0}
+.pt-facts dt{color:var(--mist)}.pt-facts dd{margin:0;font-weight:var(--wb);text-align:end;text-wrap:balance}
+.pt-facts dt{flex:none}
 #v-inventory .pt-part>h2{margin-bottom:var(--s2)}
-.pt-part .lines{border-top:1px solid var(--line)}
+
 .pt-part+.pt-part{margin-top:var(--s5)}
 .pt-pack,.pt-use{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s4);padding:10px 0;line-height:1.4}
 .pt-use>:last-child{flex:none;max-width:55%;justify-content:flex-end;text-align:end}
@@ -108,7 +165,6 @@
 .pt-dates{display:flex;flex-wrap:wrap;gap:0 var(--s4)}
 .pt-dates .mist{font-weight:var(--w)}
 .pt-dish{display:block;font-weight:var(--wb);overflow-wrap:anywhere}
-@container page (min-width:820px){.pt-item{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:calc(2*var(--gap))}}
 
 /* ---- the label ---- */
 .pt-scan{display:grid;gap:var(--s4)}
@@ -163,5 +219,4 @@
 .pt-taken :is(p,.pt-all){flex:1 1 240px;text-align:start}.pt-all{min-height:48px;font:inherit;line-height:inherit}.pt-all u{text-underline-offset:4px}
 .pt-taken .link{min-height:48px}
 .reviewing .pt-taken{display:none}
-@container page (max-width:819px){.pt-pair{column-gap:8px}.pt-pair>div{flex-basis:34%}}
 :root:not(:lang(en)) [data-size=phone] .pt-taken{order:1}      /* longer words: the stars first */
