@@ -170,11 +170,15 @@ async def aside(work, *args):
         _slow.release_on_behalf_of(me)
 
 
-def slow(work):
-    @functools.wraps(work)
-    async def run(**given):
-        return await aside(functools.partial(work, **given))
-    return run
+def slow(route):
+    """@slow(app.get("/x")) is @app.get("/x") for a function that may wait for a model."""
+    def put(work):
+        @functools.wraps(work)
+        async def run(**given):
+            return await aside(functools.partial(work, **given))
+        route(run)
+        return work
+    return put
 
 
 def lang_ok(lang: str) -> str:
@@ -292,8 +296,7 @@ class SignIn(BaseModel):
     credential: str = Field(min_length=20, max_length=5000)
 
 
-@app.post("/api/signin")
-@slow
+@slow(app.post("/api/signin"))
 def sign_in(body: SignIn):
     """What Google's button gave the browser. Answers with the name and the email, or 401."""
     if not config.GOOGLE_CLIENT_ID:
@@ -336,8 +339,7 @@ def usage(response: Response, x_owner_code: str = Header("")):
             "locked": bool(balance and not shown and config.OWNER_CODE), "exhausted": meter.exhausted()}
 
 
-@app.get("/api/strings")
-@slow
+@slow(app.get("/api/strings"))
 def strings(lang: str):
     """Screen text. Hand translations ship with the app; anything missing is translated once and cached.
     "names" is {English: translated} for what is kept in English and only shown in the cook's language, such as "Green chillies"."""
@@ -357,8 +359,7 @@ NOT_FOOD = set("""about aged and beaten big boil boiled broken chopped clove clo
     washed wet whisked with without your""".split())
 
 
-@app.get("/api/recipes")
-@slow
+@slow(app.get("/api/recipes"))
 def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_length=2000)] = ""):
     """The dishes everyone can see. own: ids of recipes that this browser has added, which are only listed for who knows them."""
     if own:
@@ -375,14 +376,12 @@ def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_leng
     return [{"id": r["id"], "name": name, "en": r["name"], **facts(full[r["id"]])} for r, name in zip(found, names)]
 
 
-@app.get("/api/recipes/{rid}")
-@slow
+@slow(app.get("/api/recipes/{rid}"))
 def recipe(rid: str, lang: str = "en-IN"):
     return brain.localise(recipe_or_404(rid), lang_ok(lang))
 
 
-@app.post("/api/speak")
-@slow
+@slow(app.post("/api/speak"))
 def speak(body: Say):
     lang = lang_ok(body.lang)
     with meter.urgent(body.text in brain.WARNED):
@@ -428,8 +427,7 @@ class Step(BaseModel):
     eyes: str = Field("", max_length=600)  # how the step before was seen to finish
 
 
-@app.post("/api/guide")
-@slow
+@slow(app.post("/api/guide"))
 def guide(body: Step):
     """The words for a step. The app asks ahead of time, so nobody waits for this."""
     r = recipe_or_404(body.recipe_id)
@@ -438,8 +436,7 @@ def guide(body: Step):
     return {"say": brain.guide(r, body.step, lang_ok(body.lang), brain.eyes_line(body.eyes, "high"))}
 
 
-@app.post("/api/watch")
-@slow
+@slow(app.post("/api/watch"))
 def watch(body: Frames):
     r = recipe_or_404(body.recipe_id)
     if not 0 <= body.step < len(r["steps"]) or not body.frames:
@@ -451,8 +448,7 @@ class PanPicture(Frames):
     camera: str = Field("", max_length=160, pattern=r"^[\w .,:;()/+-]*$")  # size and name of the headset's camera, for the log
 
 
-@app.post("/api/pan")
-@slow
+@slow(app.post("/api/pan"))
 def pan(body: PanPicture):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -468,8 +464,7 @@ class Adding(Frames):
     items: Items
 
 
-@app.post("/api/added")
-@slow
+@slow(app.post("/api/added"))
 def added(body: Adding):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -481,14 +476,12 @@ class Named(BaseModel):
     items: Items
 
 
-@app.post("/api/name")
-@slow
+@slow(app.post("/api/name"))
 def name(body: Named):
     return {"id": brain.name_added(body.heard, body.items)}
 
 
-@app.post("/api/camera-check")
-@slow
+@slow(app.post("/api/camera-check"))
 def camera_check(body: Frames):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -499,8 +492,7 @@ class Question(Frames):
     question: str = Field(max_length=500)
 
 
-@app.post("/api/look")
-@slow
+@slow(app.post("/api/look"))
 def look(body: Question):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -529,8 +521,7 @@ class Label(BaseModel):
         return out
 
 
-@app.post("/api/inventory/scan")
-@slow
+@slow(app.post("/api/inventory/scan"))
 def scan_label(body: Label):
     """What is printed on a pack. The kitchen stock itself is only in the browser; nothing is kept here."""
     lang_ok(body.lang)
@@ -649,8 +640,7 @@ async def dub(video: UploadFile = File(...), source: str = Form("auto"), lang: s
     return {"job_id": job}
 
 
-@app.get("/api/dub/{job_id}")
-@slow
+@slow(app.get("/api/dub/{job_id}"))
 def dub_status(job_id: str):
     return sv.dub_status(job_id)
 
@@ -779,8 +769,7 @@ class Ask(BaseModel):
     language: str = "en-IN"
 
 
-@app.post("/api/tools/recipe-helpline")
-@slow
+@slow(app.post("/api/tools/recipe-helpline"))
 def recipe_helpline(body: Ask, authorization: str = Header("")):
     require_token(authorization)
     return {"answer": brain.helpline(body.question, lang_ok(body.language))}
