@@ -21,7 +21,8 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
 .key svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #menu{position:fixed;z-index:20;inset:0 auto 0 0;width:min(var(--side),84vw);display:flex;flex-direction:column;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 18px 24px;overflow-y:auto;background:var(--up);box-shadow:8px 0 30px var(--dk);transition:translate .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
 #menu .top{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;padding-left:12px}
-#menu .key{background:none;box-shadow:none}
+#open,#menu .key{background:none;box-shadow:none}#open{margin-left:-14px}      /* flat, as in the app */
+#open:active,#menu .key:active{box-shadow:inset 4px 4px 9px var(--dk),inset -3px -3px 7px var(--lt)}
 #menu li a{display:flex;align-items:center;min-height:50px;padding:0 12px;border-radius:12px}
 #menu li a[aria-current]{background:var(--well);box-shadow:inset 3px 3px 8px var(--dk),inset -2px -2px 5px var(--lt)}
 #menu p{margin:20px 12px 2px;color:var(--mist);font-size:16px}
@@ -42,21 +43,22 @@ section{padding-block:clamp(44px,7vw,92px)}
 .panel>a{height:100%;display:flex;flex-direction:column;align-items:center;padding:0 0 clamp(12px,1.2vw,18px);border-radius:28px}
 .scene{position:relative;display:block;width:100%;aspect-ratio:1/.8;container-type:size}
 .bowl{position:absolute;left:50%;top:50%;width:57cqw;height:auto;translate:-50% -50%}
-.panel .dish{display:grid;place-items:center;flex:1;padding:0 8px;margin-bottom:8px;color:var(--mist);font-size:clamp(16px,1.2vw,18px);line-height:1.2;text-align:center;text-wrap:balance}
+.panel .dish{display:grid;place-items:center;flex:1;padding:0 8px;margin-bottom:10px;font-size:clamp(16px,1.3vw,20px);font-weight:600;line-height:1.2;text-align:center;text-wrap:balance}
 .panel .go{min-width:66%;padding:0 8px}
 .panel>a{transition:box-shadow .25s}
 @media (hover:hover){.panel>a:hover{box-shadow:inset 5px 5px 14px var(--dk),inset -4px -4px 12px var(--lt)}}
 
 /* One more dish, for every kitchen */
 .tea{display:flex;align-items:center;gap:clamp(16px,3vw,40px);margin-top:var(--gap);padding:clamp(14px,1.8vw,24px) clamp(18px,2.6vw,36px);border-radius:28px;box-shadow:9px 9px 22px var(--dk),-7px -7px 18px var(--lt)}
-.tea img{width:clamp(96px,13vw,170px);height:auto;flex:none}.tea span{flex:1;color:var(--mist);line-height:1.35}.tea span b{display:block;color:var(--ink);font-size:clamp(21px,1.9vw,28px)}.tea .go{font-style:normal}
+.tea img{width:auto;height:clamp(96px,10vw,132px);flex:none}.tea span{flex:1;color:var(--mist);line-height:1.35}.tea span b{display:block;color:var(--ink);font-size:clamp(21px,1.9vw,28px)}.tea .go{font-style:normal}.tea .vm{right:-3px;bottom:3px}
+.care{margin-top:var(--gap);color:var(--mist);font-size:16px;line-height:1.4;text-align:center;text-wrap:balance}
 
-/* Each panel starts at its own place. Each ingredient goes round the dish on an oval that never meets it: one sine for left and right, one a quarter behind for up and down.
+/* Each panel starts at its own place. The six ingredients of a dish are one picture, a strip of six. Each goes round the dish on an oval that never meets it: one sine for left and right, one a quarter behind for up and down.
    It is a little smaller at the far side, and it stays upright. */
 .ring,.ring i,.ring img{position:absolute}
 .ring{inset:0}.ring.rest *{animation-play-state:paused}
 .ring i{left:50%;top:50%;width:0;height:0;--at:calc(var(--turn)*(var(--n) + var(--o))/-6);animation:side calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) var(--at) infinite alternate}
-.ring img{width:16cqw;height:16cqw;object-fit:contain;margin:-8cqw;animation:up calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) calc(var(--at) - var(--turn)/4) infinite alternate}
+.ring img{width:16cqw;height:16cqw;object-fit:cover;object-position:calc(var(--n)*20%) 0;margin:-8cqw;animation:up calc(var(--turn)/2) cubic-bezier(.37,0,.63,1) calc(var(--at) - var(--turn)/4) infinite alternate}
 @keyframes side{from{transform:translateX(-42cqw)}to{transform:translateX(42cqw)}}
 @keyframes up{from{transform:translateY(-33cqw) scale(.86) rotate(-7deg)}to{transform:translateY(31cqw) scale(1.06) rotate(7deg)}}
 
@@ -171,9 +173,9 @@ footer b{color:var(--ink)}
   .panel,.panel>a{border-radius:22px}
   .panel>a{padding:0 0 10px}
   .panel .go{min-width:88%;min-height:48px;padding:0 4px;border-radius:14px}
-  .grid{row-gap:12px}.scene{aspect-ratio:1/.83}.panel .dish{margin-bottom:4px;padding:0 2px;line-height:1.1}
+  .grid{row-gap:12px}.scene{aspect-ratio:1/.83}.panel .dish{margin-bottom:4px;font-weight:500;padding:0 2px;line-height:1.1}
   #kitchens{padding-top:0}
-  .tea{border-radius:22px;padding:12px 14px;gap:14px}.tea img{width:84px}.tea .go{min-height:48px;padding:0 16px;border-radius:14px}
+  .tea{border-radius:22px;padding:12px 14px;gap:14px}.tea img{height:88px}.tea .go{min-height:48px;padding:0 16px;border-radius:14px}
   .two{grid-template-columns:1fr}
   .big{width:88px;height:88px;margin:-44px}.big svg{width:40px;height:40px}
   .player .bar{gap:12px}

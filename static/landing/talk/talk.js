@@ -166,7 +166,7 @@
   bar.onkeydown = e => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (by) { e.preventDefault(); bar.value = +bar.value + by; bar.oninput(); } };      // a second at a time
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); });
   new IntersectionObserver(([e]) => { if (!e.isIntersecting) sound.pause(); }, { threshold: .2 }).observe(canvas);
-  const close = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); close.disconnect(); } }, { rootMargin: '600px' }); close.observe(film);
+  const close = new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); close.disconnect(); } }, { rootMargin: '250px' }); close.observe(film);
   new ResizeObserver(() => { if (scene && canvas.clientWidth !== wide) fit(); }).observe(canvas);
   still.addEventListener('change', () => draw(now()));
   film.classList.add('on'); state();

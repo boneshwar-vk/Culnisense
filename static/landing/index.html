@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Culnisense: cook with your hands free</title>
-<meta name="description" content="Culnisense talks you through Indian home cooking, in your language. Hands free: it listens, and it looks at the pan.">
+<meta name="description" content="Culnisense talks you through Indian home cooking, in your language. It reads each step aloud, looks at the pan, and listens once you switch the microphone on.">
 <meta name="theme-color" content="#101B23">
 <script src="/static/rescue.js"></script>
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="/static/landing/paneer-butter-masala/home.webp" imagesrcset="/static/landing/paneer-butter-masala/home-s.webp 320w, /static/landing/paneer-butter-masala/home.webp 560w" imagesizes="(max-width:759px) 27vw, 215px">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="/static/landing/veg-biryani/home.webp" imagesrcset="/static/landing/veg-biryani/home-s.webp 320w, /static/landing/veg-biryani/home.webp 560w" imagesizes="(max-width:759px) 27vw, 215px">
 <link rel="icon" href="/static/pan.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Laila:wght@500;600;700&display=swap">
@@ -17,7 +19,7 @@
 <a class="skip" href="#kitchens">Skip the menu</a>
 
 <header>
-  <button id="open" class="key" type="button" aria-controls="menu" aria-expanded="false" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="open" class="key" type="button" aria-controls="menu" aria-expanded="false" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   <a class="brand" href="/">Culnisense</a>
 </header>
 
@@ -46,20 +48,20 @@
   <section id="kitchens">
     <div class="hello">
       <h1>What will you cook today?</h1>
-      <p>Culnisense reads each step aloud and watches the pan.</p>
+      <p>Six kitchens, one dish from each. Culnisense reads every step aloud and watches the pan.</p>
     </div>
     <ul class="grid">
       <li class="panel">
-        <a href="/dishes/paneer-butter-masala" aria-label="North: paneer butter masala">
+        <a href="/dishes/paneer-butter-masala" aria-label="Paneer butter masala, North kitchen">
           <span class="scene">
-            <img class="bowl" src="/static/landing/paneer-butter-masala/home.webp" alt="" width="560" height="369">
+            <img class="bowl" src="/static/landing/paneer-butter-masala/home.webp" srcset="/static/landing/paneer-butter-masala/home-s.webp 320w, /static/landing/paneer-butter-masala/home.webp 560w" sizes="(max-width:759px) 27vw, 215px" alt="" width="560" height="369" decoding="async" fetchpriority="high">
             <span class="ring" style="--o:0" aria-hidden="true">
-              <i style="--n:0"><img src="/static/landing/home/paneer.webp" alt=""></i>
-              <i style="--n:1"><img src="/static/landing/home/tomato.webp" alt=""></i>
-              <i style="--n:2"><img src="/static/landing/home/cashew.webp" alt=""></i>
-              <i style="--n:3"><img src="/static/landing/home/butter.webp" alt=""></i>
-              <i style="--n:4"><img src="/static/landing/home/chilli.webp" alt=""></i>
-              <i style="--n:5"><img src="/static/landing/home/onion.webp" alt=""></i>
+              <i style="--n:0"><img src="/static/landing/paneer-butter-masala/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:1"><img src="/static/landing/paneer-butter-masala/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:2"><img src="/static/landing/paneer-butter-masala/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:3"><img src="/static/landing/paneer-butter-masala/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:4"><img src="/static/landing/paneer-butter-masala/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:5"><img src="/static/landing/paneer-butter-masala/ring.webp" alt="" width="112" height="112" decoding="async"></i>
             </span><i class="vm" role="img" aria-label="Vegetarian"></i>
           </span>
           <span class="dish">Paneer butter masala</span>
@@ -67,16 +69,16 @@
         </a>
       </li>
       <li class="panel">
-        <a href="/dishes/veg-biryani" aria-label="South: vegetable biryani">
+        <a href="/dishes/veg-biryani" aria-label="Vegetable biryani, South kitchen">
           <span class="scene">
-            <img class="bowl" src="/static/landing/veg-biryani/home.webp" alt="" width="560" height="369">
+            <img class="bowl" src="/static/landing/veg-biryani/home.webp" srcset="/static/landing/veg-biryani/home-s.webp 320w, /static/landing/veg-biryani/home.webp 560w" sizes="(max-width:759px) 27vw, 215px" alt="" width="560" height="369" decoding="async" fetchpriority="high">
             <span class="ring" style="--o:0.37" aria-hidden="true">
-              <i style="--n:0"><img src="/static/landing/home/rice.webp" alt=""></i>
-              <i style="--n:1"><img src="/static/landing/home/carrot.webp" alt=""></i>
-              <i style="--n:2"><img src="/static/landing/home/onion.webp" alt=""></i>
-              <i style="--n:3"><img src="/static/landing/home/cauliflower.webp" alt=""></i>
-              <i style="--n:4"><img src="/static/landing/home/tomato.webp" alt=""></i>
-              <i style="--n:5"><img src="/static/landing/home/mint.webp" alt=""></i>
+              <i style="--n:0"><img src="/static/landing/veg-biryani/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:1"><img src="/static/landing/veg-biryani/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:2"><img src="/static/landing/veg-biryani/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:3"><img src="/static/landing/veg-biryani/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:4"><img src="/static/landing/veg-biryani/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:5"><img src="/static/landing/veg-biryani/ring.webp" alt="" width="112" height="112" decoding="async"></i>
             </span><i class="vm" role="img" aria-label="Vegetarian"></i>
           </span>
           <span class="dish">Vegetable biryani</span>
@@ -84,16 +86,16 @@
         </a>
       </li>
       <li class="panel">
-        <a href="/dishes/sev-tameta" aria-label="Jain: sev tameta, no onion, garlic or potato">
+        <a href="/dishes/sev-tameta" aria-label="Sev tameta, Jain kitchen: no onion, garlic or potato">
           <span class="scene">
-            <img class="bowl" src="/static/landing/sev-tameta/home.webp" alt="" width="560" height="369">
+            <img class="bowl" src="/static/landing/sev-tameta/home.webp" srcset="/static/landing/sev-tameta/home-s.webp 320w, /static/landing/sev-tameta/home.webp 560w" sizes="(max-width:759px) 27vw, 215px" alt="" width="560" height="369" decoding="async">
             <span class="ring" style="--o:0.71" aria-hidden="true">
-              <i style="--n:0"><img src="/static/landing/home/tomato.webp" alt=""></i>
-              <i style="--n:1"><img src="/static/landing/home/sev.webp" alt=""></i>
-              <i style="--n:2"><img src="/static/landing/home/greenchilli.webp" alt=""></i>
-              <i style="--n:3"><img src="/static/landing/home/turmeric.webp" alt=""></i>
-              <i style="--n:4"><img src="/static/landing/home/coriander.webp" alt=""></i>
-              <i style="--n:5"><img src="/static/landing/home/jaggery.webp" alt=""></i>
+              <i style="--n:0"><img src="/static/landing/sev-tameta/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:1"><img src="/static/landing/sev-tameta/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:2"><img src="/static/landing/sev-tameta/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:3"><img src="/static/landing/sev-tameta/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:4"><img src="/static/landing/sev-tameta/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:5"><img src="/static/landing/sev-tameta/ring.webp" alt="" width="112" height="112" decoding="async"></i>
             </span><i class="vm" role="img" aria-label="Vegetarian"></i>
           </span>
           <span class="dish">Sev tameta</span>
@@ -101,16 +103,16 @@
         </a>
       </li>
       <li class="panel">
-        <a href="/dishes/veg-thukpa" aria-label="Northeast: vegetable thukpa">
+        <a href="/dishes/veg-thukpa" aria-label="Vegetable thukpa, Northeast kitchen">
           <span class="scene">
-            <img class="bowl" src="/static/landing/veg-thukpa/home.webp" alt="" width="560" height="369">
+            <img class="bowl" src="/static/landing/veg-thukpa/home.webp" srcset="/static/landing/veg-thukpa/home-s.webp 320w, /static/landing/veg-thukpa/home.webp 560w" sizes="(max-width:759px) 27vw, 215px" alt="" width="560" height="369" decoding="async">
             <span class="ring" style="--o:0.55" aria-hidden="true">
-              <i style="--n:0"><img src="/static/landing/home/noodles.webp" alt=""></i>
-              <i style="--n:1"><img src="/static/landing/home/cabbage.webp" alt=""></i>
-              <i style="--n:2"><img src="/static/landing/home/tomato.webp" alt=""></i>
-              <i style="--n:3"><img src="/static/landing/home/carrot.webp" alt=""></i>
-              <i style="--n:4"><img src="/static/landing/home/ginger.webp" alt=""></i>
-              <i style="--n:5"><img src="/static/landing/home/springonion.webp" alt=""></i>
+              <i style="--n:0"><img src="/static/landing/veg-thukpa/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:1"><img src="/static/landing/veg-thukpa/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:2"><img src="/static/landing/veg-thukpa/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:3"><img src="/static/landing/veg-thukpa/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:4"><img src="/static/landing/veg-thukpa/ring.webp" alt="" width="112" height="112" decoding="async"></i>
+              <i style="--n:5"><img src="/static/landing/veg-thukpa/ring.webp" alt="" width="112" height="112" decoding="async"></i>
             </span><i class="vm" role="img" aria-label="Vegetarian"></i>
           </span>
           <span class="dish">Vegetable thukpa</span>
@@ -118,16 +120,16 @@
         </a>
       </li>
       <li class="panel">
-        <a href="/dishes/pav-bhaji" aria-label="West: pav bhaji">
+        <a href="/dishes/pav-bhaji" aria-label="Pav bhaji, West kitchen">
           <span class="scene">
-            <img class="bowl" src="/static/landing/pav-bhaji/home.webp" alt="" width="560" height="369" loading="lazy">
+            <img class="bowl" src="/static/landing/pav-bhaji/home.webp" srcset="/static/landing/pav-bhaji/home-s.webp 320w, /static/landing/pav-bhaji/home.webp 560w" sizes="(max-width:759px) 27vw, 215px" alt="" width="560" height="369" decoding="async" loading="lazy">
             <span class="ring" style="--o:0.18" aria-hidden="true">
-              <i style="--n:0"><img src="/static/landing/home/pav.webp" alt="" loading="lazy"></i>
-              <i style="--n:1"><img src="/static/landing/home/capsicum.webp" alt="" loading="lazy"></i>
-              <i style="--n:2"><img src="/static/landing/home/tomatohalf.webp" alt="" loading="lazy"></i>
-              <i style="--n:3"><img src="/static/landing/home/butter.webp" alt="" loading="lazy"></i>
-              <i style="--n:4"><img src="/static/landing/home/peas.webp" alt="" loading="lazy"></i>
-              <i style="--n:5"><img src="/static/landing/home/potato.webp" alt="" loading="lazy"></i>
+              <i style="--n:0"><img src="/static/landing/pav-bhaji/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:1"><img src="/static/landing/pav-bhaji/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:2"><img src="/static/landing/pav-bhaji/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:3"><img src="/static/landing/pav-bhaji/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:4"><img src="/static/landing/pav-bhaji/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:5"><img src="/static/landing/pav-bhaji/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
             </span><i class="vm" role="img" aria-label="Vegetarian"></i>
           </span>
           <span class="dish">Pav bhaji</span>
@@ -135,16 +137,16 @@
         </a>
       </li>
       <li class="panel">
-        <a href="/dishes/aloo-chaat" aria-label="Chaat: aloo chaat">
+        <a href="/dishes/aloo-chaat" aria-label="Aloo chaat, chaat kitchen">
           <span class="scene">
-            <img class="bowl" src="/static/landing/aloo-chaat/home.webp" alt="" width="560" height="369" loading="lazy">
+            <img class="bowl" src="/static/landing/aloo-chaat/home.webp" srcset="/static/landing/aloo-chaat/home-s.webp 320w, /static/landing/aloo-chaat/home.webp 560w" sizes="(max-width:759px) 27vw, 215px" alt="" width="560" height="369" decoding="async" loading="lazy">
             <span class="ring" style="--o:0.86" aria-hidden="true">
-              <i style="--n:0"><img src="/static/landing/home/potato.webp" alt="" loading="lazy"></i>
-              <i style="--n:1"><img src="/static/landing/home/pomegranate.webp" alt="" loading="lazy"></i>
-              <i style="--n:2"><img src="/static/landing/home/greenchutney.webp" alt="" loading="lazy"></i>
-              <i style="--n:3"><img src="/static/landing/home/sev.webp" alt="" loading="lazy"></i>
-              <i style="--n:4"><img src="/static/landing/home/onion.webp" alt="" loading="lazy"></i>
-              <i style="--n:5"><img src="/static/landing/home/tamarind.webp" alt="" loading="lazy"></i>
+              <i style="--n:0"><img src="/static/landing/aloo-chaat/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:1"><img src="/static/landing/aloo-chaat/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:2"><img src="/static/landing/aloo-chaat/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:3"><img src="/static/landing/aloo-chaat/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:4"><img src="/static/landing/aloo-chaat/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
+              <i style="--n:5"><img src="/static/landing/aloo-chaat/ring.webp" alt="" width="112" height="112" decoding="async" loading="lazy"></i>
             </span><i class="vm" role="img" aria-label="Vegetarian"></i>
           </span>
           <span class="dish">Aloo chaat</span>
@@ -152,14 +154,15 @@
         </a>
       </li>
     </ul>
-    <a class="tea" href="/dishes/tea"><i class="shot"><img src="/static/landing/tea/cup.webp" alt="" width="877" height="679"><i class="vm" role="img" aria-label="Vegetarian"></i></i><span><b>Tea</b>Four steps, ten minutes</span><i class="go">Make tea</i></a>
+    <a class="tea" href="/dishes/tea"><i class="shot"><img src="/static/landing/tea/chai-s.webp" alt="" width="230" height="324" loading="lazy" decoding="async"><i class="vm" role="img" aria-label="Vegetarian"></i></i><span><b>Tea</b>Four steps, ten minutes</span><i class="go">Make tea</i></a>
+    <p class="care">Culnisense cannot detect gas or fire. Please stay with the stove.</p>
   </section>
 
   <section id="how" class="two">
     <div>
       <h2>How does the kitchen work?</h2>
       <h3>Your hands stay in the kitchen</h3>
-      <p>Put the phone where it can see the pan. Culnisense speaks each step, looks at how the food is coming along, and tells you when it is done. You only talk to it.</p>
+      <p>Put the phone where it can see the pan. Culnisense speaks each step, looks at how the food is coming along, and tells you when it is done. Tap the microphone once, and you can talk to it while you stir.</p>
       <a class="go" href="/app">Try now</a>
     </div>
     <div id="film" role="group" aria-label="A cook and Culnisense, with sound">
@@ -216,12 +219,12 @@
   <section id="faqs">
     <h2>FAQs</h2>
     <div>
-    <details><summary>What is Culnisense?</summary><p>A cooking companion that talks. It reads you one step at a time, watches the pan through the camera and answers while you cook.</p></details>
-    <details><summary>Do I have to touch the phone?</summary><p>Only once, to begin. After that you speak: say <b>next</b>, <b>repeat</b> or <b>stop</b>, or ask anything.</p></details>
+    <details><summary>What is Culnisense?</summary><p>A cooking companion that talks. It reads you one step at a time, watches the pan through the camera and answers your questions while you cook.</p></details>
+    <details><summary>Do I have to touch the phone?</summary><p>You start with a tap, and every step has its buttons. If your hands are busy, tap the microphone at the foot of the page once, or switch on Voice control in the inventory. From then on say <b>next</b>, <b>repeat</b> or <b>stop</b>, or ask anything, until you switch it off or close the app.</p></details>
     <details><summary>Which languages can I speak?</summary><p>English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. There is nothing to choose. It answers in the language you use. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/sarvam_api.py">app/sarvam_api.py</a>.</p></details>
     <details><summary>How does it know that a step is done?</summary><p>It looks at the food, not at the clock. When it cannot tell, because of steam for example, it says so and asks you to look. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/brain.py">app/brain.py</a>.</p></details>
     <details><summary>Can I cook my own recipe?</summary><p>Yes. Type it, paste it, say it, or give a photo or a PDF. It becomes a dish with steps.</p></details>
-    <details><summary>What happens to the camera picture and my voice?</summary><p>They are sent to be understood and are not saved. Your chats, your saved dishes and your inventory stay in your browser. A recipe you add is kept on our server, private to its link. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/static/records.js">static/records.js</a> and <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/store.py">app/store.py</a>.</p></details>
+    <details><summary>What happens to the camera picture and my voice?</summary><p>The microphone is off until you switch it on. What you say and what the camera sees are sent to be understood and are not saved. Your chats, your saved dishes and your inventory stay in your browser. A recipe you add is kept on our server, private to its link. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/static/records.js">static/records.js</a> and <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/store.py">app/store.py</a>.</p></details>
     <details><summary>Can I leave the stove alone?</summary><p>No. It warns you when it sees smoke or a pan boiling over, but it can miss things. Please stay near the flame.</p></details>
     <details><summary>Is it open source?</summary><p>Yes, under the MIT licence. You can read the code, use it, change it and run your own: <a href="https://github.com/boneshwar-vk/Culnisense">github.com/boneshwar-vk/Culnisense</a>.</p></details>
     </div>
