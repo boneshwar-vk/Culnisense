@@ -440,7 +440,13 @@
   "invwatch": "Dates to watch",
   "invpastwhat": "Past its date. Check it before you decide. If you are not sure, throw it away.",
   "invstart": "The inventory can keep count of what is left in your kitchen.",
-  "invopen": "Open the inventory"
+  "invopen": "Open the inventory",
+  "off": "Voice is off",
+  "voicetap": "Tap the signal to talk to me again.",
+  "voiceoff": "Switch the voice off",
+  "voiceon": "Switch the voice on",
+  "sayopen": "Say “open the inventory”, “South Indian food” or the name of a dish.",
+  "sayshelf": "Say “open the milk products”, “what is expired” or “go back”."
  },
  "kn": {
   "title": "Culnisense",

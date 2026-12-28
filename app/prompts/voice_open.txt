@@ -1,0 +1,6 @@
+Nothing is cooking now, so there is one more intent:
+- open: they want to see a page of this app, not cook or ask something. Put its key in "place".
+Keys: home, search, saved, profile, new, inventory (all they have at home), back, down (scroll), up.
+Shelves of the inventory: inventory:masala, inventory:dals, inventory:grains (rice, atta), inventory:dairy (milk products), inventory:vegetables, inventory:fruits, inventory:oils, inventory:dryfruits, inventory:more (tea, sugar), inventory:first (what has expired or must be used soon), inventory:scan (photograph a packet).
+Lists of dishes: group:south, group:north, group:west, group:east, group:jain, group:street, group:vrat (fasting), group:sweets, group:breakfast, group:rice, group:curries, group:teatime, group:under15, group:alldishes.
+One dish by its name is choose, never open. You cannot see their inventory, so "how much milk is left" or "do I have tomatoes" is open too, with the shelf it stands on. Two places in one sentence: the last one.

@@ -229,8 +229,8 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 .wave i:is(:nth-child(1),:nth-child(5)){--a:.42;animation-delay:-.7s}
 .wave i:is(:nth-child(2),:nth-child(4)){--a:.72;animation-delay:-.35s}
 #hearbar .wave{flex:none;position:relative;width:92px;height:72px;border-radius:14px;color:var(--hero);background:var(--slab);box-shadow:inset 0 0 0 2.5px var(--hero)}
-#hearbar[data-state=micoff] .wave{color:var(--mist);box-shadow:inset 0 0 0 2.5px var(--frost)}
-#hearbar[data-state=micoff] .wave i{height:var(--bw)}
+#hearbar:is([data-state=micoff],[data-state=off]) .wave{color:var(--mist);box-shadow:inset 0 0 0 2.5px var(--frost)}
+#hearbar:is([data-state=micoff],[data-state=off]) .wave i{height:var(--bw)}
 [data-state=listening] .wave i,#begin .wave i{animation:calm 1.5s cubic-bezier(.45,0,.55,1) infinite alternate}
 [data-state=hearing] .wave i{transform:scaleY(calc(.2 + var(--v,0)*var(--a)*.8));transition:transform .1s linear}
 #hearbar:is([data-state=hearing],[data-state=speaking]) .wave{background:var(--hero);color:var(--hero-ink)}
@@ -239,6 +239,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 [data-state=thinking] .wave i{width:calc(2*var(--bw));height:calc(2*var(--bw));border-radius:50%;transform:none;animation:think 1.2s var(--ease) infinite}
 [data-state=thinking] .wave i:nth-child(1){animation-delay:0s}[data-state=thinking] .wave i:nth-child(2){animation-delay:.16s}[data-state=thinking] .wave i:nth-child(3){animation-delay:.32s}
 [data-state=thinking] .wave i:nth-child(n+4){display:none}
+#ears{padding:0;transition:box-shadow .2s}#ears:hover{box-shadow:inset 0 0 0 3.5px var(--hero)}#hearbar[data-state=off] .wave i{transform:none}
 #hearbar[data-state=paused] .wave{color:var(--mist);box-shadow:inset 0 0 0 2.5px var(--frost)}
 [data-state=paused] .wave i{width:calc(1.5*var(--bw));height:calc(.72*var(--bh));border-radius:3px;transform:none}
 [data-state=paused] .wave i:nth-child(odd){display:none}
@@ -264,7 +265,7 @@ footer{flex:none;display:flex;align-items:center;gap:var(--s4);padding:22px 0}
 [data-view=new][data-screen=home] #askt{display:block;font-size:calc(clamp(30px,4.6cqw,54px)*var(--k))}
 [data-view=new][data-screen=home] #micstate{margin-top:var(--s2);font-size:30px}
 [data-view=new][data-screen=home] :is(#heardtext,#hint){margin-top:2px;font-size:20px}
-[data-view=new][data-screen=home] #hearbar[data-state=micoff] .wave{background:var(--slab);color:var(--mist)}
+[data-view=new][data-screen=home] #hearbar:is([data-state=micoff],[data-state=off]) .wave{background:var(--slab);color:var(--mist)}
 [data-view=new][data-screen=home] #hearbar[data-state=hearing] .wave::after{box-shadow:0 0 0 calc(3px + 13px*var(--v,0)) var(--frost)}   /* a ring that grows with the voice */
 @container mid (min-width:900px) and (min-height:820px){
   [data-view=new][data-screen=home]:not(.scrolled) #hearbar .wave{--bw:11px;--bh:84px;width:176px;height:176px;gap:10px}

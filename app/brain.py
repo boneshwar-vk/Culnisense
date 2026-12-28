@@ -3,7 +3,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 import hashlib, json, threading, uuid
-from . import config, notes, sarvam_api as sv, store, trace
+from . import config, notes, places, sarvam_api as sv, store, trace
 from .prompts import load
 
 LANG_NAMES = {"kn-IN": "Kannada", "ta-IN": "Tamil", "hi-IN": "Hindi", "en-IN": "English", "te-IN": "Telugu",
@@ -121,10 +121,10 @@ def ready(recipe: dict) -> dict:
 
 
 INTENTS = {"choose", "start", "next", "previous", "repeat", "wait", "resume", "stop", "yes", "no", "look", "cue",
-           "question", "ignore"}
+           "question", "ignore"}         # and "open", while nothing is cooking
 # Only these say something in a language. The rest are commands and fillers ("next", "yes", "okay"), which people
 # borrow from other languages, so they never change the language of the conversation.
-CONTENT = {"choose", "look", "cue", "question"}
+CONTENT = {"choose", "look", "cue", "question", "open"}
 
 
 # Whole phrases only, so ordinary talk in the kitchen never skips a step.
@@ -191,11 +191,12 @@ def eyes_line(seen: str, sure: str, age: int = 0) -> str:
 
 
 def converse(text: str, tag: str | None, confidence: float | None, current: str, recipe: dict | None, step: int,
-             eyes: str = "", talk: str = "") -> dict:
+             eyes: str = "", talk: str = "", page: str = "") -> dict:
     """What the user wants, and the language to answer in. current is the language of the conversation so far."""
     lang, detected = spoken_language(tag, confidence, current)
-    out = understand(text, lang, recipe, step, eyes, talk)
-    if out["intent"] not in CONTENT:
+    out = understand(text, lang, recipe, step, eyes, talk, page, current)
+    short = out["intent"] == "open" and len(places.plain(text)) < 3 and not places.INDIC.search(text)      # "inventory, please" is said in every language
+    if out["intent"] not in CONTENT or short:
         if lang != current:
             trace.add("App decision", "language router", f'"{text}" is a command, tagged {lang}', f"language stays: {current}")
         lang, detected = current, False
@@ -227,14 +228,47 @@ def in_script_or_translated(reply: str, lang: str) -> str:
     return out
 
 
-def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "") -> dict:
+_place_names: dict[str, dict[str, str]] = {}
+
+
+def place_names(lang: str) -> dict[str, str]:
+    """The names on the shelves and lists as this cook sees them, as far as they are translated already."""
+    if lang == "en-IN" or lang in _place_names:
+        return _place_names.get(lang, {})
+    texts = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))
+    said = {k: texts.get(lang[:2], {}).get(k) or store.peek(f"tr|{lang}|{texts['en'][k]}") for k in places.LABELS.values() if k in texts["en"]}
+    names = places.labels(said)
+    if all(said.values()):
+        _place_names[lang] = names
+    return names
+
+
+def listening(free: bool) -> str:
+    """The prompt for what was heard. Pages can be opened by voice while nothing is on the stove, so only then it knows about them."""
+    prompt = load("voice", "voice_listen")
+    if not free:
+        return prompt
+    head, tail = prompt.rsplit("Output JSON only", 1)
+    return head + load("voice_open") + "\n\nOutput JSON only" + tail.replace("|ignore", "|open|ignore").replace('"dish": str,', '"dish": str, "place": str,')
+
+
+def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "", page: str = "", current: str = "") -> dict:
+    """page: where the cook is in the app, such as "inventory:dairy", and "cooking" while a pan is on."""
     quick = quick_command(text) if recipe else ""
     if quick:
         trace.add("App decision", "instant command, no model call", f'heard: "{text}"', f"intent: {quick}")
         return {"intent": quick, "dish": "", "reply": ""}
-    out = sv.chat_json(load("voice", "voice_listen"), situation(recipe, step, lang, eyes, text, talk) + f"User said: {text}")
+    place = places.find(text, page, {**place_names(current or lang), **place_names(lang)})
+    if place and (page != "cooking" or place in ("inventory", "home")):      # at the stove "what do I use first?" is about the pan
+        trace.add("App decision", "open a page, no model call", f'heard: "{text}"', f"page: {place}")
+        return {"intent": "open", "dish": "", "place": place, "reply": ""}
+    free = bool(page) and page != "cooking"
+    out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk) + (f"Page now: {page}\n" if free else "") + f"User said: {text}")
     intent, dish, reply = (v if isinstance(v := out.get(k), str) else "" for k in ("intent", "dish", "reply"))
     intent = intent.strip().lower()
+    if free and intent == "open" and (place := places.known(str(out.get("place") or ""))):
+        trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: open, page: {place}")
+        return {"intent": "open", "dish": "", "place": place, "reply": ""}
     if intent not in INTENTS:  # the model strayed from the list: still give its answer, if it wrote one
         intent = "question" if reply else "ignore"
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))

@@ -1,6 +1,6 @@
 // Hands-free microphone (with simple voice detection) and speaker.
 const Voice = (() => {
-  let ctx, onSpeech, onMeter = () => {}, playing = null, queue = Promise.resolve(), generation = 0, capture = null;
+  let ctx, onSpeech, onMeter = () => {}, playing = null, queue = Promise.resolve(), generation = 0, capture = null, mic = null, on = true;
 
   function toWav(chunks, rate) {                      // 16 kHz mono PCM, works on iPhone too
     const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
@@ -36,12 +36,14 @@ const Voice = (() => {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    mic = stream; hearing();
     const source = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1);
     let chunks = [], pre = [], quiet = 0, loud = 0, noise = 0.01, during = false;
     node.onaudioprocess = e => {
       const data = new Float32Array(e.inputBuffer.getChannelData(0));
       const level = Math.sqrt(data.reduce((s, x) => s + x * x, 0) / data.length);
       if (capture) { capture.push(data); onMeter(level, 'hearing'); return; }   // dictation records everything
+      if (!on) { chunks = []; pre = []; loud = quiet = 0; onMeter(0, playing ? 'speaking' : 'off'); return; }      // switched off by the cook
       // While the app is talking, require a louder voice so it does not hear itself.
       const threshold = Math.max(noise * 3, 0.02) * (playing ? 2.5 : 1);
       if (level > threshold) { if (!chunks.length) { chunks = [...pre]; during = !!playing; } loud++; quiet = 0; }
@@ -56,6 +58,9 @@ const Voice = (() => {
     };
     source.connect(node); node.connect(ctx.destination);
   }
+
+  // Switched off, the microphone itself gives nothing but silence, except while a recipe is dictated.
+  function hearing() { if (mic) mic.getAudioTracks().forEach(t => { t.enabled = on || capture !== null; }); }
 
   function stop() { generation++; if (playing) { try { playing.stop(); } catch (_) {} playing = null; } queue = Promise.resolve(); }
 
@@ -78,8 +83,11 @@ const Voice = (() => {
 
   return {
     init, play, stop, alarm,
-    startCapture: () => { capture = []; },
-    endCapture: () => { const c = capture || []; capture = null; return toWav(c, ctx.sampleRate); },
+    startCapture: () => { capture = []; hearing(); },
+    endCapture: () => { const c = capture || []; capture = null; hearing(); return toWav(c, ctx.sampleRate); },
+    listen: yes => { on = !!yes; hearing(); },
+    get listening() { return on; },
+    get ready() { return mic !== null; },
     get capturing() { return capture !== null; }
   };
 })();

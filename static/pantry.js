@@ -605,5 +605,12 @@ const Pantry = (() => {
     slot.replaceChildren(text, button('link', 'taken', () => { Stock.undo(last.chat); last.back = true; line(); $('again').focus({ preventScroll: true }); }, S.t.undo));
   }
   for (const e of ['c-step', 'c-screen', 'c-language']) addEventListener(e, finished);
-  return { draw };
+  // For the voice (steer.js): the page is opened as with a tap, and what a cook who cannot look wants to know about it.
+  function go(at) { if (at === 'scan') { from = ''; return begin('scan'); } if (!here() || arg() !== at) open(at); else draw(); }
+  function say(at) {
+    const items = at === 'first' ? Stock.all().filter(wants) : at ? Stock.inCat(at) : Stock.all(), dates = tally(items).map(([, n, k]) => `${number(n)} ${S.t[k]}`).join(', ');
+    if (at === 'first') return `${S.t.invwatch}. ${dates || S.t.invcalm}`;
+    return at ? `${shelf(at)}. ${items.length ? [count(items.length), needs(items)].filter(Boolean).join(', ') : S.t.invnone}` : `${S.t.inventory}. ${items.length ? dates || S.t.invcalm : S.t.invempty}`;
+  }
+  return { draw, go, say };
 })();

@@ -25,10 +25,10 @@ let painted = '';
 function setMic(state = S.mic) {
   S.mic = state;
   const cooking = S.screen === 'cooking', held = cooking && S.paused && !S.finished;
-  const now = [state, held, $('unsure').hidden, S.finished, S.screen, S.lang, !!S.t.what].join();
+  const now = [state, held, $('unsure').hidden, S.finished, S.screen, S.view, S.lang, !!S.t.what].join();
   if (now === painted) return;
   painted = now;
-  const shown = held && ['listening', 'micoff'].includes(state) ? 'paused' : state;
+  const shown = held && ['listening', 'micoff', 'off'].includes(state) ? 'paused' : state;
   $('hearbar').dataset.state = shown;
   $('micstate').textContent = (shown === 'paused' ? S.t.onhold : S.t[state]) || '';
   document.body.dataset.screen = S.screen;
@@ -38,8 +38,8 @@ function setMic(state = S.mic) {
   if (S.paused) $('warn').hidden = $('unsure').hidden = true;             // the cook has answered it
   if (cooking) showSight();
   if (S.screen === 'camera') $('start').textContent = (S.t.startstep || '').replace(/\p{Nd}+/u, String(S.from + 1));
-  $('hint').textContent = (held ? S.t.sayresume : cooking && !$('unsure').hidden ? S.t.yesno : state === 'micoff' || S.finished ? '' : cooking ? S.t.cmds
-    : { confirm: S.t.saystart, camera: S.t.camsay, home: S.t.anylang }[S.screen]) || '';
+  $('hint').textContent = (held ? S.t.sayresume : cooking && !$('unsure').hidden ? S.t.yesno : state === 'off' ? S.t.voicetap : state === 'micoff' || S.finished ? '' : cooking ? S.t.cmds
+    : { confirm: S.t.saystart, camera: S.t.camsay, home: { browse: S.t.sayopen, inventory: S.t.sayshelf }[S.view] || S.t.anylang }[S.screen]) || '';
 }
 function meter(level, state) {
   if (state === 'hearing') $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
@@ -662,12 +662,12 @@ async function heard(wav, whileSpeaking) {
   thinking++;
   try {
     out = await api('/api/listen', { wait: 25000, ...form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
-      talk: S.talk.join('\n'), ...eyes }) });
+      talk: S.talk.join('\n'), page: Steer.page(), ...eyes }) });
   } catch (e) { return notice(e.message); }
   finally { thinking--; }
   S.said = out.heard; showHeard();
   // While the app is talking only "stop", "wait" and real questions ("it's burning!") count.
-  if (whileSpeaking && !['stop', 'wait'].includes(out.intent) && (out.intent !== 'question' || ownVoice(out.heard))) return;
+  if (whileSpeaking && !['stop', 'wait'].includes(out.intent) && (!['question', 'open'].includes(out.intent) || ownVoice(out.heard))) return;
   S.heard = out.heard;
   const i = out.intent;
   if (left()) {                                      // said about a dish that is closed now: only "stop" still counts
@@ -678,10 +678,10 @@ async function heard(wav, whileSpeaking) {
   Records.line('you', out.heard);
   const halt = i === 'stop' || i === 'wait';
   if (halt) { Voice.stop(); S.paused = true; stops = ++S.stops; }   // before anything that can take time
-  const lang = out.lang, run = S.run, screen = S.screen, content = ['choose', 'look', 'cue', 'question'].includes(i);
+  const lang = out.lang, run = S.run, screen = S.screen, content = ['choose', 'look', 'cue', 'question', 'open'].includes(i);
   if (content) {
     if (turn < S.applied) return;                    // out of date
-    if (i === 'choose' && screen === 'cooking' && !S.finished) return sayKey('midcook');   // never drop a dish half way
+    if ((i === 'choose' || i === 'open') && screen === 'cooking' && !S.finished) return sayKey('midcook');   // never drop a dish half way
     S.applied = turn; remember('Cook', out.heard);
   }
   const ready = setLanguage(out.detected ? lang : S.want);      // only content is ever "detected"; the rest keeps the language
@@ -689,6 +689,8 @@ async function heard(wav, whileSpeaking) {
   if ((i === 'next' || i === 'previous') && from !== S.run) return;   // the step already moved while this was being heard
   if (i === 'resume' && S.finished) return;
   if (i === 'resume') { S.paused = false; S.alerted = 0; }              // watch the pan again at once
+  if (i === 'open') return Steer.open(out.place, ready);
+  if (i === 'previous' && S.screen !== 'cooking') return Steer.open('back');
   const dish = i === 'choose' && out.matches && out.matches[0];
   const loading = dish && fetchRecipe(dish.id, lang);   // loads alongside the language, not after it
   if (loading) loading.catch(() => {});                 // openRecipe reports it
@@ -794,7 +796,7 @@ $('begin').onclick = async () => {
   if (S.begun) return; S.begun = true;
   const open = () => { $('begin').hidden = true; };
   if (S.t.what) open(); else booted.then(open);
-  try { await Voice.init(heard, meter); } catch (e) { setMic('micoff'); notice(S.t.nomic); }
+  try { await Voice.init(heard, meter); Ears.start(); } catch (e) { setMic('micoff'); notice(S.t.nomic); }
   const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
   awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
   await booted;

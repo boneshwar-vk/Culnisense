@@ -269,8 +269,8 @@ def speak(body: Say):
 
 @app.post("/api/listen")
 async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0),
-                 eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form("")):
-    """lang is the language of the conversation so far. eyes is what the camera model saw last, talk the last few lines.
+                 eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form(""), page: str = Form("")):
+    """lang is the language of the conversation so far. eyes is what the camera model saw last, talk the last few lines, page where the cook is.
     The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
@@ -282,7 +282,7 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
             return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
         out = brain.converse(text, speech["tag"], speech["confidence"], lang,
                              store.get(recipe_id) if recipe_id else None, max(step, 0),
-                             brain.eyes_line(eyes, eyes_sure, eyes_age), " / ".join(talk.split("\n"))[-900:])
+                             brain.eyes_line(eyes, eyes_sure, eyes_age), " / ".join(talk.split("\n"))[-900:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "")
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}
