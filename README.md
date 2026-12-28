@@ -265,7 +265,7 @@ said. The counts are kept in memory, so they start again when the server restart
 | `BUDGET_RUPEES` | `50/200/1000` | Rupees for the calls with a known price in `app/prices.json` |
 | `BUDGET_URGENT` | `120/400/2000` | Warnings about the pan, which are spoken even when talking has used up its budget |
 | `BUDGET_SCAN`, `BUDGET_IMPORT`, `BUDGET_DUB`, `BUDGET_AGENT` | `12/40/300`, `6/20/100`, `2/4/10`, `20/60/200` | Packs read, recipes added, videos dubbed, questions to the voice agent |
-| `BUDGET_PEOPLE` | `10` | How many visitors one internet address may count for, such as people on one wifi |
+| `BUDGET_PEOPLE` | `10` | How many visitors one internet address may count for, such as people on one wifi, but never more than half of the site's day |
 | `RATE_LIMIT_PER_MIN`, `ADDRESS_LIMIT_PER_MIN` | `90`, `600` | Requests in a minute from one open page, and from one address |
 | `SARVAM_AT_ONCE` | `20` | Calls to Sarvam under way at the same time. Beyond that the answer is "busy", and pages still open |
 
