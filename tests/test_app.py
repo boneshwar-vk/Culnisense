@@ -387,6 +387,20 @@ class Showcase(unittest.TestCase):
         self.assertEqual(self.ask("/api/name", {"id": "butter"}, heard="vennai", items=body["items"])[0].json(), {"id": "butter"})
         self.assertEqual(self.ask("/api/name", {"id": "gold"}, heard="thangam", items=body["items"])[0].json(), {"id": ""})
 
+    def test_the_server_takes_every_step_as_the_page_sends_it(self):
+        import re
+        js = (config.ROOT / "static" / "xr" / "xr.js").read_text(encoding="utf-8")
+        looks = dict(re.findall(r"(\w+): \['[^']+', '([^']+)'\]", js[js.index("const LOOKS"):js.index("const put =")]))
+        for beats in ("PANEER", "CHAI"):
+            part = js[js.index(f"const {beats} = ["):]
+            steps = {}
+            for step, thing in re.findall(r"\{ s: (\d), add: '(\w+)'", part[:part.index("\n];")]):
+                steps.setdefault(step, {})[thing] = looks[thing]
+            self.assertGreater(len(steps), 1)
+            for items in steps.values():
+                r, _ = self.ask("/api/added", {"held": "", "in_pan": [], "sure": "high"}, lang="en-IN", frames=["data:image/jpeg;base64,AAAA"], items=items)
+                self.assertEqual(r.status_code, 200, r.text)
+
     def test_the_pan_is_found_and_followed(self):
         import json, subprocess
         out = json.loads(subprocess.run(["node", str(config.ROOT / "tests" / "pan" / "check.mjs")], capture_output=True, text=True, check=True).stdout)

@@ -350,7 +350,7 @@ def pan(body: PanPicture):
     return out
 
 
-Items = Annotated[dict[Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")], Annotated[str, Field(max_length=60)]], Field(min_length=1, max_length=10)]
+Items = Annotated[dict[Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")], Annotated[str, Field(max_length=120)]], Field(min_length=1, max_length=10)]
 
 
 class Adding(Frames):
