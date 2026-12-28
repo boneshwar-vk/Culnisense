@@ -8,7 +8,7 @@ const Steer = (() => {
 
   // Where the cook is, for the server: "rice" is a shelf in front of the inventory, and a list of dishes on the other pages.
   function page() {
-    if (S.screen === 'cooking') return S.finished ? 'done' : S.paused ? 'cooking:held' : $('unsure').hidden ? 'cooking' : 'cooking:unsure';
+    if (S.screen === 'cooking') return S.finished ? 'done' : S.paused ? 'cooking:held' : $('askbox').hidden ? 'cooking' : 'cooking:unsure';
     if (S.screen !== 'home') return S.screen === 'add' ? 'add' : 'dish';
     const over = Way.overs().at(-1), arg = ['inventory', 'group', 'plan'].includes(S.view) && S.arg;
     return S.view + (over ? over.reel ? ':reel' : ':pin' : arg ? ':' + arg.split(':')[0] : '');

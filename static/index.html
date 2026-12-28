@@ -123,9 +123,9 @@
             <p id="just" role="status" hidden></p>
             <div class="prog"><span id="stepno"></span><span id="stepmin"></span><div id="bar" aria-hidden="true"></div></div>
             <h1 id="blind" role="status" hidden></h1>
-            <div id="unsure" hidden><h1><span data-t="cant"></span>. <span data-t="isdone"></span></h1><p data-t="stir"></p></div>
             <h1 id="now" aria-live="polite"></h1>
             <p id="cue" hidden><b data-t="lookfor"></b> <span id="cuetext"></span></p>
+            <div id="askbox" hidden><h1 id="askline" role="status"></h1><div class="pair"><button class="soft" id="askno" type="button" data-t="no"></button><button class="soft primary" id="askyes" type="button" data-t="yes"></button></div></div>
           </section>
           <div id="warn" role="alert" hidden>
             <svg class="tri" viewBox="0 0 60 54" aria-hidden="true"><path d="M30 5 55 49H5Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/><path class="bang" d="M30 20v13M30 42v.5" stroke-width="6" stroke-linecap="round"/></svg>
@@ -143,9 +143,7 @@
       <div id="acts">
         <button class="soft" id="stop"></button>
         <button class="soft" id="repeat" data-t="rep"></button>
-        <button class="soft" id="no" data-t="no"></button>
         <button class="soft primary" id="next" data-t="nextshort"></button>
-        <button class="soft primary" id="yes" data-t="yes"></button>
         <button class="soft primary" id="tocamera" data-t="start"></button>
         <button class="soft primary" id="start"></button>
         <button class="soft primary" id="again" data-go="home" data-t="again"></button>
@@ -170,6 +168,8 @@
 <script src="/static/audio.js"></script>
 <script src="/static/records.js"></script>
 <script src="/static/stock.js"></script>
+<script src="/static/chef.js"></script>
+<script src="/static/barge.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/added.js"></script>
 <script src="/static/kitchens.js"></script>
