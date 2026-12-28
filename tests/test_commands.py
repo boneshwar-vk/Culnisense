@@ -5,6 +5,9 @@ from app import brain
 
 class Commands(unittest.TestCase):
     def test_whole_phrases_only(self):
+        with mock.patch.object(brain.sv, "chat_json", side_effect=AssertionError("asked the model")):
+            for okay in ("Okay.", "சரி", "हाँ", "ಸರಿ", "అవును", "અચ્છા"):
+                self.assertEqual(brain.understand(okay, "en-IN", brain.store.get("tea"), 1, page="cooking")["intent"], "yes", okay)
         self.assertEqual(brain.quick_command("Next."), "next")
         self.assertEqual(brain.quick_command("How should it look?"), "cue")
         self.assertEqual(brain.quick_command("அடுத்து"), "next")

@@ -190,6 +190,7 @@ COMMANDS = {
     "resume": "continue|resume",
     "cue": "how should it look|what should it look like|what do i look for",
 }
+OKAY = {tuple(places.plain(w)) for w in ("ok|okay|yes|yeah|sure|sari|haan|theek hai|हाँ|हां|हाँ जी|ठीक है|अच्छा|हो|बरं|ठीक आहे|சரி|ஆமா|ஆமாம்|ಸರಿ|ಹೌದು|సరే|అవును|ശരി|അതെ|হ্যাঁ|ঠিক আছে|અચ્છા|હા|બરાબર|ਹਾਂ|ਠੀਕ ਹੈ|ହଁ|ଠିକ୍ ଅଛି").split("|")}
 # Only while nothing is cooking: at the stove "start" could mean the flame
 START = "start|start cooking|start the cooking|let's start|lets start|let's cook|cook this|cook it|cook this dish|make this"
 COMMANDS, START = ({tuple(places.plain(p)): intent for intent, said in table.items() for p in said.split("|")} for table in (COMMANDS, {"start": START}))
@@ -349,6 +350,8 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     stove = page.startswith("cooking")
     free = bool(page) and not stove
     quick = quick_command(text, free) if recipe or free else ""
+    if stove and not quick and tuple(places.plain(text)) in OKAY:      # the most frequent word at the stove. The page knows if a question was open
+        quick = "yes"
     words = [screen_words(x) for x in dict.fromkeys((current or lang, lang, "en-IN"))]
     if page and (not quick or quick == "previous" and free):
         quick = next((m for _, table in words if (m := places.offered(text, page, table))), quick)
