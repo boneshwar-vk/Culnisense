@@ -1,8 +1,8 @@
-// Everything the app remembers for the cook: chats, saved dishes, own recipes, the plan, the name. Kept only in this browser.
+// Everything the app remembers for the cook: chats, saved dishes, own recipes, searches, the plan, the name. Kept only in this browser.
 // If the browser refuses to store things, they stay in memory and the app works the same until the page is closed.
 const Records = (() => {
-  const KEYS = { chats: [], saved: [], videos: {}, name: '', plan: null, recipes: [] };
-  const CHATS = 40, LINES = 200, WAITING = 6, HALF_DAY = 12 * 3600e3;
+  const KEYS = { chats: [], saved: [], videos: {}, name: '', plan: null, recipes: [], searches: [] };
+  const CHATS = 40, LINES = 200, WAITING = 6, HALF_DAY = 12 * 3600e3, SEARCHES = 12;
   const cache = {};
   let current = null, waiting = [], dropped = null;
 
@@ -11,6 +11,7 @@ const Records = (() => {
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const newest = list => list.sort((a, b) => b.updated - a.updated);
   const unique = list => list.filter((x, i) => list.findIndex(y => y.id === x.id) === i);
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase(), term = s => words(String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim(), 60);
   const cleanLine = l => ({ who: l.who === 'you' ? 'you' : 'app', text: words(l.text, 600), at: whole(l.at) });
   const cleanChat = c => ({ v: 1, id: String(c.id), dish: words(c.dish, 200), name: words(c.name, 200), lang: words(c.lang || 'en-IN', 12),
     at: whole(c.at), updated: whole(c.updated || c.at), step: whole(c.step), steps: whole(c.steps), started: !!c.started, done: !!c.done,
@@ -23,7 +24,8 @@ const Records = (() => {
       .map(([dish, l]) => [dish, unique(l.filter(x => isObj(x) && x.id).map(x => ({ id: String(x.id), title: words(x.title, 200) })))])),
     name: v => typeof v === 'string' ? words(v.trim(), 60) : '',
     plan: v => isObj(v) && typeof v.key === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.from) ? { key: v.key, from: v.from } : null,
-    recipes: v => unique((Array.isArray(v) ? v : []).filter(r => isObj(r) && r.id && r.name))
+    recipes: v => unique((Array.isArray(v) ? v : []).filter(r => isObj(r) && r.id && r.name)),
+    searches: v => (Array.isArray(v) ? v : []).filter(s => typeof s === 'string').map(term).filter((s, i, all) => s && all.findIndex(x => same(x, s)) === i).slice(0, SEARCHES)
   };
 
   function read(key) {
@@ -137,6 +139,14 @@ const Records = (() => {
     recipes: () => read('recipes').slice(),
     keepRecipe(body) { if (isObj(body) && body.id && body.name) write('recipes', [body, ...read('recipes').filter(r => r.id !== body.id)]); },
     dropRecipe(id) { write('recipes', read('recipes').filter(r => r.id !== id)); },
+    // What was searched for, the newest first. instead: what the same search was called a moment ago, before more was typed.
+    searches: () => read('searches').slice(),
+    addSearch(text, instead) {
+      const now = clean.searches([text, ...read('searches').filter(s => !instead || !same(s, instead))]);
+      if (term(text) && now.join('\n') !== read('searches').join('\n')) write('searches', now);
+    },
+    dropSearch(text) { write('searches', read('searches').filter(s => !same(s, String(text)))); },
+    clearSearches() { write('searches', []); },
     clear() {
       current = dropped = null; waiting = [];
       for (const key in KEYS) {

@@ -1,11 +1,11 @@
-// Home: the name, one photograph for each kitchen, and a few ways in. Then one category, one plan, and search. Everything here comes from S.items and Records.
+// Home: the name, one photograph for each kitchen, and a few ways in. Then one category and one plan. Everything here comes from S.items and Records. The search page is explore.js.
 const Home = (() => {
   const FIRST = 'paneer-butter-masala';
   const LISTS = {                                            // a dish in no list is still under "All dishes"
-    breakfast: ['upma', 'poha', 'txt-lemon-poha', 'plain-dosa', 'besan-chilla', 'omelette', 'egg-bhurji', 'sweet-pongal', 'sabudana-khichdi', 'vegetable-maggi'],
+    breakfast: ['upma', 'poha', 'txt-lemon-poha', 'plain-dosa', 'besan-chilla', 'omelette', 'egg-bhurji', 'sweet-pongal', 'sabudana-khichdi', 'vegetable-maggi', 'moong-dal-chilla', 'peri-peri-aloo-paratha'],
     rice: ['veg-biryani', 'tomato-rice', 'lemon-rice', 'jeera-rice', 'curd-rice', 'vegetable-pulao', 'khichdi'],
-    curries: [FIRST, 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam', 'misal-pav', 'alur-dom', 'vrat-aloo', 'sev-tameta', 'cholar-dal'],
-    teatime: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'makhana-kheer', 'sweet-pongal']
+    curries: [FIRST, 'dal-tadka', 'chana-masala', 'aloo-gobi', 'aloo-jeera', 'bhindi-fry', 'paneer-bhurji', 'cabbage-poriyal', 'onion-sambar', 'rasam', 'misal-pav', 'alur-dom', 'vrat-aloo', 'sev-tameta', 'cholar-dal', 'rajma-masala', 'soya-chunk-masala', 'palak-paneer'],
+    teatime: ['tea', 'masala-chai', 'filter-coffee', 'semiya-payasam', 'rava-kesari', 'makhana-kheer', 'sweet-pongal', 'laban-bun']
   };
   // Four in a row on a large page, two on a small one. A small page shows six kitchens; the last two are under ways() there.
   const FRONT = ['south', 'north', 'jain', 'west', 'street', 'east', 'vrat', 'sweets'], SMALL = 6;
@@ -176,10 +176,6 @@ const Home = (() => {
     const bodies = Records.recipes();
     fill($('v-group'), back(), el('h1', '', S.t.yourrecipes), bodies.length ? list('lines rows', bodies.map(r => [mine('name', r, 'own-'), el('p', 'mist', S.t.addedby)])) : el('p', 'mist', S.t.nogroup));
   }
-  function everything() {
-    const all = GROUPS.alldishes();
-    if (all.length) return section(S.t.alldishes, list('names', all.map(r => cook('', r, 'all-'))));
-  }
 
   // ---- one category ----
   const back = () => button('link back', S.t.home, () => view('browse'), 'back');
@@ -256,59 +252,13 @@ const Home = (() => {
     return s;
   }
 
-  // ---- search: in the page only, nothing is sent while typing ----
-  const field = el('input', 'well'), results = el('div', 'results'), plain = s => s.normalize('NFC').toLowerCase();
-  field.type = 'search'; field.autocomplete = 'off'; field.enterKeyHint = 'search';
-  const count = el('p', 'sr'); count.setAttribute('role', 'status');
-  field.oninput = find;
-  function search() {
-    const box = $('v-search');
-    if (!box.contains(field)) { const h = el('h1'); h.id = 'searchname'; field.setAttribute('aria-labelledby', h.id); box.replaceChildren(h, field, count, results); }
-    $('searchname').textContent = S.t.search; find();
-  }
-  function find() {
-    const typed = plain(field.value).split(/\s+/).filter(Boolean), main = typed.filter(w => !/^(food|dish|dishes|recipe|recipes)$/.test(w)), words = main.length ? main : typed;      // 'jain food' is 'jain'
-    const has = text => words.every(w => plain(text).includes(w));
-    if (!words.length) return fill(results, el('p', 'mist', S.t.searchhint), everything());
-    const starts = r => plain(r.name).startsWith(words[0]) || r.id.startsWith(words[0]);
-    const title = r => `${r.name} ${r.id.replace(/-/g, ' ')}`, begins = (w, text) => plain(text).split(/[\s()]+/).some(t => t.startsWith(w.replace(/y$/, 'i')) || t.startsWith(w));      // curry, curries
-    const kinds = Object.keys(GROUPS).map(k => ({ k, text: [k, label(k), S.t[Kitchens.LIST.find(x => x.key === k)?.tag]].join(' '), ids: GROUPS[k]().map(r => r.id) }));      // "jain", "vrat", "breakfast"
-    const lists = kinds.filter(g => g.ids.length && words.every(w => begins(w, g.text)))
-      .sort((a, b) => plain(label(b.k)).startsWith(words[0]) - plain(label(a.k)).startsWith(words[0]));
-    const kindsOf = r => kinds.filter(g => g.k !== 'alldishes' && g.ids.includes(r.id)).map(g => g.text).join(' ');
-    const found = items().filter(r => { const its = kindsOf(r); return words.every(w => plain(title(r)).includes(w) || begins(w, its)); })
-      .sort((a, b) => has(title(b)) - has(title(a)) || starts(b) - starts(a));
-    const same = found.find(r => plain(r.name) === typed.join(' ')), line = r => [cook('name', r, 'find-'), el('p', 'mist', mins(r))];      // a dish of exactly this name stays first
-    const lost = Records.recipes().filter(b => !dish(b.id) && has(b.name));
-    const chats = Records.all().map(c => ({ c, line: c.lines.find(l => has(l.text)) })).filter(({ c, line }) => line || has(`${dish(c.dish)?.name || ''} ${c.name} ${c.dish || ''}`));
-    count.textContent = `${lists.map(g => label(g.k) + ', ').join('')}${found.length + lost.length} ${S.t.dishes}, ${chats.length} ${S.t.pastchats}`;      // for a screen reader: the numbers, not the whole list
-    fill(results,
-      found.length + lost.length + lists.length && section(S.t.dishes, list('lines rows', [
-        ...same ? [line(same)] : [],
-        ...lists.map(g => [button('name', label(g.k), () => view('group', g.k), 'list-' + g.k), el('p', 'mist', `${g.ids.length} ${S.t.dishes.toLowerCase()}`)]),
-        ...lost.map(b => [mine('name', b, 'find-'), el('p', 'mist', S.t.addedby)]),
-        ...found.filter(r => r !== same).map(line)])),
-      chats.length && section(S.t.pastchats, list('lines rows', chats.slice(0, 20).map(({ c, line }) => {
-        const box = el('div');
-        box.append(leave('name', dish(c.dish)?.name || c.name, () => view('chat', c.id), 'chat-' + c.id),
-          el('p', 'mist', line ? cut(line.text, words[0]) : date({ day: 'numeric', month: 'long' }, new Date(c.updated))));
-        return box;
-      }))),
-      !(found.length + lost.length + lists.length + chats.length) && el('p', 'mist', S.t.nofind));
-  }
-  function cut(text, word) {                                  // a long line, cut at a space a little before the word
-    const at = plain(text).indexOf(word), from = at > 60 ? text.lastIndexOf(' ', at - 30) + 1 : 0, rest = text.slice(from);
-    return (from ? '…' : '') + (rest.length > 160 ? rest.slice(0, rest.lastIndexOf(' ', 160)) + '…' : rest);
-  }
-
   // ---- when to draw ----
-  for (const v of ['browse', 'group', 'plan', 'search']) $('v-' + v).classList.add('book');
-  const DRAW = { browse, group, plan, search };
+  for (const v of ['browse', 'group', 'plan']) $('v-' + v).classList.add('book');
+  const DRAW = { browse, group, plan };
   function draw() { if (S.t && S.items && DRAW[S.view]) DRAW[S.view](); }
   for (const e of ['c-items', 'c-view', 'c-language', 'c-record', 'c-screen', 'c-reviews']) addEventListener(e, () => {
     if (S.screen && S.screen !== 'home') return;               // nobody sees it while cooking; "c-screen" draws it on the way back
     draw();
-    if (e === 'c-view' && S.view === 'search') field.focus();
   });
-  return { draw };
+  return { draw, GROUPS, label, eggs, date };
 })();

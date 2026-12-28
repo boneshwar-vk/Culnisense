@@ -1,7 +1,6 @@
-/* Home, one category, one plan, search. A contents page: names, thin lines, and one big dish. */
+/* Home, one category, one plan. A contents page: names, thin lines, and one big dish. */
 .book{container:page/inline-size;width:100%;max-width:1360px;margin-inline:auto;padding-bottom:var(--s6)}
 :is(#v-group,#v-plan){max-width:1120px;margin-inline:0}
-#v-search{max-width:760px;margin-inline:0}
 [data-size=phone] .book .back{display:none}                 /* the bar on top has Back */
 /* ---- the ivory home: a band with the name, then blocks on one measure. Colours only by name, style.css makes them light here ---- */
 [data-screen=home][data-view=browse] main{padding:0}
@@ -95,12 +94,9 @@
 .book .plan{display:flex;flex-direction:column;justify-content:start;gap:var(--s3);width:100%;height:100%;min-height:48px;text-align:center}
 .book .plan span{display:block}.book .plan .week7{display:grid}
 .book .plan .name{margin-bottom:var(--s1);font-size:calc(22px*var(--k));font-weight:var(--wb);line-height:var(--lh)}
-.book .names{columns:2;column-gap:var(--s4)}
-.book .names li{break-inside:avoid}
-.book .names button{width:100%;min-height:48px;padding:6px 0;line-height:1.25;overflow-wrap:anywhere}
-@media (hover:hover){.book :is(.line,.withphoto):hover span:not(.mist,.photo),.book .plan:hover .name,.book :is(.names button,.rows .name,.week .name,.today .big):hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
+@media (hover:hover){.book :is(.line,.withphoto):hover span:not(.mist,.photo),.book .plan:hover .name,.book :is(.rows .name,.week .name,.today .big):hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
 
-/* ---- category, plan, results ---- */
+/* ---- category, plan ---- */
 .book .note{max-width:44em;margin-bottom:var(--s4);color:var(--mist)}
 .book .cover{display:grid;margin:var(--s4) 0;background:var(--well)}
 .book .cover .photo{aspect-ratio:16/9}
@@ -112,7 +108,7 @@
 .book .tags .tag{padding:3px 9px;font-size:calc(16px*max(.94,var(--k)));line-height:1.3;color:var(--ink);background:var(--slab)}
 .book .given{margin-inline-start:4px;font-size:17px}
 .book .rows .photo{flex:none;width:clamp(84px,24cqw,104px);margin-inline-end:4px;aspect-ratio:1}
-:is(#v-group,#v-plan) h1,#searchname{margin:var(--s2) 0 var(--s3);font-size:calc(40px*var(--k))}
+:is(#v-group,#v-plan) h1{margin:var(--s2) 0 var(--s3);font-size:calc(40px*var(--k))}
 .book .rows>li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) 0 var(--s3)}
 .book .rows>li>:not(.photo,p,.keep){flex:1}
 .book .rows .name,.book .week .name{display:block;width:100%;min-height:44px;font-size:calc(22px*var(--k));font-weight:var(--wb);line-height:var(--lh)}
@@ -135,11 +131,6 @@
 .book .groups input:checked{background:var(--hero);border-color:var(--hero)}
 .book .groups input:checked::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid var(--hero-ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .book .groups input:checked+span{color:var(--mist);text-decoration:line-through;text-decoration-thickness:1px}
-#v-search [role=status]+*>p.mist:first-child,#v-search p.mist{margin-block:var(--s3)}
-#v-search .well{font-size:20px;min-height:58px}
-#v-search ::-webkit-search-cancel-button{appearance:none;width:24px;height:24px;background:var(--mist);cursor:pointer;clip-path:polygon(18% 10%,50% 42%,82% 10%,90% 18%,58% 50%,90% 82%,82% 90%,50% 58%,18% 90%,10% 82%,42% 50%,10% 18%)}
-.book .results{padding-top:var(--s4)}
-.book .results section+section{margin-top:var(--s5)}
 
 /* ---- more room ---- */
 @container page (min-width:520px){
@@ -147,7 +138,6 @@
   .book .plan .week7{flex:none;width:42%;max-width:270px}
 
   #v-browse .ways{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .book .names{columns:3}
   .book .week>li{grid-template-columns:minmax(150px,1fr) 2fr auto}
   .book .week>li>:first-child{grid-column:auto}
 }
@@ -157,12 +147,10 @@
 @container page (min-width:860px){
   #v-browse>section .plan{flex-direction:column;align-items:stretch;gap:var(--s3)}
   #v-browse>section .plan .week7{width:auto;max-width:none}
-  .book .names{columns:4;column-gap:var(--s5)}
   .book .cover{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
   .book .cover .words{padding:var(--s5)}
   .book .rows.wide{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s6)}
 }
-@container page (min-width:1240px){.book .names{columns:5}}
 @media (hover:hover){.kitchens .open:hover img{transform:scale(1.03)}.kitchens .open:hover .tag,.kitchens .dishname:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
 /* a small page: Saved and Search under the name, with room for two things beside them */
 @container page (max-width:759px){

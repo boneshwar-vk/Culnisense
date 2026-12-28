@@ -20,5 +20,11 @@
  "pantry-vegetables": {"image": "/static/pantry/vegetables.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
  "pantry-fruits": {"image": "/static/pantry/fruits.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
  "pantry-oils": {"image": "/static/pantry/oils.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
- "pantry-dryfruits": {"image": "/static/pantry/dryfruits.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []}
+ "pantry-dryfruits": {"image": "/static/pantry/dryfruits.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "jeera-rice": {"image": "/static/dishes/jeera-rice.webp", "cutout": false, "focus": "50% 60%", "credit": "Computer made picture", "videos": []},
+ "onion-sambar": {"image": "/static/dishes/onion-sambar.webp", "cutout": false, "focus": "50% 55%", "credit": "Computer made picture", "videos": []},
+ "poha": {"image": "/static/dishes/poha.webp", "cutout": false, "focus": "50% 55%", "credit": "Computer made picture", "videos": []},
+ "filter-coffee": {"image": "/static/dishes/filter-coffee.webp", "cutout": false, "focus": "50% 50%", "credit": "Computer made picture", "videos": []},
+ "laban-bun": {"image": "/static/dishes/laban-bun.webp", "cutout": false, "focus": "50% 60%", "credit": "Computer made picture", "videos": []},
+ "lazy-momos": {"image": "/static/dishes/lazy-momos.webp", "cutout": false, "focus": "50% 55%", "credit": "Computer made picture", "videos": []}
 }

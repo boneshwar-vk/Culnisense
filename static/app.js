@@ -674,7 +674,7 @@ $('closehood').onclick = () => hood(false);
 
 // ---- buttons ----
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
-$('back').onclick = () => go($('back'), () => S.screen === 'home' ? view('browse') : show('home'));
+$('back').onclick = () => go($('back'), () => S.screen === 'home' ? view('browse') : S.screen === 'confirm' && ['search', 'saved', 'group'].includes(S.view) ? view(S.view, S.arg) : show('home'));
 $('openleft').onclick = () => panel('left');
 $('openright').onclick = () => panel('right');
 $('whole').onclick = () => $('talk').hidden ? openTalk() : closeTalk();

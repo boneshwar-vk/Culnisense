@@ -1,5 +1,5 @@
 """The food tags in static/kitchens.js. A wrong Jain or vrat tag is a serious mistake, so the recipes are read word by word."""
-import re, unittest
+import json, re, unittest
 from app import config
 from app.recipes_data import RECIPES
 
@@ -50,7 +50,8 @@ class KitchenTests(unittest.TestCase):
 
     def test_no_flame_is_left_on_while_the_cook_is_busy_elsewhere(self):
         for rid in ("veg-biryani", "sev-tameta", "misal-pav", "pav-bhaji", "alur-dom", "cholar-dal", "begun-bhaja", "vrat-aloo", "sabudana-khichdi",
-                    "makhana-kheer", "rava-kesari", "veg-thukpa", "aloo-chaat"):
+                    "makhana-kheer", "rava-kesari", "veg-thukpa", "aloo-chaat", "laban-bun", "lazy-momos", "jhalmuri", "peri-peri-aloo-paratha",
+                    "rajma-masala", "soya-chunk-masala", "moong-dal-chilla", "palak-paneer"):
             off = False
             for step in DISHES[rid]["steps"]:
                 do = step["do"]
@@ -82,6 +83,44 @@ class KitchenTests(unittest.TestCase):
             for s in r["steps"]:
                 self.assertGreater(s["minutes"], 0, r["id"])
                 self.assertNotIn("smell", s["look_for"], r["id"])      # a camera cannot judge it
+
+
+class ExploreTests(unittest.TestCase):
+    """static/explore.json: the shelves of the search page and the protein in one serving."""
+    def setUp(self):
+        said = json.loads((config.ROOT / "static" / "explore.json").read_text(encoding="utf-8"))
+        self.shelves, self.protein = {s["key"]: s["ids"] for s in said["shelves"]}, said["protein"]
+        self.titles = [s["title"] for s in said["shelves"]]
+
+    def test_the_shelves_are_real_dishes(self):
+        self.assertEqual(list(self.shelves)[:2], ["trending", "protein"])
+        texts = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"]
+        for title in self.titles:
+            self.assertIn(title, texts)
+        for key, ids in self.shelves.items():
+            self.assertGreaterEqual(len(ids), 5, key)
+            self.assertEqual(len(ids), len(set(ids)), key)
+            self.assertLessEqual(set(ids), set(DISHES), key)
+
+    def test_every_dish_has_its_protein_and_only_the_strong_ones_are_called_so(self):
+        self.assertEqual(set(self.protein), set(DISHES))
+        for rid, grams in self.protein.items():
+            self.assertTrue(isinstance(grams, int) and 0 < grams < 40, rid)
+        for rid in self.shelves["protein"]:
+            self.assertGreaterEqual(self.protein[rid], 10, rid)      # about a fifth of what an adult needs in a day
+            self.assertRegex(" ".join(DISHES[rid]["ingredients"]), r"\b(dal|rajma|chickpeas|besan|soya|paneer|eggs)\b", rid)
+
+    def test_the_shelves_keep_their_word(self):
+        for rid in self.shelves["quick"]:
+            self.assertLessEqual(sum(s["minutes"] for s in DISHES[rid]["steps"]), 15, rid)
+        for rid in self.shelves["plain"]:
+            self.assertIsNone(re.search(r"\b(onions?|garlic)\b", text(rid), re.I), rid)
+
+    def test_rajma_is_soaked_and_boiled_hard(self):
+        do = " ".join(s["do"] for s in DISHES["rajma-masala"]["steps"])
+        self.assertIn("soaked", DISHES["rajma-masala"]["ingredients"][0])
+        for words in ("fresh water", "pressure cooker", "twenty minutes", "no hard middle"):
+            self.assertIn(words, do)
 
 
 if __name__ == "__main__":
