@@ -7,7 +7,7 @@ const Added = window.Added = (() => {
   const NO = new Set('no nope not wrong illa illai nahi nahin kaadu alla இல்ல இல்லை தப்பு नहीं नही ना नाही नको गलत ಇಲ್ಲ ಅಲ್ಲ ತಪ್ಪು కాదు లేదు తప్పు അല്ല ഇല്ല തെറ്റ് না নয় ভুল ના નહીં નથી ખોટું ਨਹੀਂ ਨਾ ਗਲਤ ନା ନାହିଁ ନୁହେଁ ଭୁଲ'.split(' '));
   const ASKING = /[?？؟]|\b(how|what|when|why|which|where|should|can|could|do i|does)\b|कितन|कब|क्या|कैसे|कौन|क्यों|किती|कधी|काय|कसं|कसे|எவ்வளவு|எத்தனை|எப்ப|என்ன|ஏன்|ఎంత|ఎన్ని|ఎప్పు|ఎలా|ఏమి|ఏంటి|ఎందుకు|ಎಷ್ಟು|ಯಾವಾಗ|ಹೇಗೆ|ಏನು|ಯಾಕೆ|എത്ര|എപ്പോ|എങ്ങനെ|എന്ത്|কত|কখন|কীভাবে|কেন|কী |કેટલ|ક્યારે|કેવી રીતે|શું|કેમ|ਕਿੰਨ|ਕਦੋਂ|ਕਿਵੇਂ|ਕੀ |ਕਿਉਂ|କେତେ|କେବେ|କେମିତି|କ’ଣ|କାହିଁକି/i;
   const split = s => s.toLowerCase().split(/[\s.,!?;:()"'“”‘’।-]+/).filter(Boolean);
-  let chef = null, risen = null, calm = '', want = 0, gap = 0, label = '', timed = false, wet = 0, wetAt = 0, painted = '', line = '', wentIn = new Map();     // want: the step whose "next" waits for a look. label: the last ingredient that was named. calm: the dish in which it was said that it may rise
+  let chef = null, risen = null, peeking = false, calm = '', want = 0, gap = 0, label = '', timed = false, wet = 0, wetAt = 0, painted = '', line = '', wentIn = new Map();     // want: the step whose "next" waits for a look. label: the last ingredient that was named. calm: the dish in which it was said that it may rise
 
   const step = () => S.recipe && S.recipe.steps[S.step] || {}, adds = () => step().adds || [], here = () => chef && atStove();
   const nameOf = id => (adds().find(a => a.id === id) || S.recipe.steps.flatMap(s => s.adds || []).find(a => a.id === id) || { name: id }).name;
@@ -45,13 +45,14 @@ const Added = window.Added = (() => {
     if (!acts) return;
     const mine = chef, says = acts.filter(a => a.say).map(a => ({ ...a, text: sentence(a) })), next = acts.find(a => a.next), asks = says.find(a => a.say in KIND);
     for (const a of acts) { if (a.id) label = a.id; if (a.put) wentIn.set(a.put, Date.now()); }
+    const climb = says.find(a => a.say === 'rising' || a.say === 'soon'); if (climb) showJust(climb.text, 'rise');      // on the picture too: the voice can fail
     if (asks) line = asks.text; if (says.some(a => a.say === 'soon')) calm = S.recipe.id; draw();
     if (next) {
       const lead = went(says.filter(a => a.say === 'in').map(a => a.id)), go = () => { if (mine !== chef || !here()) return; if (S.paused) setTimeout(go, 400); else nextStep({ lead, seen: next.seen && !reply }); };      // stopped just now: it goes on when they do
       return S.danger || S.alarm ? Promise.resolve(S.danger).then(() => S.alarm).then(go) : go();      // a warning is heard out first
     }
     if (reply) return says.length && say([went(says.filter(a => a.say === 'in').map(a => a.id)), ...says.filter(a => a.say !== 'in').map(a => a.text)].filter(Boolean).join('\n'), { interrupt: true, still: () => mine === chef, begins: () => says.forEach(a => mine.aloud(a.say, Date.now())) });
-    const now = says.find(a => a.say === 'rising'); if (now) risen = mine; if (now && !S.alarm) say(now.text, { interrupt: true, still: () => mine === chef });      // seconds count: it does not wait for the end of a sentence
+    const now = says.find(a => a.say === 'rising'); if (now) risen = mine; if (now && !S.alarm) say(now.text, { interrupt: true, wait: 5000, still: () => mine === chef }).then(ok => { if (!ok && !S.paused && mine === chef && risen === mine) Voice.alarm(); });      // seconds count: it does not wait for the end of a sentence
     for (const a of says) if (a !== now) tellCook(a.text, { begins: () => mine.aloud(a.say, Date.now()), keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
       still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : a.say === 'soon' ? risen !== mine : !(a.say in KIND) || open() === a.say) });
   }
@@ -86,14 +87,14 @@ const Added = window.Added = (() => {
   // Three pictures reach over two seconds, so a look every two seconds misses nothing. Something in the hand: sooner. Nothing moves: rarely, because every look costs
   async function look() {                            // what does the cook hold, and what went into the pan?
     draw();
-    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < (chef.state(now).hand ? 1100 : now - (S.moved || 0) < 3000 ? 1800 : 6000) || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
+    const now = Date.now(); if (!here() || peeking || S.paused || now < S.eased || now - gap < (chef.state(now).hand ? 1100 : now - (S.moved || 0) < 3000 ? 1800 : 6000) || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
     const left = chef.left().map(i => i.id), frames = S.ring.slice(-FRAMES).map(s => s.url); if (!left.length || !frames.length || now - (S.eyes ? S.eyes.at : S.stepStart) > 5000) return;      // the food itself is looked at first
-    const mine = chef; S.busy = true; gap = now;
+    const mine = chef; peeking = true; gap = now;      // of its own: a slow answer here never holds up the look at the milk
     try {
       const out = await api('/api/added', { wait: 9000, json: { lang: S.lang, recipe_id: S.recipe.id, step: S.step, left, shown: chef.state(now).hand || '', frames } });
       if (mine === chef && here() && !S.paused) act(chef.seen(out, Date.now()));
     } catch (e) { if ([402, 429].includes(e.status)) gap = Date.now() + 60000; }      // too many looks: a tap still ticks things off. The check of the pan says when there is no connection or no credit
-    finally { S.busy = false; }
+    finally { peeking = false; }
   }
 
   // ---- what the cook says ----
