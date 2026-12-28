@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', recipe: null, step: 0,
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, offs: 0, turn: 0, applied: 0, alerted: 0, unseen: 0, refound: 0, alarm: null, opening: null,
   shots: [], eyes: null, talk: [], lines: {}, ready: null, clip: null, settle: 0,
-  view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, swap: false, kept: {},
+  view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, kept: {},
   stepStart: 0, cooked: 0, tick: 0, timedUp: false, over: 0, eased: 0, unread: false, nocam: false, refused: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -51,6 +51,7 @@ function setMic(state = S.mic) {
   document.body.dataset.screen = S.screen;
   document.body.classList.toggle('held', held);
   document.body.classList.toggle('done', cooking && S.finished);
+  document.body.classList.toggle('stove', cooking && !S.finished);        // the camera is the page (style.css)
   $('stop').textContent = (held ? S.t.resume : S.t.stop) || '';
   if (S.paused) $('warn').hidden = $('unsure').hidden = true;             // the cook has answered it
   if (cooking) showSight();
@@ -229,7 +230,7 @@ function toRecipe() {
 // The elements stay in charge. This only follows them, before the next picture is drawn.
 function marks() {
   const on = id => S.screen === 'cooking' && !$(id).hidden, form = document.querySelector('.rev-more');
-  for (const [name, is] of [['warned', on('warn')], ['unsure', on('unsure')], ['blind', on('blind')], ['reviewing', S.finished && on('cooking') && !!form && !form.hidden && !form.closest('[hidden]')]]) document.body.classList.toggle(name, is);
+  for (const [name, is] of [['warned', on('warn')], ['unsure', on('unsure')], ['asking', on('askbox')], ['blind', on('blind')], ['reviewing', S.finished && on('cooking') && !!form && !form.hidden && !form.closest('[hidden]')]]) document.body.classList.toggle(name, is);
 }
 const follow = new MutationObserver(marks);
 follow.observe($('words'), { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
@@ -238,10 +239,12 @@ follow.observe(document.body, { attributes: true, attributeFilter: ['data-screen
 // ---- side panels: open, folded to a strip, or off (a phone, where they slide over the page but never over the voice bar) ----
 const pick = { key: '', left: '', right: '' };
 const room = () => innerWidth - (innerWidth >= 1100 && document.body.classList.contains('show-trace') ? 420 : 0);      // "under the hood" stands beside the page
+// A phone, also one that lies on its side beside the stove: then the camera gets the room of the two side bars
+const handheld = () => innerWidth < 760 || (innerHeight < 480 && atStove());
 function layout() {
   const busy = S.screen === 'camera' || S.screen === 'cooking';
   if (busy && innerWidth < 1100) document.body.classList.remove('show-trace');      // it would cover the step
-  const w = room(), phone = innerWidth < 760, wide = w >= 1360;
+  const w = room(), phone = handheld(), wide = w >= 1360;
   const dish = (!!S.recipe && S.screen !== 'confirm') || (S.screen === 'home' && S.view === 'chat'), size = phone ? 'phone' : wide ? 'wide' : 'rail';
   const key = [size, busy, dish].join();
   if (key !== pick.key) Object.assign(pick, { key, left: '', right: '' });     // a choice lasts until the kind of page changes
@@ -256,7 +259,7 @@ function layout() {
   if (was !== [left, right, size].join()) tell('panel');
 }
 function panel(side, state) {
-  const phone = innerWidth < 760, open = document.body.dataset[side] === 'open';
+  const phone = handheld(), open = document.body.dataset[side] === 'open';
   state = state || (open ? 'strip' : 'open');
   if (phone && state !== 'open') state = 'off';
   if (phone && state === 'open') closeTalk();
@@ -298,7 +301,9 @@ function go(button, act) {
 function showLast() {
   const chat = S.recipe && Records.current, lines = chat ? chat.lines : [], read = lines.findIndex(l => l.who === 'app');
   // On the recipe page it waits until the cook has said something there: before that it would only repeat the ingredients.
-  const two = S.screen === 'confirm' && (read < 0 || !lines.slice(read).some(l => l.who === 'you')) ? [] : lines.slice(-2);
+  // At the stove it is the last thing the cook said and the last thing the app said, in the order they were said.
+  const two = S.screen === 'confirm' && (read < 0 || !lines.slice(read).some(l => l.who === 'you')) ? [] : S.screen !== 'cooking' ? lines.slice(-2)
+    : ['you', 'app'].map(who => lines.findLast(l => l.who === who)).filter(Boolean).sort((a, b) => lines.lastIndexOf(a) - lines.lastIndexOf(b));
   $('last').hidden = !two.length;
   ['last1', 'last2'].forEach((id, n) => {
     const line = two[n - 2 + two.length]; $(id).hidden = !line; if (!line) return;
@@ -402,7 +407,7 @@ function renderRecipe() {
 let lostPhoto = '';
 function dishPhoto(media) {
   const img = $('dishimg'), src = media.image && media.image !== lostPhoto ? media.image : '';
-  $('plate').dataset.pic = src ? 'yes' : 'no'; $('plate').dataset.cam = !src || S.swap ? 'full' : 'inset';
+  $('plate').dataset.pic = src ? 'yes' : 'no';
   if (src === (img.getAttribute('src') || '')) return;
   img.removeAttribute('src'); img.style.visibility = 'hidden';
   if (!src) return;
@@ -435,7 +440,7 @@ async function openRecipe(id, loading, { chat = null, stay = false, interrupt = 
     if (mine !== S.opening) return;                 // another dish was picked meanwhile
     if (lang !== S.lang) return openRecipe(id, null, { chat, stay, interrupt, demo, after });     // the language changed while this was loading
     if (S.demo && !demo) stopCamera();               // a real dish is never judged by the sample video
-    S.recipe = recipe; S.step = S.from = chat ? Math.min(chat.step, recipe.steps.length - 1) : 0; S.finished = false; S.snaps = []; S.swap = false; lostPhoto = '';
+    S.recipe = recipe; S.step = S.from = chat ? Math.min(chat.step, recipe.steps.length - 1) : 0; S.finished = false; S.snaps = []; lostPhoto = '';
     Object.assign(S, { said: null }); showHeard();
     if (chat) Records.open(chat.id); else Records.begin({ dish: id, name: recipe.name, lang, steps: recipe.steps.length });
   } catch (e) { return mine === S.opening && notice(e.status === 404 ? S.t.notfound : e.message); }
@@ -555,19 +560,25 @@ function showJust(text = '') {
   $('just').textContent = text || (up ? S.t.timeup : ''); $('just').hidden = !(text || up); $('just').classList.toggle('up', up);
   if (text) shown = setTimeout(showJust, 6000);
 }
-// The step as large as its place allows, so that it is read from a metre away: the words shrink before they have to be scrolled.
-const FITS = [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1, .92, .85];
+// The step as large as its place allows, so that it is read from a metre away: short steps very large, long ones smaller. Each size may cover
+// only so much of the camera, so that the middle of the pan stays free as long as the words can still be read.
+// What to look for (#cue) goes before a step becomes too small to read; a tap on the step shows it then.
+const FITS = [[1.7, .3], [1.5, .3], [1.35, .32], [1.2, .34], [1.1, .36], [1, .4], [.92, .44], [1, .4, 1], [.92, .47, 1], [.85, .55, 1], [.78, .64, 1], [.72, 1, 1]];
 function fit() {
-  const box = $('words'), mid = $('mid'); if (S.screen !== 'cooking' || !box.clientHeight) return;
-  for (const [n, f] of FITS.entries()) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', n > 5); if (box.scrollHeight <= box.clientHeight + 1) return; }
+  const box = $('words'), text = $('cooking'), mid = $('mid'); if (S.screen !== 'cooking' || !box.clientHeight) return;
+  const edges = (list, side) => [...list].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect()[side]);
+  const fits = most => { if (S.finished) return box.scrollHeight <= box.clientHeight + 1;
+    const top = Math.min(...edges(text.children, 'top')), above = Math.max(...edges([...$('status').children, $('camon')], 'bottom'));      // the lines above stay free
+    return Math.max(...edges(text.children, 'bottom')) - top <= box.clientHeight * most && top > above && text.scrollHeight <= text.clientHeight + 1; };
+  for (const [f, most, tight] of FITS) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); if (fits(most)) return; }
 }
+$('now').onclick = () => $('mid').classList.toggle('cued'); addEventListener('c-step', () => $('mid').classList.remove('cued'));
 let fitting; const refit = () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fit); };
 new MutationObserver(refit).observe($('words'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 { let was = ''; new ResizeObserver(() => { const now = $('mid').clientWidth + '|' + $('mid').clientHeight; if (now !== was) { was = now; refit(); } }).observe($('mid')); }
 addEventListener('c-screen', refit); document.fonts?.addEventListener?.('loadingdone', refit);
 function renderStep() {
   tell('step');
-  $('bar').replaceChildren(...S.recipe.steps.map((_, i) => el('i', S.finished || i < S.step ? 'done' : i === S.step ? 'now' : '', '')));
   if (S.finished) { $('now').textContent = S.t.done; return; }
   const mins = Math.round(S.recipe.steps[S.step].minutes || 0);
   $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`; $('stepmin').textContent = mins ? (S.t.about || '').replace(/\p{Nd}+/u, mins) : '';
@@ -848,7 +859,6 @@ document.querySelector('.top').addEventListener('click', e => { if (S.screen ===
 $('openleft').onclick = () => panel('left');
 $('openright').onclick = () => panel('right');
 $('whole').onclick = () => $('talk').hidden ? openTalk() : closeTalk();
-$('swap').onclick = () => { S.swap = !S.swap; $('plate').dataset.cam = S.swap ? 'full' : 'inset'; };
 addEventListener('resize', layout);
 document.querySelector('main').addEventListener('scroll', e => {      // on a phone the voice bar on top shrinks once you read on
   const y = e.target.scrollTop, small = document.body.classList.contains('scrolled');
@@ -859,7 +869,7 @@ $('mid').addEventListener('click', e => {             // a tap beside an open dr
   if (d.size === 'phone' && (d.left === 'open' || d.right === 'open') && (e.target === $('mid') || e.target.closest('main, .top'))) { e.stopPropagation(); e.preventDefault(); shut(); }
 }, true);
 new ResizeObserver(() => {                           // how far up the drawers must stop, so that Stop stays in reach
-  const page = document.querySelector('main').getBoundingClientRect().bottom;
+  const page = atStove() ? $('acts').getBoundingClientRect().top - 10 : document.querySelector('main').getBoundingClientRect().bottom;      // at the stove the buttons lie on the camera
   document.documentElement.style.setProperty('--foot', Math.max(0, innerHeight - page) + 'px');
 }).observe(document.querySelector('main'));
 addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); hood(false); } });
