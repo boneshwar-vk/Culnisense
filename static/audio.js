@@ -100,23 +100,26 @@ const Voice = (() => {
   function loudness() { const i = Math.floor(where() * 20); return Math.max(0, ...clip.loud.slice(Math.max(0, i - 8), i + 1)) * (clip.low ? 0.35 : 1); }      // of the app itself in the last 0.4 s: its sound comes back late
   function interrupt() {
     const now = ctx.currentTime;
-    if (clip.urgent) { clip.low = true; clip.gain.gain.setTargetAtTime(0.35, now, 0.02); return; }      // a warning is never silenced by a noise
+    if (clip.urgent || clip.times > 1) { clip.low = true; clip.gain.gain.setTargetAtTime(0.35, now, 0.02); return; }      // a warning is never silenced by a noise. Nor is a clip held a third time: with a TV in the room it would never come to its end
     // It goes on a little before this place, where it was quietest: between two words
     let to = Math.floor(where() * 20) - 7, from = Math.max(0, to - 14), at = Math.max(0, to); for (let i = from; i < to; i++) if (clip.loud[i] < clip.loud[at]) at = i;
-    const s = playing; clip.at = to < 4 ? 0 : at / 20; playing = null; clip.held = true; clip.times++;      // each time it takes more to interrupt the same clip, so that nothing can keep it from its end
+    const s = playing; clip.at = to < 4 ? 0 : at / 20; playing = null; clip.held = true; clip.quietAt = now; clip.times++;      // each time it takes more to interrupt the same clip: the app may be hearing itself
     clip.gain.gain.setTargetAtTime(0, now, 0.01); s.stop(now + 0.05);
   }
-  function goOn() {                                    // nobody speaks and nothing is left to decide: from the place where it was held
-    if (!clip || speaking || !(clip.held || clip.low)) return; clearTimeout(timer);
+  // Nobody speaks and nothing is left to decide: from the place where it was held. decided: what was said is known, and it was not meant for the app
+  function goOn(decided) {
+    if (!clip || !(clip.held || clip.low)) return;
+    if (speaking) { if (decided === true && clip.held && ctx.currentTime - clip.quietAt > 4) { run(clip); clip.low = true; clip.gain.gain.value = 0.35; } return; }      // they talk on and on, or it is the TV: it goes on quietly under it
+    clearTimeout(timer);
     if (clip.low) { clip.low = false; clip.gain.gain.setTargetAtTime(1, ctx.currentTime, 0.05); } else { leak = Math.min(1.5, Math.max(leak, clip.over * 0.6)); run(clip); }      // perhaps it was the app itself: for a moment it takes a little more
   }
   function goOnIn(wait) { clearTimeout(timer); timer = setTimeout(goOn, wait); }
   function sent(wav, during) {
     const mine = generation; open++; goOnIn(PATIENCE);      // no connection, or a page that forgets
-    const end = () => { if (mine === generation && !--open) goOn(); };
+    const end = () => { if (mine === generation && !--open) goOn(true); };
     Promise.resolve(onSpeech(wav, during)).then(end, end);
   }
-  function resume() { if (open < 2) goOn(); }          // with two sentences open, the second one decides
+  function resume() { if (open < 2) goOn(true); }          // with two sentences open, the second one decides
 
   function drop() { speaking = false; wires.forEach(w => w.disconnect()); wires = []; if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; goOn(); }
   document.addEventListener('visibilitychange', () => { if (ctx && !document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {}); });      // a phone call or another app takes the sound away

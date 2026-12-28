@@ -197,7 +197,7 @@ async function heard(wav, during) {                                        // du
   const at = X.beat, saying = X.saying || '', sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt);
   const text = out?.heard || '', i = out?.intent, halt = i === 'stop' || i === 'wait', cook = X.real && X.phase === 'cook';
   if (during) {                                                            // okay, hmm, noise and its own words do not stop the app; everything else does, and is not talked over
-    if (!text || (!halt && Barge.verdict(text, { intent: i, open: cook ? chef.state(now()).open : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
+    if (!text || (!halt && Barge.verdict(text, { intent: i, quick: out.quick, open: cook ? chef.state(now()).open : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
     if (talking?.urgent && !halt) Voice.resume?.(); else { toSay = toSay.filter(w => w.step || w.urgent); cut(); speakUp(); }      // a warning is heard out
   }
   if (!text) return;
@@ -282,20 +282,22 @@ async function spot() {                                                    // wh
   } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Say what you add.' : 'Not watching: no connection. Say what you add.'; }
   finally { busy = false; }
 }
-const has = (text, i) => nameOf(i).split(' ').some(w => w.length > 2 && String(text).toLowerCase().includes(w.replace(/(es|s)$/, '')));
+const thing = i => ({ id: BEATS[i].add, name: nameOf(i) });
 const bare = text => pending().some(i => text.toLowerCase().match(/[\p{L}\p{M}]+/gu)?.every(w => nameOf(i).includes(w)));      // only a name, nothing else
 async function which(text, not = '') {                                     // "this is butter", "vennai potten": which of the things this step needs is meant?
-  const list = pending().filter(i => BEATS[i].add !== not); if (!list.length) return ''; const hit = list.filter(i => has(text, i)); if (hit.length === 1) return BEATS[hit[0]].add;
+  const list = pending().filter(i => BEATS[i].add !== not); if (!list.length) return ''; const hit = Barge.named(text, list.map(thing), true); if (hit.length === 1) return hit[0].id;
   const out = await api('/api/name', { wait: 9000, json: { heard: text.slice(0, 300), items: Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])) } }).catch(() => null); return list.some(i => BEATS[i].add === out?.id) ? out.id : '';
 }
-const NO = /(^|[\s,.])(no|nope|not|wrong|illa|illai|nahi|nahin|kaadu|alla)([\s,.!]|$)|இல்ல|தப்பு|नहीं|नाही|गलत|ಇಲ್ಲ|ಅಲ್ಲ|కాదు|అల్ల|അല്ല|না|નથી|ના|ਨਹੀਂ|ନୁହେଁ/i;
 // "Yes", "no", "no, this is butter", "I added the salt": an answer to what the app asked, or the name of what goes in. True if it was that, so that nothing else is done with it.
 async function about(text, i) {
-  const c = chef, open = chef.state(now()).open, asked = ['ask', 'what', 'missing'].includes(open), few = text.split(/\s+/).length, question = /\?|\b(how|what|when|should|can|do i)\b/i.test(text), no = i === 'no' || (NO.test(text) && !question && few < 9), done = /\b(added|adding|put|poured|already)\b/i.test(text);
-  if (i === 'yes' || (open && Barge.yes(text)) || (!no && !question && done && open === 'missing')) { act(chef.yes(now()), true); return true; }
+  const c = chef, open = chef.state(now()).open, asked = ['ask', 'what', 'missing'].includes(open), few = text.split(/\s+/).length, question = Barge.asks(text), put = Barge.put(text);
+  const hits = Barge.named(text, pending().map(thing), put || asked), own = X.last && (hits.length || few < 7) && hits.every(h => h.id === X.last), no = Barge.no(text, { intent: i, items: BEATS.map((b, k) => k).filter(k => BEATS[k].add && BEATS[k].s === BEATS[X.beat].s).map(thing), last: X.last, open });
+  if (put && own && !no && ['ask', 'missing'].includes(open)) { const acts = chef.yes(now()); act([...acts, ...chef.named(X.last, now(), false)], true); return true; }      // "yes, I put it in"
+  if ((i === 'yes' && !(put && hits.length)) || (open && Barge.yes(text))) { act(chef.yes(now()), true); return true; }
+  if (no && /^not yet/i.test(text) && !['done?', 'notyet', 'missing'].includes(open)) return true;      // about the step, never about an ingredient
   if (no && !['next', 'previous', 'repeat'].includes(i)) return refuse(text) || i === 'no';
-  if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || !(asked || (!question && (done || /\b(add|this is|it is|that is)\b/i.test(text))) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
-  const id = await which(text); if (!id || c !== chef) return false; act(chef.named(id, now(), done ? false : undefined), true); return true;
+  if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || Barge.not(text) || !(asked || put || (!question && hits.length && chef.state(now()).hand) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
+  const ids = put && hits.length && !hits.unsure ? hits.map(h => h.id) : [await which(text)]; if (!ids[0] || c !== chef) return false; act(ids.flatMap(id => chef.named(id, now(), put ? false : undefined)), true); return true;
 }
 function refuse(text = '') {                                               // the last name is taken back, and the right one takes its place if it was said too
   const c = chef, id = X.last, holds = !!chef.state(now()).hand, list = chef.no(now()); if (!list) return false; if (!list.length) return true;
