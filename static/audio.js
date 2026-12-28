@@ -69,12 +69,12 @@ const Voice = (() => {
       pre = [...pre.slice(-5), data];
       if (chunks.length) recent = [...recent.slice(-5), over ? voiced(data, rate) ? 3 : 1 : 0];      // the last quarter of a second: 3 a voice, 1 a noise
       speaking = speaking || recent.includes(3);
-      if (playing && clip && !clip.low && taught >= 12 && speaking && recent.reduce((a, b) => a + b, 0) > 5) { clip.over = Math.min(level / Math.max(own, 0.05), leak * 5); interrupt(); during = true; }      // a voice, not one clatter of a pan. In its first half second the app learns what it sounds like itself
+      if (playing && clip && !clip.low && taught >= 12 && speaking && recent.reduce((a, b) => a + b, 0) > 4) { clip.over = Math.min(level / Math.max(own, 0.05), leak * 5); interrupt(); during = true; }      // a voice, not one clatter of a pan. In its first half second the app learns what it sounds like itself
       onMeter(level, chunks.length ? 'hearing' : playing ? 'speaking' : 'listening');
       const long = chunks.length * ms > 10000;                         // whoever interrupts is waiting: a short pause ends their sentence
       if (chunks.length && (long || quiet > (during ? loud < 600 ? 400 : 600 : 850))) {
         if (long && quiet < 200) noise = Math.max(noise, Math.min(lowest, 0.1));      // it never got quiet: that is the kitchen, not a sentence
-        const all = chunks, was = during, spoke = loud > 170 && (speaking || !during); clear();
+        const all = chunks, was = during, spoke = speaking ? loud > 100 : loud > 170 && !during; clear();
         if (spoke) { chime(); sent(toWav(all, rate), was); } else goOnIn(open ? 1500 : 0);
       }
     };
