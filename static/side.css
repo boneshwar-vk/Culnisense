@@ -13,7 +13,7 @@
 .side-hand textarea{resize:none;line-height:1.35;overflow-wrap:anywhere}
 .side-tabs{display:flex;flex-wrap:wrap;justify-content:space-between}
 :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .side-tab{flex:1 1 auto;padding-inline:4px;font-size:15.5px}      /* long words: three tabs still stand in one row */
-.side-tab{min-height:48px;padding:6px 14px;border-radius:10px;text-align:center;line-height:1.2;color:var(--mist)}
+.side-tab{min-height:48px;padding:6px 14px;border-radius:var(--r-btn);text-align:center;line-height:1.2;color:var(--mist)}
 .side-tab[aria-selected=true]{color:var(--ink);font-weight:var(--wb);background:var(--well);box-shadow:var(--in)}
 
 /* the panel reaches the edges, so that nothing sunk or raised is cut where it scrolls */
@@ -46,9 +46,9 @@
 .side-panel figure{margin:0}
 .side-panel figure+*{margin-top:var(--s4)}
 .side-panel .frame{position:relative;display:block;width:100%}
-.side-panel figure img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px}
+.side-panel figure img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-pic)}
 .side-panel figure.tint img{filter:url(#tone)}
-.side-panel figure.cutout .frame{position:relative;aspect-ratio:1;border-radius:6px;background:var(--well);box-shadow:var(--in)}
+.side-panel figure.cutout .frame{position:relative;aspect-ratio:1;border-radius:var(--r-pic);background:var(--well);box-shadow:var(--in)}
 .side-panel figure.cutout img{position:absolute;inset:6%;width:88%;height:88%;aspect-ratio:auto;object-fit:contain}
 .side-panel figure.round img{aspect-ratio:1;border-radius:50%}
 .side-panel figure.large .frame{aspect-ratio:auto;min-height:0}
@@ -64,7 +64,7 @@
 .side-film{position:relative;display:block}.side-film .vm{bottom:54px}      /* above the buttons of the player */
 .side-videos .slot{padding-bottom:var(--s2)}
 .side-videos .slot .row{flex-wrap:wrap}
-.side-videos :is(iframe,video){display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:0;border-radius:4px;background:var(--well)}
+.side-videos :is(iframe,video){display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:0;border-radius:var(--r-pic);background:var(--well)}
 .side-add{display:grid;gap:var(--s2);padding-top:var(--s3)}
 .side-add .soft{justify-self:start}
 .side-add .wrong:empty{display:none}

@@ -1,4 +1,5 @@
 /* Home, one category, one plan. A contents page: names, room round them, and one big dish. What can be pressed is raised. */
+:root{--r-pic:10px;--r-btn:14px;--r-panel:14px;--r-tag:7px}                /* the corners of all pages: pictures, what can be pressed, panels, and the small labels */
 .book{container:page/inline-size;width:100%;max-width:1360px;margin-inline:auto;padding-bottom:var(--s6)}
 :is(#v-group,#v-plan){max-width:1120px;margin-inline:0}
 [data-size=phone] .book .back{display:none}                 /* the bar on top has Back */
@@ -6,9 +7,11 @@
 [data-screen=home][data-view=browse] main{padding:0}
 [data-screen=home][data-view=browse] #home,#v-browse{max-width:none}
 /* one centred measure and one distance: --gap between any two things side by side or one above the other, twice that between sections */
-#v-browse{--gap:22px;--edge:max(20px,6cqw,50cqw - 540px);padding-bottom:calc(2*var(--gap))}
-@container page (min-width:640px){#v-browse>*{--gap:26px}}
-@container page (min-width:900px){#v-browse>*{--gap:36px}}
+#v-browse{--gap:22px;--edge:16px;padding-bottom:calc(2*var(--gap))}
+@container mid (min-width:640px){#v-browse{--edge:max(20px,6cqw,50cqw - 540px)}}
+#v-saved{--gap:22px}
+@container page (min-width:640px){:is(#v-browse,#v-saved)>*{--gap:26px}}
+@container page (min-width:900px){:is(#v-browse,#v-saved)>*{--gap:36px}}
 #v-browse>*{margin:calc(2*var(--gap)) var(--edge) 0}
 #v-browse h2{font-size:calc(28px*var(--k))}
 .book h2:not(.ruled,.big,.cover h2){margin-bottom:var(--s3)}            /* one distance under every heading */
@@ -37,12 +40,12 @@
 .kitchens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .kitchens>li{display:flex;flex-direction:column}
 .kitchens .open{display:flex;flex-direction:column;align-items:center;width:100%}
-.photo{position:relative;display:block;overflow:hidden;background:var(--well)}
+.photo{position:relative;display:block;overflow:hidden;border-radius:var(--r-pic);background:var(--well)}
 .photo img{display:block;width:100%;height:100%;object-fit:cover}
 .photo.lost{display:none}.kitchens .photo.lost{display:block}.photo.lost img{visibility:hidden}
-.kitchens .photo{width:100%;aspect-ratio:4/5}
+.kitchens .photo{width:100%;aspect-ratio:4/5}.kitchens .vm{bottom:30px}      /* always above the tag, however wide that is */
 .kitchens .photo img{transition:transform .5s var(--ease)}
-.tag{background:var(--hero);color:var(--hero-ink);font-weight:var(--wb);text-align:center;overflow-wrap:anywhere}
+.tag{border-radius:var(--r-tag);background:var(--hero);color:var(--hero-ink);font-weight:var(--wb);text-align:center;overflow-wrap:anywhere}
 .kitchens .tag{position:relative;display:grid;place-items:center;min-width:56%;max-width:92%;min-height:46px;margin-top:-23px;padding:6px 18px;font-size:calc(21px*var(--k));line-height:1.2}
 .kitchens .dishname{min-height:48px;padding:10px 4px 6px;font-size:calc(19px*max(.9,var(--k)));line-height:1.25;text-align:center;overflow-wrap:anywhere}
 
@@ -54,7 +57,7 @@
 .book .mist{line-height:1.4}
 
 /* ---- how it works, on black ice, above the first dishes ---- */
-.how-to{display:grid;justify-items:center;gap:var(--gap);padding:var(--gap);text-align:center;color:var(--hero-ink);background:var(--hero);--focus:var(--hero-ink)}
+.how-to{display:grid;justify-items:center;gap:var(--gap);padding:var(--gap);border-radius:var(--r-panel);text-align:center;color:var(--hero-ink);background:var(--hero);--focus:var(--hero-ink)}
 .book .how-to h2{margin:0}
 .how-to .steps{counter-reset:n;display:grid;gap:var(--gap);width:100%}
 .how-to li{counter-increment:n;font-size:calc(21px*var(--k));line-height:1.35;text-wrap:balance}
@@ -72,13 +75,13 @@
 .rev-latest li:has(.photo){grid-template-columns:104px minmax(0,1fr);column-gap:var(--s3)}
 .rev-latest li>.photo{grid-row:1/span 5;width:104px;aspect-ratio:4/5}
 
-/* the seven dishes of a week, the first one large */
-.week7{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
-.week7 .photo{--vm:11px;--vm-at:4px;aspect-ratio:1}
+/* the seven dishes of a week, the first one large: one picture, with one mark */
+.week7{--vm:14px;--vm-at:5px;position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;overflow:hidden;border-radius:var(--r-pic)}
+.week7 .photo{aspect-ratio:1;border-radius:0}
 .week7 .photo:first-child{grid-area:1/1/3/3}
 
 /* ---- today's dish from the plan ---- */
-.book .today{display:flex;align-items:center;gap:var(--s4);margin:var(--s2) 0 var(--s4)}
+.book .today{display:flex;align-items:center;gap:var(--s4);margin:var(--s2) 0 var(--gap)}
 .book .today .photo{flex:none;width:132px;aspect-ratio:4/3}
 .book .today .big{min-height:48px}
 
@@ -87,29 +90,29 @@
 .book .line>:first-child{overflow-wrap:anywhere}
 .book .line>:last-child{flex:none;font-variant-numeric:tabular-nums}
 #v-browse .ways{display:grid;gap:14px var(--gap)}
-.book .ways .line{align-items:center;min-height:58px;padding:10px 20px;border-radius:14px;background:var(--btn);box-shadow:var(--out)}
+.book .ways .line{align-items:center;min-height:58px;padding:10px 20px;border-radius:var(--r-btn);background:var(--btn);box-shadow:var(--out)}
 .book .ways .line:active{box-shadow:var(--in)}
 .book .ways .line>:first-child{font-size:calc(22px*var(--k));line-height:1.3}
 #v-browse .plans{display:grid;gap:14px var(--gap)}
-.book .plan{display:flex;flex-direction:column;justify-content:center;gap:var(--s3);width:100%;height:100%;min-height:48px;padding:18px;border-radius:14px;text-align:center;background:var(--btn);box-shadow:var(--out)}
+.book .plan{display:flex;flex-direction:column;justify-content:center;gap:var(--s3);width:100%;height:100%;min-height:48px;padding:18px;border-radius:var(--r-btn);text-align:center;background:var(--btn);box-shadow:var(--out)}
 .book .plan:active{box-shadow:var(--in)}
-.book .plan span{display:block}.book .plan .week7{display:grid}
+.book .plan>span:not(.week7),.book .plan :is(.name,.mist){display:block;text-wrap:balance}
 .book .plan .name{margin-bottom:var(--s1);font-size:calc(22px*var(--k));font-weight:var(--wb);line-height:var(--lh)}
 @media (hover:hover){.book :is(.line,.withphoto):hover span:not(.mist,.photo),.book .plan:hover .name,.book :is(.rows .name,.week .name,.today .big):hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}
 
 /* ---- category, plan ---- */
 .book .note{max-width:44em;margin-bottom:var(--s4);color:var(--mist)}
-.book .cover{overflow:hidden;border-radius:14px;display:grid;margin:var(--s4) 0;background:var(--well)}
+.book .cover{overflow:hidden;border-radius:var(--r-panel);display:grid;margin:var(--s4) 0;background:var(--well)}
 .book .cover .photo{aspect-ratio:16/9}
 .book .cover .words{display:grid;align-content:center;justify-items:start;gap:var(--s2);padding:var(--s4)}
 .book .cover h2{font-size:calc(34px*var(--k));text-wrap:balance}
 .book .cover .acts{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s2)}
 .book .cover .soft{min-width:160px}
 .book .tags{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
-.book .tags .tag{padding:3px 10px;border-radius:7px;font-size:16px;line-height:1.3;color:var(--ink);background:var(--slab)}
+.book .tags .tag{padding:3px 10px;font-size:16px;line-height:1.3;color:var(--ink);background:var(--slab)}
 .book .given{margin-inline-start:4px;font-size:17px}
-.book .rows>li:not(:has(.photo))::before{content:"";flex:none;width:clamp(84px,24cqw,104px);margin-inline-end:4px;aspect-ratio:1;border-radius:10px;background:var(--well);box-shadow:var(--in)}      /* no picture yet: its place is kept, so that the names stand in line */
-.book .rows .photo,.book .cover .photo{border-radius:10px}.book .rows .photo{flex:none;width:clamp(84px,24cqw,104px);margin-inline-end:4px;aspect-ratio:1}
+.book .rows>li:not(:has(.photo),.gone)::before{content:"";flex:none;width:clamp(84px,24cqw,104px);margin-inline-end:4px;aspect-ratio:1;border-radius:var(--r-pic);background:var(--well);box-shadow:var(--in)}      /* no picture yet: its place is kept, so that the names stand in line */
+.book .cover .photo{border-radius:0}.book .rows .photo{flex:none;width:clamp(84px,24cqw,104px);margin-inline-end:4px;aspect-ratio:1}
 :is(#v-group,#v-plan) h1{margin:var(--s2) 0 var(--s3);font-size:calc(40px*var(--k))}
 .book .rows>li{display:flex;align-items:center;gap:var(--s3);padding:10px 0}
 .book .rows>li>:not(.photo,p,.keep){flex:1}
@@ -118,7 +121,7 @@
 .book .rows .name{padding-block:5px}
 .book .rows.wide>li{position:relative}.book .wide .name::after{content:"";position:absolute;inset:0}      /* the whole row opens the dish, the bookmark lies above it */
 .book .wide .keep{position:relative;z-index:1}
-.book .keep{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px}
+.book .keep{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:var(--r-btn)}
 .book .keep[aria-pressed=true] .i{fill:currentColor}
 .book .week{max-width:860px}
 .book .week>li{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--s4);padding:var(--s3) 0 var(--s2)}
@@ -137,19 +140,20 @@
 
 /* ---- more room ---- */
 @container page (min-width:520px){
-  .book .plan{flex-direction:row;align-items:center;gap:var(--s4)}
-  .book .plan .week7{flex:none;width:42%;max-width:270px}
-
   #v-browse .ways{grid-template-columns:repeat(2,minmax(0,1fr))}
   .book .week>li{grid-template-columns:minmax(150px,1fr) 2fr auto}
   .book .week>li>:first-child{grid-column:auto}
 }
+@container page (min-width:520px) and (max-width:639px){       /* one plan to a line: the words beside the pictures. Three plans to a line, or a phone: below them */
+  .book .plan{flex-direction:row;align-items:center;gap:var(--s4)}
+  .book .plan .week7{flex:none;width:42%;max-width:270px}
+  .book .plan>span:not(.week7){flex:1}
+}
 @container page (min-width:640px){
+  .book .plan{justify-content:flex-start}
   .how-to .steps,#v-browse .plans{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container page (min-width:860px){
-  #v-browse>section .plan{flex-direction:column;align-items:stretch;gap:var(--s3)}
-  #v-browse>section .plan .week7{width:auto;max-width:none}
   .book .cover{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
   .book .cover .words{padding:var(--s5)}
   .book .rows.wide{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s6)}
@@ -173,14 +177,15 @@
 @media (max-height:800px){@container page (min-width:760px){.mast .name{padding-block:8px 26px}#v-browse>.mast+*{margin-top:var(--gap)}#v-browse>.mast+* .ruled{margin-bottom:var(--s4)}}}
 @container page (max-width:859px){.kitchens .tag{max-width:97%;padding-inline:12px;font-size:max(17px,19px*var(--k))}}
 /* the first dishes, in the same columns */
-.first ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.first ul{display:grid;justify-content:center;grid-template-columns:repeat(var(--two,2),calc((100% - var(--gap))/2));gap:var(--gap)}
 .first .withphoto{padding:0}
 .first .withphoto{flex-direction:column;align-items:stretch;gap:4px;height:100%;text-align:center}
 .first .withphoto .photo{width:100%;margin-bottom:6px;aspect-ratio:1}
 .first .withphoto .what{flex:none}
-@container page (max-width:699px){#v-browse .large{display:none}}
+@container page (max-width:699px){.book .large{display:none}}
 @container page (min-width:700px){
-  #v-browse .small,#v-browse li:has(>.small){display:none}
-  .kitchens,.first ul{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .book .small,.book li:has(>.small){display:none}
+  .kitchens{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .first ul{grid-template-columns:repeat(var(--four,4),calc((100% - 3*var(--gap))/4))}
   .kitchens .photo{aspect-ratio:3/4}.kitchens .tag{min-width:58%}
 }

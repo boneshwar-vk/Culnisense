@@ -1395,7 +1395,13 @@
 "Cholesterol": "कोलेस्ट्रॉल",
 "Sodium": "सोडियम",
 "Calcium": "कैल्शियम",
-"Load again": "फिर से लोड करें"
+"Load again": "फिर से लोड करें",
+"All vegetarian": "सब शाकाहारी",
+"Not all vegetarian": "सब शाकाहारी नहीं",
+"Nothing here has those words. Try a shorter word.": "इन शब्दों से यहाँ कुछ नहीं मिला। छोटा शब्द लिखकर देखें।",
+"Tap a dish": "कोई डिश छुएँ",
+"Sarvam credits used": "इस्तेमाल हुए Sarvam क्रेडिट",
+"Credits": "क्रेडिट"
 },
 "mr-IN": {
 "The view is good. Say start cooking.": "सगळं नीट दिसतंय. “स्वयंपाक सुरू करा” म्हणा.",
@@ -2793,7 +2799,13 @@
 "Cholesterol": "कोलेस्टेरॉल",
 "Sodium": "सोडियम",
 "Calcium": "कॅल्शियम",
-"Load again": "पुन्हा लोड करा"
+"Load again": "पुन्हा लोड करा",
+"All vegetarian": "सगळं शाकाहारी",
+"Not all vegetarian": "सगळं शाकाहारी नाही",
+"Nothing here has those words. Try a shorter word.": "या शब्दांचं इथे काही सापडलं नाही. छोटा शब्द लिहून बघा.",
+"Tap a dish": "एखादा पदार्थ टॅप करा",
+"Sarvam credits used": "वापरलेले Sarvam क्रेडिट",
+"Credits": "क्रेडिट"
 },
 "ta-IN": {
 "The view is good. Say start cooking.": "நன்றாகத் தெரிகிறது. சமைக்க ஆரம்பி என்று சொல்லுங்கள்.",
@@ -4191,7 +4203,13 @@
 "Cholesterol": "கொலஸ்ட்ரால்",
 "Sodium": "சோடியம்",
 "Calcium": "கால்சியம்",
-"Load again": "மீண்டும் ஏற்று"
+"Load again": "மீண்டும் ஏற்று",
+"All vegetarian": "எல்லாமே சைவம்",
+"Not all vegetarian": "எல்லாம் சைவம் அல்ல",
+"Nothing here has those words. Try a shorter word.": "இந்த வார்த்தைகளில் எதுவும் இல்லை. சின்ன வார்த்தையாகத் தேடுங்கள்.",
+"Tap a dish": "ஒரு டிஷ்ஷைத் தட்டுங்கள்",
+"Sarvam credits used": "பயன்படுத்திய Sarvam கிரெடிட்",
+"Credits": "கிரெடிட்"
 },
 "te-IN": {
 "The view is good. Say start cooking.": "బాగా కనిపిస్తోంది. వంట మొదలుపెట్టండి అని చెప్పండి.",
@@ -5589,7 +5607,13 @@
 "Cholesterol": "కొలెస్ట్రాల్",
 "Sodium": "సోడియం",
 "Calcium": "కాల్షియం",
-"Load again": "మళ్ళీ లోడ్ చేయండి"
+"Load again": "మళ్ళీ లోడ్ చేయండి",
+"All vegetarian": "అన్నీ శాకాహారం",
+"Not all vegetarian": "అన్నీ శాకాహారం కాదు",
+"Nothing here has those words. Try a shorter word.": "ఆ మాటలు ఇక్కడ ఎక్కడా లేవు. చిన్న పదంతో చూడండి.",
+"Tap a dish": "ఒక వంటకాన్ని నొక్కండి",
+"Sarvam credits used": "వాడిన Sarvam క్రెడిట్లు",
+"Credits": "క్రెడిట్లు"
 },
 "kn-IN": {
 "The view is good. Say start cooking.": "ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತಿದೆ. ಅಡುಗೆ ಶುರು ಮಾಡಿ ಎಂದು ಹೇಳಿ.",
@@ -6987,7 +7011,13 @@
 "Cholesterol": "ಕೊಲೆಸ್ಟ್ರಾಲ್",
 "Sodium": "ಸೋಡಿಯಂ",
 "Calcium": "ಕ್ಯಾಲ್ಸಿಯಂ",
-"Load again": "ಮತ್ತೆ ಲೋಡ್ ಮಾಡಿ"
+"Load again": "ಮತ್ತೆ ಲೋಡ್ ಮಾಡಿ",
+"All vegetarian": "ಎಲ್ಲವೂ ಸಸ್ಯಾಹಾರ",
+"Not all vegetarian": "ಎಲ್ಲವೂ ಸಸ್ಯಾಹಾರ ಅಲ್ಲ",
+"Nothing here has those words. Try a shorter word.": "ಆ ಪದಗಳು ಇಲ್ಲಿ ಎಲ್ಲೂ ಇಲ್ಲ. ಚಿಕ್ಕ ಪದ ಹಾಕಿ ನೋಡಿ.",
+"Tap a dish": "ಒಂದು ಅಡುಗೆಯನ್ನು ಒತ್ತಿ",
+"Sarvam credits used": "ಬಳಸಿದ Sarvam ಕ್ರೆಡಿಟ್",
+"Credits": "ಕ್ರೆಡಿಟ್"
 },
 "ml-IN": {
 "The view is good. Say start cooking.": "നന്നായി കാണാം. പാചകം തുടങ്ങാം എന്ന് പറയൂ.",
@@ -8385,7 +8415,13 @@
 "Cholesterol": "കൊളസ്ട്രോൾ",
 "Sodium": "സോഡിയം",
 "Calcium": "കാൽസ്യം",
-"Load again": "വീണ്ടും ലോഡ് ചെയ്യൂ"
+"Load again": "വീണ്ടും ലോഡ് ചെയ്യൂ",
+"All vegetarian": "എല്ലാം സസ്യാഹാരം",
+"Not all vegetarian": "എല്ലാം സസ്യാഹാരമല്ല",
+"Nothing here has those words. Try a shorter word.": "ആ വാക്കുകളുള്ള ഒന്നും ഇവിടെയില്ല. ചെറിയൊരു വാക്ക് നോക്കൂ.",
+"Tap a dish": "ഒരു വിഭവം തൊടൂ",
+"Sarvam credits used": "ഉപയോഗിച്ച Sarvam ക്രെഡിറ്റ്",
+"Credits": "ക്രെഡിറ്റ്"
 },
 "bn-IN": {
 "The view is good. Say start cooking.": "ভালো দেখা যাচ্ছে। বলুন, রান্না শুরু করো।",
@@ -9783,7 +9819,13 @@
 "Cholesterol": "কোলেস্টেরল",
 "Sodium": "সোডিয়াম",
 "Calcium": "ক্যালসিয়াম",
-"Load again": "আবার লোড করুন"
+"Load again": "আবার লোড করুন",
+"All vegetarian": "সবই নিরামিষ",
+"Not all vegetarian": "সব নিরামিষ নয়",
+"Nothing here has those words. Try a shorter word.": "এই কথাগুলো দিয়ে কিছু পাওয়া গেল না। ছোট কোনও শব্দ দিন।",
+"Tap a dish": "একটা রান্না ছুঁয়ে দিন",
+"Sarvam credits used": "ব্যবহার হওয়া Sarvam ক্রেডিট",
+"Credits": "ক্রেডিট"
 },
 "gu-IN": {
 "The view is good. Say start cooking.": "બધું બરાબર દેખાય છે. રાંધવાનું શરૂ કરો, એમ બોલો.",
@@ -11181,7 +11223,13 @@
 "Cholesterol": "કોલેસ્ટ્રોલ",
 "Sodium": "સોડિયમ",
 "Calcium": "કેલ્શિયમ",
-"Load again": "ફરી લોડ કરો"
+"Load again": "ફરી લોડ કરો",
+"All vegetarian": "બધું શાકાહારી",
+"Not all vegetarian": "બધું શાકાહારી નથી",
+"Nothing here has those words. Try a shorter word.": "આ શબ્દોવાળું અહીં કંઈ નથી. ટૂંકો શબ્દ લખી જુઓ.",
+"Tap a dish": "કોઈ વાનગી પર ટેપ કરો",
+"Sarvam credits used": "વપરાયેલી Sarvam ક્રેડિટ",
+"Credits": "ક્રેડિટ"
 },
 "pa-IN": {
 "The view is good. Say start cooking.": "ਸਭ ਠੀਕ ਦਿਸ ਰਿਹਾ ਹੈ। ਬੋਲੋ, ਪਕਾਉਣਾ ਸ਼ੁਰੂ ਕਰੋ।",
@@ -12579,7 +12627,13 @@
 "Cholesterol": "ਕੋਲੈਸਟ੍ਰੋਲ",
 "Sodium": "ਸੋਡੀਅਮ",
 "Calcium": "ਕੈਲਸ਼ੀਅਮ",
-"Load again": "ਮੁੜ ਲੋਡ ਕਰੋ"
+"Load again": "ਮੁੜ ਲੋਡ ਕਰੋ",
+"All vegetarian": "ਸਭ ਸ਼ਾਕਾਹਾਰੀ",
+"Not all vegetarian": "ਸਭ ਸ਼ਾਕਾਹਾਰੀ ਨਹੀਂ",
+"Nothing here has those words. Try a shorter word.": "ਇਨ੍ਹਾਂ ਸ਼ਬਦਾਂ ਵਾਲਾ ਇੱਥੇ ਕੁਝ ਨਹੀਂ। ਛੋਟਾ ਸ਼ਬਦ ਲਿਖ ਕੇ ਦੇਖੋ।",
+"Tap a dish": "ਕਿਸੇ ਪਕਵਾਨ ’ਤੇ ਟੈਪ ਕਰੋ",
+"Sarvam credits used": "ਵਰਤੇ ਗਏ Sarvam ਕ੍ਰੈਡਿਟ",
+"Credits": "ਕ੍ਰੈਡਿਟ"
 },
 "od-IN": {
 "The view is good. Say start cooking.": "ଭଲ ଦେଖାଯାଉଛି। କୁହନ୍ତୁ, ରାନ୍ଧିବା ଆରମ୍ଭ କର।",
@@ -13977,6 +14031,12 @@
 "Cholesterol": "କୋଲେଷ୍ଟେରଲ",
 "Sodium": "ସୋଡିୟମ",
 "Calcium": "କ୍ୟାଲସିୟମ",
-"Load again": "ପୁଣି ଲୋଡ୍ କରନ୍ତୁ"
+"Load again": "ପୁଣି ଲୋଡ୍ କରନ୍ତୁ",
+"All vegetarian": "ସବୁ ନିରାମିଷ",
+"Not all vegetarian": "ସବୁ ନିରାମିଷ ନୁହେଁ",
+"Nothing here has those words. Try a shorter word.": "ଏହି ଶବ୍ଦରେ କିଛି ମିଳିଲା ନାହିଁ। ଛୋଟ ଶବ୍ଦଟିଏ ଦିଅନ୍ତୁ।",
+"Tap a dish": "ଗୋଟିଏ ରୋଷେଇ ଛୁଅନ୍ତୁ",
+"Sarvam credits used": "ବ୍ୟବହୃତ Sarvam କ୍ରେଡିଟ",
+"Credits": "କ୍ରେଡିଟ"
 }
 }

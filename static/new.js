@@ -18,7 +18,7 @@
   function dishes() {
     const rows = SAY.map(known).filter(Boolean).map(r => put(el('li'), button(r.id, 'n-dish', () => openRecipe(r.id),
       el('span', 'n-name', r.name), r.minutes > 0 && el('span', 'mist', `${r.minutes} ${S.t.min}`))));
-    return rows.length && put(el('section', 'n-say'), el('h2', '', S.t.sayortap), put(el('ul'), rows));
+    return rows.length && put(el('section', 'n-say'), el('h2', '', S.t[Voice.ready && Voice.listening ? 'sayortap' : 'tapdish']), put(el('ul'), rows));
   }
   const kept = {};                                          // the same picture is used again, so nothing blinks when the page is redrawn
   function photo(id) {
@@ -43,6 +43,6 @@
     box.replaceChildren(...[unfinished(), photos(), put(el('div', 'n-two'), dishes(), ways())].filter(Boolean));
     if (key) box.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
-  for (const e of ['c-view', 'c-screen', 'c-language', 'c-items', 'c-record']) addEventListener(e, draw);
+  for (const e of ['c-view', 'c-screen', 'c-language', 'c-items', 'c-record', 'c-ears']) addEventListener(e, draw);
   tall.addEventListener('change', draw);
 })();

@@ -38,7 +38,7 @@
 
 /* ---- a picture or a reel with its name ---- */
 .x-tile{position:relative;display:flex;flex-direction:column;width:100%}
-.x-pic{position:relative;display:block;overflow:hidden;border-radius:10px;background:var(--well)}
+.x-pic{position:relative;display:block;overflow:hidden;border-radius:var(--r-pic);background:var(--well)}
 .x-pic :is(img,video){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .x-pic img{transition:transform .5s var(--ease)}
 .x-pic video{opacity:0;transition:opacity .3s}.x-pic video.on{opacity:1}
@@ -49,7 +49,7 @@
 .x-what .mist{display:block;margin-top:2px}
 
 /* close together, squares and tall reels, the names on the pictures */
-.x-mosaic{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:calc((100cqw - 2*var(--edge) - (var(--n) - 1)*4px)/var(--n));gap:4px;border-radius:14px;overflow:hidden}
+.x-mosaic{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:calc((100cqw - 2*var(--edge) - (var(--n) - 1)*4px)/var(--n));gap:4px;border-radius:var(--r-pic);overflow:hidden}
 .x-mosaic .x-tile,.x-mosaic .x-pic{height:100%;border-radius:0}
 .x-mosaic .x-what{position:absolute;inset:auto 0 0;padding:26px 9px 8px;color:#FBF5E4;background:linear-gradient(transparent,rgb(3 7 10/.5) 40%,rgb(3 7 10/.8));pointer-events:none}
 .x-mosaic .x-name{font-size:max(16px,clamp(16px,1cqw + 11.5px,19px)*var(--k));line-height:max(1.24,var(--lh));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
@@ -85,7 +85,7 @@
 .x-back{margin-top:12px}[data-size=phone] .x-back{display:none}
 .x-one{display:grid;gap:20px;padding-top:14px}
 .x-large{display:grid;gap:var(--gap)}
-.x-large .x-pic{width:100%;aspect-ratio:1;border-radius:14px}
+.x-large .x-pic{width:100%;aspect-ratio:1}
 .x-large>.x-tile .x-pic{aspect-ratio:9/16}
 .x-large.two{grid-template-columns:minmax(0,1.78fr) minmax(0,1fr)}
 .x-large.two .x-pic{height:100%;aspect-ratio:auto}.x-large.two>.x-tile .x-pic{aspect-ratio:9/16}
@@ -111,7 +111,7 @@
 .x-frame :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:top}      /* whole, so that no word in a film is cut off; its lower end lies under the name */
 .x-frame video{opacity:0}.x-frame video.on{opacity:1}.x-frame video.wide{object-position:center}
 .x-frame:has(video.wide.on) img{filter:blur(26px) brightness(.45);transform:scale(1.15);object-fit:cover}
-.x-frame{--vm:20px;--vm-at:12px}@media (max-width:899px){.x-frame .vm{bottom:34%}}      /* on a phone the words stand below it */
+.x-frame{--vm:20px}.x-frame .vm{right:var(--right);bottom:var(--bottom);opacity:var(--known,0)}      /* in the corner of the film itself, see corner() in explore.js */
 .x-tap{position:absolute;inset:0;display:grid;place-items:center}
 .x-tap:focus-visible{outline-offset:-6px}
 .x-tap .i{width:76px;height:76px;fill:#FBF5E4;color:#FBF5E4;opacity:0;transition:opacity .2s;filter:drop-shadow(0 2px 8px rgb(3 7 10/.8))}
@@ -148,7 +148,7 @@
 /* a reel on a large screen stands in the middle, its words beside it */
 @media (min-width:900px){
   .x-reel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(270px,1fr);align-items:end;gap:36px;padding:28px 36px}
-  .x-frame{position:relative;inset:auto;grid-area:1/2;height:calc(100vh - 56px);height:calc(100dvh - 56px);max-width:52vw;aspect-ratio:9/16;border-radius:18px;box-shadow:var(--out)}
+  .x-frame{position:relative;inset:auto;grid-area:1/2;height:calc(100vh - 56px);height:calc(100dvh - 56px);max-width:52vw;aspect-ratio:9/16;border-radius:var(--r-pic);box-shadow:var(--out)}
   .x-reel .x-words{position:static;grid-area:1/3;max-width:380px;padding:0 70px 10px 0;color:inherit;background:none}
   .x-reel h2{font-size:calc(36px*var(--k))}.x-reel .x-acts{margin-top:20px}
   .x-reel .x-acts .soft{box-shadow:var(--out)}

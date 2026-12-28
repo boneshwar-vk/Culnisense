@@ -10,5 +10,6 @@
 .c-box label{font-size:16px;color:var(--mist)}
 .c-box form .well{min-height:48px}
 .c-strip{display:none;padding:var(--s2) 2px;text-align:center;font-size:16px;font-weight:var(--wb);line-height:1.2;white-space:nowrap}
+.c-strip>*{display:block}.c-strip small{font-size:14px;font-weight:var(--w)}
 [data-left=strip] .c-box{display:none}
 [data-left=strip] .c-strip{display:block}
