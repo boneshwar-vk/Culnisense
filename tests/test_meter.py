@@ -92,9 +92,9 @@ class MeterTest(unittest.TestCase):
         with network(400), self.assertRaises(Exception):
             sv.translate("hello", "ta-IN")
         self.assertEqual(sum(meter._load().values()), 0)
-        with mock.patch.dict(base.INTENT, clear=True), mock.patch.object(sv, "parse_json", side_effect=ValueError), self.assertRaises(ValueError):
+        with mock.patch.dict(base.INTENT, clear=True), mock.patch.object(sv, "parse_json", side_effect=sv.BadAnswer), self.assertRaises(ValueError):
             sv.chat_json("s", "u")
-        self.assertEqual(meter._load()[config.CHAT_MODEL, "calls"], 1)
+        self.assertEqual(meter._load()[config.CHAT_MODEL, "calls"], 2)                      # it was asked once more
 
     def test_agent_calls_are_counted(self):
         async def ask(*_): return "hi"
