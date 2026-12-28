@@ -562,7 +562,7 @@ async function lookAtPan() {                                               // on
   busy = true; const same = lastFrame === frame, sentAt = performance.now(), frames = [...new Set([first || frame, before || lastFrame || frame, frame])]; first = first || frame; lastFrame = frame; before = null;      // the first of this step, one second ago, now. same: the picture stands still, so it proves nothing new
   try {
     const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, cooked: Math.round(X.cooked / 1000), frames } });
-    under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + out.warning : ''}`, performance.now() - sentAt, frame);
+    under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + (out.say || '') : ''}`, performance.now() - sentAt, frame);
     if ((c !== chef && !out.warning) || X.phase !== 'cook' || !X.real) return null;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
     if (out.warning) warn(out); else if (++calm >= 2) { X.warn = null; warned = {}; }      // two quiet looks in a row: the danger is over, nobody has to press anything
