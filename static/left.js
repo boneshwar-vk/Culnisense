@@ -197,12 +197,13 @@ function chatLines(chat) {
     nameField.value = ''; Records.clear(); draw();
     erased.textContent = S.t.deldone;
   };
+  const code = Object.assign(word('a', 'srccode', 'link'), { href: 'https://github.com/boneshwar-vk/Culnisense', target: '_blank', rel: 'noopener', style: 'display:inline-flex;align-items:center' });
   const nameTitle = word('label', 'yourname'); nameTitle.htmlFor = 'myname';
   put($('v-profile'), word('h1', 'profile'),
     put(el('section', 'l-part l-pair'), put(el('h2'), nameTitle), put(el('div'), nameField, word('p', 'namewhere', 'mist'))),
     part('mylang', heardLast, word('p', 'langfollows', 'mist')), part('cooked', cookedNone, cooked), looks,
     part('howit', put(el('div', 'how'), word('span', 'how1'), word('span', 'how2'), word('span', 'how3'))),
-    part('hood', word('p', 'hoodline', 'mist'), button('link', () => hoodOpen(), word('span', 'openit'))),
+    part('hood', word('p', 'hoodline', 'mist'), button('link', () => hoodOpen(), word('span', 'openit')), put(el('p'), code)),
     part('ondevice', word('p', 'delwhat', 'mist'), erase, erased));
   function profilePage() {
     if (document.activeElement !== nameField) nameField.value = Records.name();

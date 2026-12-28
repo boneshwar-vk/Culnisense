@@ -27,7 +27,8 @@
     <li><a href="#kitchens">Kitchens</a></li>
     <li><a href="#how">How it works</a></li>
     <li><a href="#inventory">Inventory</a></li>
-    <li><a href="#questions">Questions</a></li>
+    <li><a href="#faqs">FAQs</a></li>
+    <li><a href="https://github.com/boneshwar-vk/Culnisense">Source code</a></li>
   </ul>
   <p id="inapp">In the app</p>
   <ul aria-labelledby="inapp">
@@ -146,16 +147,33 @@
 
   <section id="how" class="two">
     <div>
-      <h2>Your hands stay in the kitchen</h2>
+      <h2>How does the kitchen work?</h2>
+      <h3>Your hands stay in the kitchen</h3>
       <p>Put the phone where it can see the pan. Culnisense speaks each step, looks at how the food is coming along, and tells you when it is done. You only talk to it.</p>
       <a class="go" href="/app">Try now</a>
     </div>
-    <dl class="talk">
-      <div class="you"><dt>You</dt><dd>Is the onion done?</dd></div>
-      <div><dt>Culnisense</dt><dd>Not yet. It should be soft and light golden. Stir it once.</dd></div>
-      <div class="you"><dt>You</dt><dd>Next.</dd></div>
-      <div><dt>Culnisense</dt><dd>Add the ginger, garlic, tomatoes and salt.</dd></div>
-    </dl>
+    <div id="film" role="group" aria-label="A cook and Culnisense, with sound">
+      <div class="player">
+        <div class="frame">
+          <canvas aria-hidden="true"></canvas>
+          <p class="top" aria-hidden="true"><b>Paneer butter masala</b><span class="step" data-a="Step 1 of 5" data-b="Step 2 of 5">Step 1 of 5</span></p>
+          <p class="cap" aria-hidden="true"><b></b><span></span></p>
+          <button class="big" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tri" d="M8.5 5.5v13L19 12z"/><path class="again" d="M19 12a7 7 0 1 1-2.3-5.2M17.2 3v4.3h-4.3"/></svg></button>
+        </div>
+        <div class="bar">
+          <button class="key play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tri" d="M8.5 5.5v13L19 12z"/><path class="two-bars" d="M8.5 6v12M15.5 6v12"/><path class="again" d="M19 12a7 7 0 1 1-2.3-5.2M17.2 3v4.3h-4.3"/></svg></button>
+          <div class="time"><div class="track"></div><input type="range" min="0" max="17" step="0.1" value="0" aria-label="Place in the talk"></div>
+          <span class="clock" aria-hidden="true">0:00 / 0:18</span>
+        </div>
+        <p class="nosound" role="status"></p>
+      </div>
+      <dl class="talk">
+        <div class="you"><dt>You</dt><dd>Is the onion done?</dd></div>
+        <div><dt>Culnisense</dt><dd>Not yet. It should be soft and light golden. Stir it once.</dd></div>
+        <div class="you"><dt>You</dt><dd>Next.</dd></div>
+        <div><dt>Culnisense</dt><dd>Add the ginger, garlic, tomatoes and salt.</dd></div>
+      </dl>
+    </div>
   </section>
 
   <section id="inventory" class="two">
@@ -178,24 +196,27 @@
     </ul>
   </section>
 
-  <section id="questions">
-    <h2>Questions</h2>
+  <section id="faqs">
+    <h2>FAQs</h2>
     <div>
     <details><summary>What is Culnisense?</summary><p>A cooking companion that talks. It reads you one step at a time, watches the pan through the camera and answers while you cook.</p></details>
     <details><summary>Do I have to touch the phone?</summary><p>Only once, to begin. After that you speak: say <b>next</b>, <b>repeat</b> or <b>stop</b>, or ask anything.</p></details>
-    <details><summary>Which languages can I speak?</summary><p>English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. There is nothing to choose. It answers in the language you use.</p></details>
-    <details><summary>How does it know that a step is done?</summary><p>It looks at the food, not at the clock. When it cannot tell, because of steam for example, it says so and asks you to look.</p></details>
+    <details><summary>Which languages can I speak?</summary><p>English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. There is nothing to choose. It answers in the language you use. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/sarvam_api.py">app/sarvam_api.py</a>.</p></details>
+    <details><summary>How does it know that a step is done?</summary><p>It looks at the food, not at the clock. When it cannot tell, because of steam for example, it says so and asks you to look. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/brain.py">app/brain.py</a>.</p></details>
     <details><summary>Can I cook my own recipe?</summary><p>Yes. Type it, paste it, say it, or give a photo or a PDF. It becomes a dish with steps.</p></details>
-    <details><summary>What happens to the camera picture and my voice?</summary><p>They are sent to be understood and are not saved. Your chats, your saved dishes and your inventory stay in your browser. A recipe you add is kept on our server, private to its link.</p></details>
+    <details><summary>What happens to the camera picture and my voice?</summary><p>They are sent to be understood and are not saved. Your chats, your saved dishes and your inventory stay in your browser. A recipe you add is kept on our server, private to its link. In the code: <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/static/records.js">static/records.js</a> and <a href="https://github.com/boneshwar-vk/Culnisense/blob/main/app/store.py">app/store.py</a>.</p></details>
     <details><summary>Can I leave the stove alone?</summary><p>No. It warns you when it sees smoke or a pan boiling over, but it can miss things. Please stay near the flame.</p></details>
+    <details><summary>Is it open source?</summary><p>Yes, under the MIT licence. You can read the code, use it, change it and run your own: <a href="https://github.com/boneshwar-vk/Culnisense">github.com/boneshwar-vk/Culnisense</a>.</p></details>
     </div>
   </section>
 </main>
 
 <footer>
   <p>Made together by <b>Sethu Mathavan</b> and <b>Boneshwar</b></p>
-  <p>© 2026 Culnisense. The pictures of the dishes and ingredients are computer made.</p>
+  <p><a class="source" href="https://github.com/boneshwar-vk/Culnisense">Source code on GitHub</a></p>
+  <p>© 2026 Culnisense. The pictures of the dishes and ingredients, and the voices, are computer made.</p>
 </footer>
 <script src="/static/landing/home.js"></script>
+<script src="/static/landing/talk/talk.js"></script>
 </body>
 </html>

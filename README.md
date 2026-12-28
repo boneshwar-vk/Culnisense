@@ -9,6 +9,8 @@
 
 **[Watch the explainer, 1:07](docs/culnisense-explainer.mp4)**
 
+**Open source** under the [MIT licence](LICENSE): read it, use it, change it, run your own.
+
 **The resolution: "This year I will learn to cook."** A beginner cannot read a recipe, judge the pan and stir at the same time.
 A recipe says "fry for 6 minutes", but every stove is different.
 
@@ -47,7 +49,7 @@ With a real stove: say **"tea"** and point the camera at the pan.
 | **Your own recipes** | Type, paste, speak, or upload a PDF or photo. It becomes a dish with steps |
 | **Knows your kitchen** | **Inventory** is a rack of masalas, dals, milk products, vegetables and more. Photograph a pack, check what was read, and it keeps the amount, the made date and the expiry. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
 | **Remembers** | Every dish keeps its entire conversation, and an unfinished one can be continued. Kept in your browser only |
-| **A recipe site around it** | Browse 41 dishes by kitchen (South, North, East, West, Jain, vrat, street food, sweets), by meal and by time, or follow a week plan with its shopping list. Cooks can rate a dish and leave a tip |
+| **A recipe site around it** | Browse 49 dishes by kitchen (South, North, East, West, Jain, vrat, street food, sweets), by meal and by time, or follow a week plan with its shopping list. Cooks can rate a dish and leave a tip |
 | **Shows its work** | The **Under the hood** panel lists every model call, with what was sent, what came back and how long it took |
 
 > Its warnings are a help, not a safety device. It cannot detect a gas leak, cannot judge whether food is safe to eat, and does not replace care around heat.

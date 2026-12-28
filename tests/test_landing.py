@@ -88,6 +88,73 @@ class Landing(unittest.TestCase):
         self.assertLess(weigh(HERE.glob("home/*")) + weigh(HERE.glob("*/home.webp")), 700_000)
 
 
+class Film(unittest.TestCase):
+    """The short film of the kitchen: its words stand in the page, its sound and pictures exist, and it says what the recipe says."""
+    TALK = HERE / "talk"
+    FILM = HOME[HOME.index('id="film"'):HOME.index('id="inventory"')]
+    LINES = re.findall(r"<dt>([^<]+)</dt><dd>([^<]+)</dd>", FILM)
+
+    def test_the_words_are_in_the_page(self):
+        self.assertIn("<h2>How does the kitchen work?</h2>", HOME)
+        self.assertEqual([who for who, _ in self.LINES], ["You", "Culnisense"] * 2)
+        self.assertEqual([said for who, said in self.LINES if who == "You"], ["Is the onion done?", "Next."])
+
+    def test_it_says_what_the_recipe_says(self):
+        dish, steps = RECIPE["paneer-butter-masala"], DISHES["paneer-butter-masala"]["steps"]
+        self.assertIn(f"<b>{dish['name']}</b>", self.FILM)
+        for i, key in enumerate("ab"):
+            self.assertIn(f'data-{key}="Step {i + 1} of {len(dish["steps"])}"', self.FILM)
+        answer, then = self.LINES[1][1], self.LINES[3][1]
+        self.assertIn("soft and light golden", answer)
+        self.assertIn("soft and light golden", dish["steps"][0]["look_for"])
+        for word in ("ginger", "garlic", "tomatoes", "salt"):
+            self.assertIn(word, then)
+            self.assertIn(word, dish["steps"][1]["do"])
+        self.assertEqual(then, f"Add the {steps[1]['title'].removeprefix('Add ')}.")
+
+    def test_sound_and_words_fit_together(self):
+        scene = json.loads((self.TALK / "scene.json").read_text())
+        self.assertEqual([len(x["words"]) for x in scene["lines"]], [len(said.split()) for _, said in self.LINES])
+        times = [t for x in scene["lines"] for t in (*x["words"], x["to"])]
+        self.assertEqual(times, sorted(times))
+        self.assertLess(times[-1], scene["long"])
+        for band in scene["bands"]:                                                  # silent before the first word, loud somewhere
+            self.assertAlmostEqual(len(band) / scene["fps"], scene["long"], delta=.1)
+            self.assertIn("9", band)
+            self.assertFalse(band[:int(times[0] * scene["fps"]) - 1].strip("0"))
+        size = (self.TALK / "scene.mp3").stat().st_size
+        self.assertAlmostEqual(size * 8 / 64000, scene["long"], delta=.3)            # 64 kbit/s, and as long as the words say
+
+    def test_its_pictures_exist_and_it_stays_light(self):
+        script = (self.TALK / "talk.js").read_text(encoding="utf-8")
+        named = re.findall(r"'(\w+)'", re.search(r"\[('kitchen'[^\]]+)\]", script).group(1))
+        self.assertEqual({f"{n}.webp" for n in named}, {f.name for f in self.TALK.glob("*.webp")})
+        self.assertLess(sum(f.stat().st_size for f in self.TALK.iterdir()), 450_000)
+        self.assertNotIn("autoplay", script + self.FILM)
+
+
+class Source(unittest.TestCase):
+    """This is an open source project, and the pages say so and lead to the code."""
+    REPO = "https://github.com/boneshwar-vk/Culnisense"
+
+    def test_faqs(self):
+        self.assertIn('<section id="faqs">\n    <h2>FAQs</h2>', HOME)
+        self.assertIn('href="#faqs">FAQs<', HOME)
+        self.assertNotIn(">Questions<", HOME)
+        self.assertIn("<summary>Is it open source?</summary><p>Yes", HOME)
+
+    def test_the_code_is_cited(self):
+        for page in (HOME[HOME.index("<footer>"):], HOME[:HOME.index("</nav>")], (ROOT / "static" / "left.js").read_text(encoding="utf-8")):
+            self.assertIn(self.REPO, page)
+        files = re.findall(re.escape(self.REPO) + r'/blob/main/([^"]+)">([^<]+)<', HOME)
+        self.assertGreaterEqual(len(files), 3)
+        for path, shown in files:
+            self.assertEqual(path, shown)
+            self.assertTrue((ROOT / path).is_file(), path)
+        self.assertTrue((ROOT / "LICENSE").read_text().startswith("MIT"))
+        self.assertIn("(LICENSE)", (ROOT / "README.md").read_text(encoding="utf-8")[:2500])
+
+
 class Tea(unittest.TestCase):
     """The second dish with a page: the same way in, and the recipe of the app."""
     PAGE = (HERE / "tea.html").read_text(encoding="utf-8")
