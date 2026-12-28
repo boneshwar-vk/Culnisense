@@ -211,7 +211,8 @@ open the dish, then choose: "Start cooking" is the app as always, "Cook in AR" i
     (`/api/pan`), geometry turns that into a ring in your room, and you are asked if it is right. If you say no, or no pan is seen, you
     get a circle: pinch the middle to move it, the edge or both hands to resize it. The ring follows if the pan is moved.
     Only what the step needs floats over the pan; the rest waits at the right. **Show each thing as you put it in**, in any order: it is
-    recognised (`/api/added`), and what floated moves aside to "In the pan". If the model cannot tell, it asks, and you say the name
+    recognised (`/api/added`), and what floated moves aside to "In the pan". If the model is not certain, it goes by colour, texture and
+    form and guesses among the few things this step still needs; "no" takes a wrong guess back. Only if nothing fits does it ask for the name
     (`/api/name`). A pinch or "next" works too. "How should it look?" brings a drawn pan beside yours, never over it, and hides it again.
     The headset's cameras send the same checks as the app (`/api/watch`), only while you look at the pan; two "ready"
     answers in a row move on, and a warning clears the view and is spoken. The card always says when nobody is watching.

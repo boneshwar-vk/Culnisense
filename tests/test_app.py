@@ -378,13 +378,16 @@ class Showcase(unittest.TestCase):
         body = {"lang": "en-IN", "frames": ["data:image/jpeg;base64,AAAA"], "items": {"butter": "butter", "onion": "onion, chopped"}}
         said = lambda **a: self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": [], "sure": "high", **a}, **body)[0].json()
         r, eyes = self.ask("/api/added", {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion", "onion", "gold", 3], "sure": "high"}, **body)
-        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion"], "sure": "high"})
+        self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion"], "sure": "high", "guessed": False, "traits": ""})
         self.assertIn("onion = onion, chopped", eyes.call_args[0][1])
         self.assertEqual(said()["held_id"], "")
         r, _ = self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": ["sugar", "leaves"], "sure": "high"}, **{**body, "items": {"sugar": "sugar", "leaves": "tea"}})
         self.assertEqual(r.json()["in_pan"], ["leaves"])                             # white bubbles were once taken for sugar
         self.assertEqual(said(held="tomato", held_id="other")["held_id"], "other")
-        self.assertEqual(said(held="something", held_id="butter", in_pan=["onion"], sure="low"), {"held": "something", "held_id": "other", "in_pan": [], "sure": "low"})      # a guess is asked about
+        self.assertEqual(said(held="something", held_id="butter", in_pan=["onion"], sure="low"), {"held": "something", "held_id": "other", "in_pan": [], "sure": "low", "guessed": False, "traits": ""})
+        guess = said(held="pale lump", traits="pale yellow, solid", held_id="other", guess="butter", sure="low")
+        self.assertEqual((guess["held_id"], guess["guessed"]), ("butter", True))    # by its looks, out of what the step still needs
+        self.assertEqual(said(held="tomato", held_id="other", guess="gold")["held_id"], "other")
         self.assertEqual(self.ask("/api/added", {}, **{**body, "items": {}})[0].status_code, 422)
         self.assertEqual(self.ask("/api/name", {"id": "butter"}, heard="vennai", items=body["items"])[0].json(), {"id": "butter"})
         self.assertEqual(self.ask("/api/name", {"id": "gold"}, heard="thangam", items=body["items"])[0].json(), {"id": ""})

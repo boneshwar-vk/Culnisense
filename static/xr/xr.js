@@ -86,7 +86,7 @@ function paintCard() {
   else if (b.end) { small = X.recipe ? X.recipe.name : ''; big = DONE; low = X.real ? 'Check that the stove is off.' : ''; }
   else {
     small = `Step ${b.s + 1} of ${STEPS}`; big = step ? step.say : '';
-    low = b.add ? (X.real ? (X.asking ? 'I cannot tell what that is. Say its name.' : X.shown >= 0 ? thatIs(X.shown) : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
+    low = b.add ? (X.real ? (X.asking ? 'I cannot tell what that is. Say its name.' : X.shown >= 0 ? (X.guess === X.shown ? `This looks like ${nameOf(X.shown)}. Say no if it is not.` : thatIs(X.shown)) : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
   }
   const status = X.real && !place && !b.end ? X.watching : '';
   card.userData.draw([small, big, low, color, status, X.beat].join('|'), (g, w, h) => {
@@ -176,6 +176,7 @@ async function heard(wav, whileSpeaking) {
   if (i === 'resume') { X.paused = false; return speakBeat(); }
   if (X.phase === 'sure' || X.phase === 'fit') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
   if (['next', 'yes', 'start'].includes(i)) { if (at === X.beat && X.phase === 'cook') next(); return; }
+  if (i === 'no' && X.real && X.phase === 'cook' && wrong()) return;
   if (i === 'previous') return back();
   if (i === 'repeat') return speakBeat(true);
   if (i === 'cue') X.guide = X.real; if (i === 'cue') return say(X.recipe?.steps[BEATS[X.beat].s].cue, { english: false });
@@ -197,23 +198,29 @@ function mark(i) {                                                         // it
   if (put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); Sound.good(); buzz(); X.shown = -1; X.asking = null; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
   if (i === X.beat) enter(X.beat + 1); else setFloating();
 }
-let odd = 0, shownAt = new Map(), lastIn = [], lastAsk = -99;
+const notThis = new Set(); let guessedAt = -99, odd = 0, shownAt = new Map(), lastIn = [], lastAsk = -99;
 async function spot() {                                                    // what is the cook holding, and what is in the pan?
-  const list = pending(), frame = grab() && picture(640, 0.75); if (!frame || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
+  const list = pending().filter(i => !notThis.has(i)), frame = grab() && picture(640, 0.75); if (!frame || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
   busy = true; const at = X.beat, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])), of = id => list.find(i => BEATS[i].add === id);
   try {
     const out = await api('/api/added', { wait: 9000, json: { lang: X.lang, frames: [frame], items } }); if (X.phase !== 'cook' || BEATS[X.beat].s !== BEATS[at].s) return;
     under('watch', `${out.held ? 'Shown: ' + out.held : 'Nothing shown'}${out.held_id && out.held_id !== 'other' ? ' = ' + out.held_id : ''}. In the pan: ${out.in_pan.join(', ') || 'nothing new'}`, performance.now() - sentAt, frame);
     X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add'; const now = of(out.held_id);
+    if (out.guessed && X.shown < 0 && ++odd < 2) return;                    // look twice before guessing
     if (now !== undefined && !put.has(now)) {                              // known: say so once, and let it lead
-      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); say(thatIs(now)); }
+      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); X.guess = out.guessed ? now : -1; say(out.guessed ? `That looks like ${nameOf(now)}. Put it in, or say no if it is not.` : thatIs(now)); }
     } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
     else {
-      odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) mark(X.shown);      // it was shown over the pan and now the hand is empty
+      odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) { if (X.guess === X.shown) { guessedAt = T(); X.lastGuess = X.shown; } mark(X.shown); }      // it was shown over the pan and now the hand is empty
     }
     for (const id of out.in_pan) { const i = of(id); if (i !== undefined && !put.has(i) && (shownAt.has(i) || lastIn.includes(id))) mark(i); } lastIn = out.in_pan;      // seen in the pan twice, or shown before
   } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Say what you add.' : 'Not watching: no connection. Say what you add.'; }
   finally { busy = false; }
+}
+function wrong() {                                                         // "no": the guess was not right, also just after it went in
+  const i = X.guess >= 0 && X.shown === X.guess ? X.guess : T() - guessedAt < 12 ? X.lastGuess : -1; if (i < 0 || i === undefined) return false;
+  if (put.has(i)) { put.delete(i); spoken = BEATS[i].s; enter(i, true); }
+  shownAt.delete(i); notThis.add(i); setTimeout(() => notThis.delete(i), 12000); X.guess = X.shown = -1; guessedAt = -99; X.asking = { at: T() }; lastAsk = T(); say('Sorry. What is it?'); return true;
 }
 async function told(text) {                                                // "this is butter", "vennai potten": which one is meant?
   const list = pending(); if (!list.length) return false; const said = text.toLowerCase(), hit = list.filter(i => nameOf(i).split(' ').some(w => w.length > 2 && said.includes(w.replace(/(es|s)$/, '')))); let i = hit.length === 1 ? hit[0] : undefined;
@@ -735,5 +742,5 @@ if (TEA) document.title = 'Tea in AR: Culnisense';
   scene.backgroundRotation.y = scene.environmentRotation.y = Math.PI / 2; kitchen = room; buildHand(handGltf); stage = createStage(gltf, RECIPE); rimLine.position.y = rimDone.position.y = RIM + 0.03; guide.add(stage.group); let soundAt = 0;
   stage.onLand(() => { if (T() - soundAt > 0.07) { soundAt = T(); Sound.plop(); } });
   $('#wait').remove(); document.body.classList.add('on'); stepIntoKitchen(); renderer.setAnimationLoop(frame); X.stage = stage; X.next = next; if (X.ar) show('choose');               // on a headset the AR button leads straight to the question where
-  X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray(); X.accept = accept; X.ring = panNow; X.put = put; X.told = told; X.buttons = () => buttons.map(b => b.getWorldPosition(V()).toArray()); X.root = root; X.nudge = (x, z) => { root.position.x += x; root.position.z += z; };      // for tests
+  X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray(); X.accept = accept; X.ring = panNow; X.put = put; X.told = told; X.wrong = wrong; X.buttons = () => buttons.map(b => b.getWorldPosition(V()).toArray()); X.root = root; X.nudge = (x, z) => { root.position.x += x; root.position.z += z; };      // for tests
 })().catch(e => { $('#wait').textContent = 'The 3D view could not start: ' + e.message; });

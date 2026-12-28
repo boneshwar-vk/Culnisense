@@ -408,10 +408,13 @@ def see_added(frame: str, items: dict[str, str]) -> dict:
     inside = [i for i in dict.fromkeys(v for v in out["in_pan"] if isinstance(v, str)) if i in items] if isinstance(out.get("in_pan"), list) else []
     inside = [i for i in inside if i not in DISSOLVED]
     sure = out.get("sure") if out.get("sure") in ("high", "medium") else "low"
-    if sure == "low":  # a guess is worse than asking
+    if sure == "low":
         which, inside = "other" if held else "", []
-    trace.add("App decision", "what is being added", f'camera sees: "{held or "nothing held"}"', f"held: {which or 'none'}, in the pan: {', '.join(inside) or 'none'}, sure={sure}")
-    return {"held": held, "held_id": which, "in_pan": inside, "sure": sure}
+    guessed = which == "other" and out.get("guess") in items  # out of the few things this step still needs. The cook is told it is a guess
+    if guessed:
+        which = out["guess"]
+    trace.add("App decision", "what is being added", f'camera sees: "{held or "nothing held"}"', f"held: {which or 'none'}{' (a guess from how it looks)' if guessed else ''}, in the pan: {', '.join(inside) or 'none'}, sure={sure}")
+    return {"held": held, "held_id": which, "in_pan": inside, "sure": sure, "guessed": guessed, "traits": str(out.get("traits") or "")[:80]}
 
 
 def name_added(heard: str, items: dict[str, str]) -> str:
