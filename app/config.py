@@ -34,6 +34,29 @@ OWNER_CODE = os.getenv("OWNER_CODE", "").strip()
 # Sign in with Google: the client ID of a web application from https://console.cloud.google.com/apis/credentials (it is not a secret)
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
+ADDRESS_LIMIT = max(int(os.getenv("ADDRESS_LIMIT_PER_MIN") or 600), RATE_LIMIT)  # everybody on one wifi together
+
+
+def _budget(name: str, usual: str) -> tuple[int, int, int]:
+    """For one visitor in an hour, for one visitor in a day, for the whole site in a day."""
+    try:
+        hour, day, site = (max(int(n), 0) for n in (os.getenv("BUDGET_" + name) or usual).split("/"))
+    except ValueError:
+        print(f"BUDGET_{name} is not three numbers such as {usual}, so {usual} is used.")
+        hour, day, site = map(int, usual.split("/"))
+    return hour, day, site
+
+
+# Calls that cost credit (app/meter.py). A cook with a camera makes up to 24 looks a minute.
+BUDGETS = {"watch": _budget("WATCH", "1800/7200/60000"),  # looks through the camera
+           "talk": _budget("TALK", "900/3600/20000"),     # hearing, answering, speaking and translating
+           "rupees": _budget("RUPEES", "50/200/1000"),    # what the calls with a known price cost; when it is used up, talking rests
+           "scan": _budget("SCAN", "12/40/300"), "import": _budget("IMPORT", "6/20/100"),
+           "dub": _budget("DUB", "2/4/10"), "agent": _budget("AGENT", "20/60/200"),
+           "urgent": _budget("URGENT", "120/400/2000")}   # warnings about the pan, translated and spoken: apart from all other talk
+PEOPLE = max(int(os.getenv("BUDGET_PEOPLE") or 10), 1)  # how many visitors one address counts for, such as judges on one wifi
+AT_ONCE = max(int(os.getenv("SARVAM_AT_ONCE") or 20), 2)  # calls to Sarvam under way together
+API_DOCS = os.getenv("API_DOCS", "") == "1"  # /docs, /redoc and /openapi.json
 # Which address in X-Forwarded-For is the visitor's, counted from the end: 1 is the one the nearest proxy added.
 # Raise it only if the host is known to put more proxies of its own behind the first one (see the log line in main.py).
 PROXY_HOPS = max(int(os.getenv("PROXY_HOPS") or 1), 1)

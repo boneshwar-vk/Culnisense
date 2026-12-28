@@ -1,18 +1,21 @@
 """Culnisense web server. Run: uvicorn app.main:app --reload"""
-import base64, hmac, io, ipaddress, json, re, threading, time, unicodedata
+import base64, functools, hmac, io, ipaddress, json, re, threading, time, unicodedata
 from typing import Annotated
 from collections import defaultdict, deque
 from urllib.parse import quote
+import anyio
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
+from starlette.exceptions import HTTPException as NotAllowed
 from . import accounts, brain, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
 from .spoken import spoken
 
-app = FastAPI(title="Culnisense")
+docs = {} if config.API_DOCS else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="Culnisense", **docs)
 store.seed()
 _hits: dict[str, deque] = defaultdict(deque)
 MAX_UPLOAD, MAX_VIDEO, MAX_REVIEW = 10_000_000, 60_000_000, 20_000
@@ -38,51 +41,140 @@ def visitor(request: Request) -> str:
     return str(getattr(ip, "ipv4_mapped", None) or ip)
 
 
-def too_many(key: str, limit: int) -> bool:
+def too_many(key: str, limit: int) -> float:
+    """The seconds to wait, or 0 for a request that is let through."""
     now, q = time.time(), _hits[key]
     while q and now - q[0] > 60:
         q.popleft()
     if len(q) >= limit:
-        return True
+        return max(60 - (now - q[0]), 1) if q else 60
     q.append(now)
     if len(_hits) > 5000:  # forget who has been away for a minute
         for old in [k for k, v in list(_hits.items()) if not v or now - v[-1] > 60]:
             _hits.pop(old, None)
-    return False
+    return 0
+
+
+def most_bytes(path: str) -> int:
+    return MAX_REVIEW if path.startswith("/api/reviews") else MAX_VIDEO if path == "/api/dub" else MAX_UPLOAD
+
+
+class CountBytes:
+    """Stops an upload at its limit while it arrives. One sent in pieces does not say how long it is, so limits() cannot know."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        left, begun = most_bytes(scope["path"]), False
+
+        async def counted():
+            nonlocal left
+            message = await receive()
+            left -= len(message.get("body") or b"")
+            if left < 0:
+                raise HTTPException(413)
+            return message
+
+        async def answer(message):
+            nonlocal begun
+            if left >= 0 or begun:                 # after the limit only the 413 below is sent, whatever became of the exception
+                begun = True
+                await send(message)
+        try:
+            await self.app(scope, counted, answer)
+        except Exception:
+            if left >= 0 or begun:
+                raise
+        if left < 0 and not begun:
+            await JSONResponse(TOO_LARGE, 413)(scope, receive, send)
+
+
+app.add_middleware(CountBytes)
+TOO_LARGE = {"error": "That file is too large.", "why": "large"}
+MANY = {"error": "Too many requests. Wait a minute.", "why": "many"}
+FAILED = "A service did not respond. Please try again."
+SAFE = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Content-Security-Policy": "frame-ancestors 'self'", "Permissions-Policy": "camera=(self), microphone=(self)"}
+STILL = (".webp", ".png", ".jpg", ".jpeg", ".svg", ".mp4", ".mp3")  # pictures, films and sounds hardly ever change
 
 
 @app.middleware("http")
 async def limits(request: Request, call_next):
-    trace.session.set(request.headers.get("x-session", "")[:64])
-    if request.url.path not in ("/api/trace", "/api/usage") and request.url.path.startswith(("/api/", "/mcp")):
-        who, review = visitor(request), request.url.path.startswith("/api/reviews")
-        # Reviews have an allowance of their own, so they can never use up the one that watching the pan needs.
-        if too_many("reviews " + who, REVIEW_CALLS) if review else too_many(who, config.RATE_LIMIT):
-            return JSONResponse({"error": "Too many requests. Wait a minute.", "why": "many"}, 429)
-        size = int(request.headers.get("content-length") or 0)
-        if size > (MAX_REVIEW if review else MAX_VIDEO if request.url.path == "/api/dub" else MAX_UPLOAD):
-            return JSONResponse({"error": "That file is too large."}, 413)
-    response = await call_next(request)
-    if request.url.path.startswith("/static") or response.headers.get("content-type", "").startswith("text/html"):
+    path = request.url.path
+    response = refused(request, path) or await call_next(request)
+    if path.startswith("/static/") and path.lower().endswith(STILL) and response.status_code < 400:
+        response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
+    elif path.startswith("/static") or response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Cache-Control"] = "no-cache"  # the browser asks if its copy is still good, so a new version is seen at once
+    response.headers.update(SAFE)
     return response
 
 
-@app.exception_handler(sv.SetupError)
-async def no_key(_, exc):
-    return JSONResponse({"error": str(exc)}, 503)
+def refused(request: Request, path: str) -> Response | None:
+    session = request.headers.get("x-session", "")[:64]
+    trace.session.set(session)
+    if path in ("/api/trace", "/api/usage") or not path.startswith(("/api/", "/mcp")):
+        return None
+    address = visitor(request)
+    meter.visitor.set((address, session))
+    # Several cooks can be on one wifi, so each page is counted by itself. The address has a higher limit, which a new
+    # session does not get around. Reviews have an allowance of their own, so they can never use up the one that watching the pan needs.
+    kind, limit, together = ("reviews", REVIEW_CALLS, 5 * REVIEW_CALLS) if path.startswith("/api/reviews") else ("", config.RATE_LIMIT, config.ADDRESS_LIMIT)
+    if wait := too_many(f"{kind} {address} {session}", limit) or too_many(f"{kind} {address}", together):
+        return JSONResponse(MANY, 429, {"Retry-After": str(int(wait) + 1)})
+    if int(request.headers.get("content-length") or 0) > most_bytes(path):
+        return JSONResponse(TOO_LARGE, 413)
+    return None
 
 
-@app.exception_handler(sv.NoCredits)
-async def no_credits(_, exc):
-    return JSONResponse({"error": str(exc)}, 402)
+@app.exception_handler(meter.Told)
+async def told(_, exc):
+    return JSONResponse({"error": str(exc), **({"why": exc.why} if exc.why else {})}, exc.status_code,
+                        {"Retry-After": str(exc.wait)} if exc.wait else None)
+
+
+@app.exception_handler(RequestValidationError)
+async def not_valid(_, exc):
+    """What was sent is not repeated: it can be megabytes long, and it is private."""
+    return JSONResponse({"error": FAILED, "detail": [{"type": e["type"], "loc": [str(x)[:40] for x in e["loc"]], "msg": e["msg"][:200]} for e in exc.errors()[:10]]}, 422)
+
+
+@app.exception_handler(NotAllowed)
+async def not_allowed(_, exc):
+    return JSONResponse({"error": FAILED, "detail": exc.detail}, exc.status_code, exc.headers)
 
 
 @app.exception_handler(Exception)
 async def failed(_, exc):
     print("Error:", type(exc).__name__, exc)  # details stay in the server log
-    msg = str(exc) if isinstance(exc, ValueError) else "A service did not respond. Please try again."
-    return JSONResponse({"error": msg}, 502)
+    return JSONResponse({"error": FAILED}, 502, SAFE)  # sent from outside limits(), so the headers are set here
+
+
+# Requests that may wait for a model run on threads of their own. The ones that send pages, files and the reviews are
+# left alone, so the site opens even when no model answers.
+_slow = anyio.CapacityLimiter(60)
+
+
+async def aside(work, *args):
+    me = object()
+    with anyio.move_on_after(3) as waiting:
+        await _slow.acquire_on_behalf_of(me)
+    if waiting.cancelled_caught:
+        raise sv.Busy()
+    try:
+        return await anyio.to_thread.run_sync(work, *args, limiter=anyio.CapacityLimiter(1))
+    finally:
+        _slow.release_on_behalf_of(me)
+
+
+def slow(work):
+    @functools.wraps(work)
+    async def run(**given):
+        return await aside(functools.partial(work, **given))
+    return run
 
 
 def lang_ok(lang: str) -> str:
@@ -118,7 +210,13 @@ class Say(BaseModel):
     translate: bool = False  # true when text is English app copy
 
 
-@app.get("/")
+@app.api_route("/healthz", methods=["GET", "HEAD"])
+async def awake():
+    """For a monitor that keeps a free server from going to sleep. It is not counted and touches nothing."""
+    return PlainTextResponse("ok")
+
+
+@app.api_route("/", methods=["GET", "HEAD"])
 def welcome(dish: str = ""):
     """The landing page. A dish someone shared (/?dish=...) opens the app itself."""
     return _named("app", dish) if dish else FileResponse(config.ROOT / "static" / "landing" / "index.html")
@@ -139,7 +237,7 @@ def _named(place: str, dish: str):
     return RedirectResponse(f"/{place}/{quote(dish, safe='')}")
 
 
-@app.get("/app")
+@app.api_route("/app", methods=["GET", "HEAD"])
 def home(dish: str = ""):
     return _named("app", dish) if dish else FileResponse(config.ROOT / "static" / "index.html")
 
@@ -183,7 +281,7 @@ def showcase_dish(dish: str):
     return FileResponse(SHOWCASE / dish / "index.html")
 
 
-@app.get("/api/config")
+@app.api_route("/api/config", methods=["GET", "HEAD"])
 def app_config():
     return {"ready": config.HAS_KEY, "google": config.GOOGLE_CLIENT_ID, "languages": {k: v[0] for k, v in config.LANGUAGES.items()},
             "models": {"ears": "saaras:v4", "eyes": (config.VISION_BASE_URL and config.VISION_LOCAL_MODEL) or config.VISION_MODEL,
@@ -195,6 +293,7 @@ class SignIn(BaseModel):
 
 
 @app.post("/api/signin")
+@slow
 def sign_in(body: SignIn):
     """What Google's button gave the browser. Answers with the name and the email, or 401."""
     if not config.GOOGLE_CLIENT_ID:
@@ -238,6 +337,7 @@ def usage(response: Response, x_owner_code: str = Header("")):
 
 
 @app.get("/api/strings")
+@slow
 def strings(lang: str):
     """Screen text. Hand translations ship with the app; anything missing is translated once and cached.
     "names" is {English: translated} for what is kept in English and only shown in the cook's language, such as "Green chillies"."""
@@ -258,6 +358,7 @@ NOT_FOOD = set("""about aged and beaten big boil boiled broken chopped clove clo
 
 
 @app.get("/api/recipes")
+@slow
 def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_length=2000)] = ""):
     """The dishes everyone can see. own: ids of recipes that this browser has added, which are only listed for who knows them."""
     if own:
@@ -275,14 +376,21 @@ def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_leng
 
 
 @app.get("/api/recipes/{rid}")
+@slow
 def recipe(rid: str, lang: str = "en-IN"):
     return brain.localise(recipe_or_404(rid), lang_ok(lang))
 
 
 @app.post("/api/speak")
+@slow
 def speak(body: Say):
     lang = lang_ok(body.lang)
-    text = brain.tr(body.text, lang) if body.translate else body.text
+    with meter.urgent(body.text in brain.WARNED):
+        return say(body.text, lang, body.translate)
+
+
+def say(text: str, lang: str, translate: bool) -> dict:
+    text = brain.tr(text, lang) if translate else text
     # The voice says "tablespoons" where the page shows "tbsp".
     # Each line is its own clip, so a step is found in the cache whatever is said before it.
     parts = [p for line in text.split("\n") for p in re.findall(r".{1,480}(?:\s|$)|\S{1,480}", spoken(line, lang))]
@@ -310,7 +418,7 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}
 
-    return await run_in_threadpool(work)
+    return await aside(work)
 
 
 class Step(BaseModel):
@@ -321,6 +429,7 @@ class Step(BaseModel):
 
 
 @app.post("/api/guide")
+@slow
 def guide(body: Step):
     """The words for a step. The app asks ahead of time, so nobody waits for this."""
     r = recipe_or_404(body.recipe_id)
@@ -330,6 +439,7 @@ def guide(body: Step):
 
 
 @app.post("/api/watch")
+@slow
 def watch(body: Frames):
     r = recipe_or_404(body.recipe_id)
     if not 0 <= body.step < len(r["steps"]) or not body.frames:
@@ -342,6 +452,7 @@ class PanPicture(Frames):
 
 
 @app.post("/api/pan")
+@slow
 def pan(body: PanPicture):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -358,6 +469,7 @@ class Adding(Frames):
 
 
 @app.post("/api/added")
+@slow
 def added(body: Adding):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -370,11 +482,13 @@ class Named(BaseModel):
 
 
 @app.post("/api/name")
+@slow
 def name(body: Named):
     return {"id": brain.name_added(body.heard, body.items)}
 
 
 @app.post("/api/camera-check")
+@slow
 def camera_check(body: Frames):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -386,6 +500,7 @@ class Question(Frames):
 
 
 @app.post("/api/look")
+@slow
 def look(body: Question):
     if not body.frames:
         raise HTTPException(400, "No frame")
@@ -415,10 +530,15 @@ class Label(BaseModel):
 
 
 @app.post("/api/inventory/scan")
+@slow
 def scan_label(body: Label):
     """What is printed on a pack. The kitchen stock itself is only in the browser; nothing is kept here."""
     lang_ok(body.lang)
+    meter.take("scan")
     return labels.scan(body.images)
+
+
+KINDS = "Use a text, PDF, PNG or JPG file."
 
 
 def document_text(name: str, data: bytes, mime: str) -> str:
@@ -426,13 +546,17 @@ def document_text(name: str, data: bytes, mime: str) -> str:
     if ext in ("txt", "md", "srt", "vtt"):
         return data.decode("utf-8", errors="ignore")
     if ext == "pdf":
-        text = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages[:20])
+        try:
+            text = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages[:20])
+        except Exception as e:  # pypdf has many ways to say that this is not a PDF
+            print("PDF not read:", type(e).__name__)
+            raise sv.Told(KINDS)
         if len(text.strip()) > 80:
             return text
         return sv.read_document(name, data, "application/pdf")  # scanned PDF
     if ext in ("png", "jpg", "jpeg"):
         return sv.read_document(name, data, mime or "image/jpeg")
-    raise ValueError("Use a text, PDF, PNG or JPG file.")
+    raise sv.Told(KINDS)
 
 
 @app.post("/api/import")
@@ -440,13 +564,17 @@ async def import_recipe(text: str = Form(""), file: UploadFile | None = File(Non
     data = await file.read() if file else None
 
     def work():
+        if file:
+            meter.take("import")
         source = document_text(file.filename or "recipe.txt", data, file.content_type) if file else text
         if len(source.strip()) < 20:
-            raise ValueError("That is too short to be a recipe.")
+            raise sv.Told("That is too short to be a recipe.")
+        if not file:
+            meter.take("import")
         made = brain.make_recipe(source)
         return {"id": made["id"], "recipe": made}  # the browser keeps a copy, because a free server loses its files
 
-    return await run_in_threadpool(work)
+    return await aside(work)
 
 
 Line = Annotated[str, Field(max_length=2000)]
@@ -497,9 +625,12 @@ def restore(body: Restore):
 @app.post("/api/dictate")
 async def dictate(audio: UploadFile = File(...), lang: str = Form("en-IN")):
     lang_ok(lang)
-    out = await run_in_threadpool(sv.dictate, await audio.read())
+    out = await aside(sv.dictate, await audio.read())
     spoken, detected = brain.spoken_language(out["tag"], None, lang)
     return {"text": out["text"], "lang": spoken, "detected": detected}
+
+
+_dubbing = threading.Lock()
 
 
 @app.post("/api/dub")
@@ -507,13 +638,19 @@ async def dub(video: UploadFile = File(...), source: str = Form("auto"), lang: s
               rights: bool = Form(False)):
     if not rights:
         raise HTTPException(400, "Confirm you have the right to dub this video.")
-    data = await video.read()
-    job = await run_in_threadpool(sv.dub_start, data, video.filename, video.content_type or "video/mp4",
-                                  source, lang_ok(lang))
+    lang_ok(lang)
+    if not _dubbing.acquire(blocking=False):  # a video is held in memory while it is sent on, and there is little
+        raise sv.Busy()
+    try:
+        meter.take("dub")
+        job = await aside(sv.dub_start, await video.read(), video.filename, video.content_type or "video/mp4", source, lang)
+    finally:
+        _dubbing.release()
     return {"job_id": job}
 
 
 @app.get("/api/dub/{job_id}")
+@slow
 def dub_status(job_id: str):
     return sv.dub_status(job_id)
 
@@ -643,6 +780,7 @@ class Ask(BaseModel):
 
 
 @app.post("/api/tools/recipe-helpline")
+@slow
 def recipe_helpline(body: Ask, authorization: str = Header("")):
     require_token(authorization)
     return {"answer": brain.helpline(body.question, lang_ok(body.language))}
@@ -650,7 +788,9 @@ def recipe_helpline(body: Ask, authorization: str = Header("")):
 
 @app.post("/api/agent/ask")
 async def ask_agent(body: Ask):
-    answer = await voice_agent.ask(body.question, lang_ok(body.language))
+    lang_ok(body.language)
+    meter.take("agent")
+    answer = await voice_agent.ask(body.question, body.language)
     meter.add("voice-agent", seconds=None)
     return {"answer": answer}
 
@@ -662,7 +802,7 @@ async def mcp_endpoint(request: Request):
         msg = await request.json()
     except ValueError:
         return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}, 400)
-    reply = mcp.handle(msg)
+    reply = await anyio.to_thread.run_sync(mcp.handle, msg)
     return Response(status_code=202) if reply is None else JSONResponse(reply)
 
 

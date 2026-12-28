@@ -34,7 +34,7 @@ def call(name: str, args: dict):
         return {k: found[k] for k in ("id", "name", "region", "diet", "ingredients", "steps") if k in found}
     if name == "shopping_list":
         seen = {}
-        for rid in [str(i) for i in args.get("ids", [])][:10]:
+        for rid in [str(i) for i in args["ids"][:10]] if isinstance(args.get("ids"), list) else []:
             for item in (store.get_builtin(rid) or {}).get("ingredients", []):
                 seen.setdefault(item.lower(), item)
         return list(seen.values())
@@ -44,11 +44,11 @@ def call(name: str, args: dict):
 def handle(msg):
     """One JSON-RPC message, or a batch. Returns the reply, or None when nothing needs an answer."""
     if isinstance(msg, list):
-        replies = [r for r in map(handle, msg) if r is not None]
+        replies = [r for r in map(handle, [m for m in msg[:20] if not isinstance(m, list)]) if r is not None]
         return replies or None
     if not isinstance(msg, dict) or "id" not in msg:
         return None                                    # a notification
-    method, params = msg.get("method"), msg.get("params") or {}
+    method, params = msg.get("method"), msg.get("params") if isinstance(msg.get("params"), dict) else {}
     if method == "initialize":
         result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
                   "serverInfo": {"name": "culnisense", "title": "Culnisense recipes", "version": "1.1"}, "instructions": INSTRUCTIONS}
@@ -56,7 +56,7 @@ def handle(msg):
         result = {"tools": TOOLS}
     elif method == "tools/call":
         try:
-            out = call(params.get("name"), params.get("arguments") or {})
+            out = call(params.get("name"), params["arguments"] if isinstance(params.get("arguments"), dict) else {})
         except KeyError:
             return {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32602, "message": f"Unknown tool: {params.get('name')}"}}
         if out is None:

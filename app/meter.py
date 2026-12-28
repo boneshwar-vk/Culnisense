@@ -7,6 +7,7 @@ Only calls that Sarvam answered are counted. A call whose price or size is unkno
 import atexit, io, json, threading, time, wave
 from collections import Counter, OrderedDict
 from contextlib import contextmanager
+from contextvars import ContextVar
 from . import config, store, trace
 
 UNITS = {"per_1000_characters": ("characters", 1000), "per_minute": ("seconds", 60), "per_image": ("images", 1),
@@ -23,11 +24,31 @@ _timer = None
 _ran_out = 0.0                                          # when Sarvam last said there is no credit, or 0
 
 
-class NoCredits(RuntimeError):
+class Told(RuntimeError):
+    """The one kind of error whose words are written for the person in front of the screen. Every other one is only logged."""
+    status_code, why, wait = 400, "", 0  # wait: seconds after which trying again makes sense
+
+
+class NoCredits(Told):
     status_code = 402
 
     def __init__(self):
         super().__init__("The Sarvam credits have run out. The buttons still work.")
+
+
+class Busy(Told):
+    status_code, why, wait = 503, "busy", 5
+
+    def __init__(self):
+        super().__init__("A service did not respond. Please try again.")
+
+
+class OverBudget(Told):
+    status_code, why = 429, "many"
+
+    def __init__(self, wait: float):
+        super().__init__("This was used a lot, so it is resting for now. The buttons still work.")
+        self.wait = int(wait) + 1
 
 
 @contextmanager
@@ -76,6 +97,8 @@ def add(model: str, **amounts):
     with _lock:
         _load().update(used)
         _unsaved.update(used)
+        if not _urgent.get():
+            _count("rupees", bill(used)["rupees"])
         if sid:
             _sessions.setdefault(sid, Counter()).update(used)
             _sessions.move_to_end(sid)
@@ -117,6 +140,60 @@ def balance() -> dict | None:
     with _lock:
         spent = bill(_load())["rupees"]
     return {"left": round(max(config.CREDITS_START - spent, 0), 2), "start": config.CREDITS_START, "date": config.CREDITS_DATE}
+
+
+# ---- the budget: nobody can spend the owner's credit by calling the server again and again ----
+visitor: ContextVar[tuple] = ContextVar("visitor", default=())  # (address, session). Empty outside a request, such as in scripts/: no limit
+_urgent: ContextVar[bool] = ContextVar("urgent", default=False)
+HOUR, DAY = 3600, 86400
+_windows: dict[int, tuple[int, Counter]] = {}  # length: (which hour or day it is, what was used in it), in memory only
+
+
+def _used(length: int) -> Counter:
+    now = int(time.time() // length)
+    if _windows.get(length, (None,))[0] != now:
+        _windows[length] = now, Counter()
+    return _windows[length][1]
+
+
+def _shares(kind: str):
+    """Whose budgets a call comes out of. A new session has a new one, but the address and the site do not."""
+    if not visitor.get():
+        return
+    address, session = visitor.get()
+    hour, day, site = config.BUDGETS[kind]
+    yield HOUR, (kind, address, session), hour
+    yield DAY, (kind, address, session), day
+    yield HOUR, (kind, address), hour * config.PEOPLE
+    yield DAY, (kind, address), min(day * config.PEOPLE, max(site // 2, day))  # so one address cannot use up everybody's day
+    yield DAY, (kind,), site
+
+
+def _count(kind: str, amount: float = 1):
+    for length, whose, _ in _shares(kind):
+        _used(length)[whose] += amount
+
+
+def take(kind: str):
+    """Before a call that costs credit. Looking has a budget of its own, so talking a lot never stops the watching."""
+    if _urgent.get():
+        kind = "urgent"
+    with _lock:
+        for each in (kind, "rupees") if kind == "talk" else (kind,):
+            for length, whose, most in _shares(each):
+                if _used(length)[whose] >= most:
+                    raise OverBudget(length - time.time() % length)
+        _count(kind)
+
+
+@contextmanager
+def urgent(on: bool = True):
+    """What is said in here is a warning, which must be heard however much was said before."""
+    token = _urgent.set(on)
+    try:
+        yield
+    finally:
+        _urgent.reset(token)
 
 
 # ---- kept in the app's database, so a restart on the same disk forgets nothing ----

@@ -5,7 +5,9 @@ from pathlib import Path
 from unittest import mock
 
 os.environ.update(SARVAM_API_KEY="test-key", TOOL_TOKEN="test-token", DB_PATH=tempfile.mktemp(suffix=".db"),
-                  VISION_BASE_URL="", RATE_LIMIT_PER_MIN="1000", USE_PRISM="1", VISION_MODEL="gemma4")
+                  VISION_BASE_URL="", RATE_LIMIT_PER_MIN="1000", USE_PRISM="1", VISION_MODEL="gemma4",
+                  BUDGET_WATCH="99999/99999/99999", BUDGET_TALK="99999/99999/99999", BUDGET_RUPEES="99999/99999/99999",
+                  BUDGET_SCAN="999/999/999", BUDGET_IMPORT="999/999/999")
 
 import httpx
 from fastapi.testclient import TestClient

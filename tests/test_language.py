@@ -29,7 +29,7 @@ class ServerTest(unittest.TestCase):
         self.assertLessEqual({*brain.product_names(), *brain.ELSEWHERE}, set(brain.fixed_texts()))        # so they are shipped too
 
     def test_lines_from_elsewhere_are_written_the_same_there(self):
-        there = "".join((config.ROOT / "app" / f).read_text(encoding="utf-8").split("ELSEWHERE = [")[0] for f in ("main.py", "brain.py")) + script("media.json")
+        there = "".join((config.ROOT / "app" / f).read_text(encoding="utf-8").split("ELSEWHERE = [")[0] for f in ("main.py", "meter.py", "brain.py")) + script("media.json")
         there += (config.ROOT / "app" / "brain.py").read_text(encoding="utf-8").split("ELSEWHERE = [")[1].split("]", 1)[1]
         for line in brain.ELSEWHERE:
             self.assertIn(line, there)
