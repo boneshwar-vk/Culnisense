@@ -61,7 +61,7 @@
 .l-head{display:flex;align-items:center;gap:var(--s4)}.l-photo{position:relative;flex:none}.l-head img{display:block;border-radius:var(--r-pic);width:132px;height:99px;object-fit:cover}.l-head p{margin-top:calc(-1*var(--s2))}
 .l-acts{display:flex;flex-wrap:wrap;gap:14px;margin:var(--s4) 0}
 .l-talk{padding-top:var(--s2)}
-.l-empty{max-width:34em;padding-top:var(--s2);font-size:20px;line-height:1.4}
+.l-empty{max-width:34em;text-wrap:balance;padding-top:var(--s2);font-size:20px;line-height:1.4}
 .l-part{margin-top:var(--s5)}
 .l-part>h2{margin-bottom:var(--s2)}
 /* saved dishes are the rows of a category (home.css). One that was taken away keeps its place until it is gone */
