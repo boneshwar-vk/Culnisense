@@ -28,19 +28,20 @@ class ArTalk(unittest.TestCase):
             self.assertEqual([int(t[5]) for t in said if t.startswith("Step ")], [n + 1 for n in range(len(steps))])     # each once, in order
             self.assertTrue(said[-1].endswith("Please turn off the stove."))
             for text in said[1:-1]:
-                self.assertRegex(text, r"^(Step \d\. |[A-Z][\w ]+ (is|are) in the pan now\.$|It may rise soon\.|Turn off the stove\. Take the headset off)")
-            self.assertEqual(len(said), len(set(said)) + sum(said.count(t) - 1 for t in set(said) if "rise soon" in t or "Butter" in t or "Sugar" in t))
+                self.assertRegex(text, r"^(Step \d\. |[A-Z][\w ,]+ (added|are in)\.$|It may rise soon\.|Turn off the stove\. Take the headset off)")
+            self.assertLess(len(said), 20)                       # one sentence for every order and every ingredient was 15 and 43
 
     def test_every_ingredient_is_confirmed_once(self):
         for dish, count in (("tea", 4), ("paneer", 17)):
-            self.assertEqual(sum("in the pan now" in t for _, t in self.out[dish]), count, dish)
+            named = [n for _, t in self.out[dish] if (m := re.match(r"(.+) (added|are in)\.$", t)) for n in re.split(r", | and ", m[1])]
+            self.assertEqual(len(named), count, named)
 
     def test_answers_questions_and_interruptions(self):
         t = self.out["talk"]
         self.assertEqual(t["ask"], ["Is it water?", "ask"])
         self.assertEqual(t["no"], ["What is it?", "what", 0])
-        self.assertEqual(t["named"], ["Water is in the pan now.", 1])
-        self.assertEqual(t["next"], ["Not yet. water at a rolling boil", 0])           # said next: a look first, and it stays in the step
+        self.assertEqual(t["named"], ["Water added.", 1])
+        self.assertEqual(t["next"], ["It does not look done yet. Go on anyway?", 0])           # said next: a look first, and it stays in the step
         self.assertEqual(t["quiet"], 0)
         self.assertEqual(sum("minutes are over" in x for x in t["time"]), 1)
         self.assertTrue(t["yes"].startswith("Step 2."))

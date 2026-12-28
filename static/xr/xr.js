@@ -89,7 +89,7 @@ function paintCard() {
     low = b.add ? (X.real ? (X.shown >= 0 ? `This looks like ${nameOf(X.shown)}. Put it in.` : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? 'Stir, and follow the light' : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
   }
   if (!X.near && !X.warn && !X.paused && !b.end) {                          // what the app has asked, and what may happen soon
-    const o = asks(), cue = step?.cue; if (o) { small = o === 'notyet' ? small : 'Tell me'; big = X.q.text; low = { ask: 'Say yes or no, or say its name', what: 'Say its name', missing: 'Say yes or not yet' }[o] || (cue ? `${SAY.look} ${cue}` : 'Say yes or not yet'); if (o === 'notyet') big = words('notyet'); }
+    const o = asks(), cue = step?.cue; if (o) { small = 'Tell me'; big = X.q.text; low = { ask: 'Say yes or no, or say its name', what: 'Say its name', missing: 'Say yes or not yet' }[o] || (cue ? `${SAY.look} ${cue}` : 'Say yes or not yet'); }
     else if (X.soon) { small = 'Stay close'; low = X.soon; color = '#FBF5E4'; } else if (X.slow && b.stir) { small = 'Stir now'; color = '#FBF5E4'; }
   }
   const status = X.real && !place && !b.end ? X.watching : '';
@@ -102,7 +102,7 @@ function paintCard() {
     if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#C3CFD4'; g.fillText(status, 64, h - 74, w - 128); }
     if (!place) for (let i = 0; i < STEPS; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
   });
-  paintButton(buttons[0], X.phase === 'sure' ? 'No' : X.phase === 'fit' ? 'Smaller' : yesNo() ? (asks() === 'ask' ? 'No' : 'Not yet') : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.phase === 'fit' ? 'Bigger' : X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood(); paintButton(buttons[4], X.guide ? 'Hide' : 'How should it look?');
+  paintButton(buttons[0], X.phase === 'sure' ? 'No' : X.phase === 'fit' ? 'Smaller' : yesNo() ? (asks() === 'ask' || asks() === 'notyet' ? 'No' : 'Not yet') : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.phase === 'fit' ? 'Bigger' : X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood(); paintButton(buttons[4], X.guide ? 'Hide' : 'How should it look?');
   paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.phase === 'fit' ? 'This is it' : X.warn ? (X.warn.rise ? 'Lower the flame' : 'It is fine now') : X.paused ? 'Resume' : b.end ? 'Again' : yesNo() ? 'Yes' : X.real ? 'Next step' : b.add ? 'Drop it in' : b.stir ? 'Stir for me' : 'Next', true);
 }
 
@@ -150,10 +150,10 @@ async function api(path, opts = {}) {
   if (!res.ok) throw Object.assign(new Error(data.error || 'No answer'), { status: res.status }); return data;
 }
 let voiceOn = false, soundOn = false, saidLast = ['', {}]; const spokenBefore = new Map(), speaker = new Audio(), later = ms => new Promise(ok => setTimeout(ok, ms));
-// All that the app says with a real pan. {x}: an ingredient, {n}: a number. "s" at the end of a key: for more than one, such as cashews.
+// All that the app says with a real pan, in the words of the phone (say... in strings.json). {x}: an ingredient, {n}: a number
 const SAY = {
-  step: 'Step {n}.', held: 'That is the {x}.', helds: 'Those are the {x}.', ask: 'Is it {x}?', what: 'What is it?', in: '{x} is in the pan now.', ins: '{x} are in the pan now.', and: ' and ', later: 'That comes in a later step.', missing: 'Did you add the {x}?',
-  done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: '1 minute is over. Is this step done?', notyet: 'Not yet.', soon: 'It may rise soon. Stay close and be ready to lower the flame.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
+  step: 'Step {n}.', held: 'I see {x}.', ask: 'Is it {x}?', what: 'What is it?', in: '{x} added.', ins: '{x} are in.', and: ' and ', later: 'Keep {x} for a later step.', missing: 'Did you add {x}?',
+  done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: 'One minute is over. Is this step done?', notyet: 'It does not look done yet. Go on anyway?', soon: 'It may rise soon. Stay close and be ready to lower the flame.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
   blend: 'Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.', off: 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.', end: `${DONE}. Please turn off the stove.`, near: 'Too close. Lean back from the pan.', blind: 'I cannot see your pan.'
 };
 const FOOD = { leaves: 'tea', sweet: 'sugar', powder: 'kashmiri', butter2: 'butter' };      // ids that the recipes on the server call otherwise
@@ -230,10 +230,10 @@ const from = i => { while (i > 0 && BEATS[i - 1].s === BEATS[i].s && BEATS[i - 1
 let chef = null, shots3 = [], inSoon = 0; const wentIn = [], now = () => performance.now(), ix = id => id ? BEATS.findIndex(b => b.add === id && b.s === BEATS[X.beat].s) : -1, denied = new Map();      // denied: what the cook says it is not, for a while
 function newStep(s) {
   const step = X.recipe?.steps[s] || {}, of = f => BEATS.map((b, i) => i).filter(i => BEATS[i].add && f(BEATS[i].s));
-  X.rises = step.rises ?? TEA; X.cooked = 0; X.q = X.soon = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
+  X.rises = step.rises ?? TEA; X.cooked = 0; X.q = X.soon = X.timed = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
   chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, now: now() });
 }
-const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => ['ask', 'missing', 'done?'].includes(asks());
+const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => ['ask', 'missing', 'done?', 'notyet'].includes(asks());
 function act(list, answer) {                                              // answer: the cook has just said something, and waits for this
   if (!list) return; const over = list.some(a => a.next), mine = chef;
   for (const a of list) {
@@ -242,13 +242,18 @@ function act(list, answer) {                                              // ans
   }
 }
 function tell({ say: what, id }, i, answer) {
-  const name = i >= 0 ? nameOf(i) : '', many = /s$/.test(name) ? 's' : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, cue = X.recipe?.steps[BEATS[X.beat].s].cue, late = min && X.cooked >= min * 60000; if (id && i >= 0) X.last = id;
-  if (what === 'in') {                                                     // two that go in one after the other are named in one sentence
-    wentIn.push(i); clearTimeout(inSoon); inSoon = setTimeout(() => { const l = wentIn.splice(0).filter(k => put.has(k)), n = l.map(nameOf), said = T(); if (n.length && c === chef) say([own(n.length > 1 || /s$/.test(n[0]) ? 'ins' : 'in', n.length > 1 ? n.slice(0, -1).join(', ') + SAY.and + n.at(-1) : n[0])], { still: () => c === chef && put.has(l[0]) && T() - said < 15 }); }, 1500); return;
-  }
+  const name = i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = what === 'done?' && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
+  if (id && i >= 0) X.last = id;
+  if (what === 'in') { wentIn.push({ i, at }); clearTimeout(inSoon); if (answer) sayIn(true); else inSoon = setTimeout(sayIn, 300); return; }
   const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 : chef.state(now()).open === what);
-  const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what + (what === 'held' ? many : ''), name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
-  if (what === 'soon') X.soon = text[0]; say(what === 'notyet' && cue ? [text, [cue]] : [text], { still, q, now: answer });
+  const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what, name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
+  if (what === 'soon') X.soon = text[0]; say([text], { still, q, now: answer });
+}
+// What went in is named in one sentence: once nothing more is on its way into the pan, or 9 s after the first. At once when nothing is left to add.
+function sayIn(answer) {
+  if (!wentIn.length) return; const t = T(), c = chef, more = pending().length > 0;
+  if (!answer && more && t - wentIn[0].at < 9 && (chef.state(now()).hand || t - wentIn.at(-1).at < 2.5)) { inSoon = setTimeout(sayIn, 300); return; }
+  const l = wentIn.splice(0).map(w => w.i).filter(i => put.has(i)), n = l.map(nameOf); if (n.length) say([own(n[1] ? 'ins' : 'in', n[1] ? n.slice(0, -1).join(', ') + SAY.and + n.at(-1) : n[0])], { now: answer, still: () => c === chef && put.has(l[0]) && T() - t < 15 });
 }
 function go() {                                                            // on to the next step, or to what is left to do at the end of this one
   const s = BEATS[X.beat].s; let k = X.beat; X.good = T(); Sound.good(); if (BEATS[k].off) return enter(k + 1);
@@ -286,10 +291,10 @@ const NO = /(^|[\s,.])(no|nope|not|wrong|illa|illai|nahi|nahin|kaadu|alla)([\s,.
 // "Yes", "no", "no, this is butter", "I added the salt": an answer to what the app asked, or the name of what goes in. True if it was that, so that nothing else is done with it.
 async function about(text, i) {
   const c = chef, open = chef.state(now()).open, asked = ['ask', 'what', 'missing'].includes(open), few = text.split(/\s+/).length, question = /\?|\b(how|what|when|should|can|do i)\b/i.test(text), no = i === 'no' || (NO.test(text) && !question && few < 9), done = /\b(added|adding|put|poured|already)\b/i.test(text);
-  if (i === 'yes' || (open && Barge.yes(text)) || (!no && !question && done && open === 'missing')) { act(chef.yes(now())); return true; }
+  if (i === 'yes' || (open && Barge.yes(text)) || (!no && !question && done && open === 'missing')) { act(chef.yes(now()), true); return true; }
   if (no && !['next', 'previous', 'repeat'].includes(i)) return refuse(text) || i === 'no';
   if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || !(asked || (!question && (done || /\b(add|this is|it is|that is)\b/i.test(text))) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
-  const id = await which(text); if (!id || c !== chef) return false; act(chef.named(id, now(), done ? false : undefined)); return true;
+  const id = await which(text); if (!id || c !== chef) return false; act(chef.named(id, now(), done ? false : undefined), true); return true;
 }
 function refuse(text = '') {                                               // the last name is taken back, and the right one takes its place if it was said too
   const c = chef, id = X.last, holds = !!chef.state(now()).hand, list = chef.no(now()); if (!list) return false; if (!list.length) return true;
