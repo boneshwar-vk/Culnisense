@@ -86,7 +86,11 @@ function paintCard() {
   else if (b.end) { small = X.recipe ? X.recipe.name : ''; big = DONE; low = X.real ? 'Check that the stove is off.' : ''; }
   else {
     small = `Step ${b.s + 1} of ${STEPS}`; big = step ? step.say : '';
-    low = b.add ? (X.real ? (X.asking ? 'I cannot tell what that is. Say its name.' : X.shown >= 0 ? (X.guess === X.shown ? `This looks like ${nameOf(X.shown)}. Say no if it is not.` : thatIs(X.shown)) : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? (X.real ? 'Stir, and follow the light' : 'Stir, and follow the light') : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
+    low = b.add ? (X.real ? (X.shown >= 0 ? `This looks like ${nameOf(X.shown)}. Put it in.` : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? 'Stir, and follow the light' : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
+  }
+  if (!X.near && !X.warn && !X.paused && !b.end) {                          // what the app has asked, and what may happen soon
+    const o = asks(), cue = step?.cue; if (o) { small = o === 'notyet' ? small : 'Tell me'; big = X.q.text; low = { ask: 'Say yes or no, or say its name', what: 'Say its name', missing: 'Say yes or not yet' }[o] || (cue ? `${SAY.look} ${cue}` : 'Say yes or not yet'); if (o === 'notyet') big = words('notyet'); }
+    else if (X.soon) { small = 'Stay close'; low = X.soon; color = '#FBF5E4'; } else if (X.slow && b.stir) { small = 'Stir now'; color = '#FBF5E4'; }
   }
   const status = X.real && !place && !b.end ? X.watching : '';
   card.userData.draw([small, big, low, color, status, X.beat].join('|'), (g, w, h) => {
@@ -98,8 +102,8 @@ function paintCard() {
     if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#C3CFD4'; g.fillText(status, 64, h - 74, w - 128); }
     if (!place) for (let i = 0; i < STEPS; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
   });
-  paintButton(buttons[0], X.phase === 'sure' ? 'No' : X.phase === 'fit' ? 'Smaller' : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.phase === 'fit' ? 'Bigger' : X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood(); paintButton(buttons[4], X.guide ? 'Hide' : 'How should it look?');
-  paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.phase === 'fit' ? 'This is it' : X.warn ? (X.warn.rise ? 'Lower the flame' : 'It is fine now') : X.paused ? 'Resume' : b.end ? 'Again' : b.add ? (X.real ? 'Added' : 'Drop it in') : b.stir ? (X.real ? 'Stirred' : 'Stir for me') : 'Next', true);
+  paintButton(buttons[0], X.phase === 'sure' ? 'No' : X.phase === 'fit' ? 'Smaller' : yesNo() ? (asks() === 'ask' ? 'No' : 'Not yet') : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.phase === 'fit' ? 'Bigger' : X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood(); paintButton(buttons[4], X.guide ? 'Hide' : 'How should it look?');
+  paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.phase === 'fit' ? 'This is it' : X.warn ? (X.warn.rise ? 'Lower the flame' : 'It is fine now') : X.paused ? 'Resume' : b.end ? 'Again' : yesNo() ? 'Yes' : X.real ? 'Next step' : b.add ? 'Drop it in' : b.stir ? 'Stir for me' : 'Next', true);
 }
 
 // ---- under the hood: what the models were sent and what they answered ----
@@ -145,48 +149,67 @@ async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, signal: AbortSignal.timeout(opts.wait || 20000), headers: { ...opts.headers, 'X-Session': SESSION } }), data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'No answer'), { status: res.status }); return data;
 }
-let voiceOn = false, soundOn = false, turnOf = 0, saidLast = ['', {}]; const spokenBefore = new Map(), speaker = new Audio();
-let queued = 0; const later = ms => new Promise(ok => setTimeout(ok, ms));
-const hush = () => { turnOf++; queued++; X.answer = null; Voice.stop(); speaker.pause(); window.speechSynthesis?.cancel(); };
-async function say(text, opts = {}) {                                      // english: app words, which the server translates
-  if (!text) return; const { urgent = false, english = true, now = false, still = () => true } = opts, place = ++queued;
-  if (!urgent && !now && X.answer) { await Promise.race([X.answer, later(12000)]); if (place !== queued || !still()) return; }      // an answer to the cook is heard out; of what waits, only the newest is said
-  const mine = ++turnOf; saidLast = [text, opts];
-  const c = $('#caption'); c.textContent = text; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new');
-  if (!voiceOn && !soundOn) return;
+let voiceOn = false, soundOn = false, saidLast = ['', {}]; const spokenBefore = new Map(), speaker = new Audio(), later = ms => new Promise(ok => setTimeout(ok, ms));
+// All that the app says with a real pan. {x}: an ingredient, {n}: a number. "s" at the end of a key: for more than one, such as cashews.
+const SAY = {
+  step: 'Step {n}.', held: 'That is the {x}.', helds: 'Those are the {x}.', ask: 'Is it {x}?', what: 'What is it?', in: '{x} is in the pan now.', ins: '{x} are in the pan now.', and: ' and ', later: 'That comes in a later step.', missing: 'Did you add the {x}?',
+  done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: '1 minute is over. Is this step done?', notyet: 'Not yet.', soon: 'It may rise soon. Stay close and be ready to lower the flame.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
+  blend: 'Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.', off: 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.', end: `${DONE}. Please turn off the stove.`, near: 'Too close. Lean back from the pan.', blind: 'I cannot see your pan.'
+};
+const words = (key, x = '', n = '') => { const t = SAY[key].replace('{x}', x).replace('{n}', n); return t[0].toUpperCase() + t.slice(1); }, own = (...a) => [words(...a), true];      // [text, in English: the server translates it]
+// One voice: what is said waits for what is being said. A warning breaks in at once, an answer too, except into a warning. What is no longer true when its turn comes is not said.
+let toSay = [], talking = null, turnOf = 0;
+const cut = () => { turnOf++; talking = null; Voice.stop(); speaker.pause(); window.speechSynthesis?.cancel(); };
+const hush = () => { toSay = []; cut(); };
+const caption = text => { const c = $('#caption'); c.textContent = text; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); };
+function say(text, opts = {}) {                                            // text: English words of the app, or a list of [text, in English]
+  const parts = (typeof text === 'string' ? [[text, true]] : text).filter(p => p[0]); if (!parts.length) return; const { urgent = false, now = false, step = false, still = () => true } = opts, item = { parts, urgent, step, still, q: opts.q };
+  saidLast = [text, opts]; caption(parts.map(p => p[0]).join(' ')); if (!voiceOn && !soundOn) return;
+  if (step) toSay = toSay.filter(w => !w.step);
+  if (urgent || (now && !talking?.urgent)) cut(); if (urgent || now) toSay.unshift(item); else toSay.push(item); talk();
+}
+async function talk() {
+  const mine = turnOf; if (talking) return;
+  while (mine === turnOf && (talking = toSay.shift() || null)) { if (talking.still()) await utter(talking, () => mine === turnOf); if (mine === turnOf) talking = null; }
+}
+async function clipsOf(text, english, wait) {                              // what was said once is not paid for again
+  const key = X.lang + english + text; let got = spokenBefore.get(key); if (got) return got;
+  const sentAt = performance.now(); got = await api('/api/speak', { wait, json: { lang: X.lang, text, translate: english } }); spokenBefore.set(key, got); under('speak', `“${text}” in ${X.lang}`, performance.now() - sentAt); return got;
+}
+async function utter({ parts, urgent, still, q }, mine) {
+  const all = parts.map(p => p[0]).join('\n');
   try {
-    const key = X.lang + english + text; let clips = spokenBefore.get(key);        // what was said once is not paid for again
-    if (!clips) { const sentAt = performance.now(); clips = (await api('/api/speak', { wait: urgent ? 6000 : 20000, json: { lang: X.lang, text, translate: english } })).audio; spokenBefore.set(key, clips); under('speak', `“${text}” in ${X.lang}`, performance.now() - sentAt); }
-    if (mine !== turnOf) return; if (voiceOn && !urgent && !now && X.clip) { await Promise.race([X.clip, later(3500)]); if (mine !== turnOf || !still()) return; }      // and a sentence is not broken off, except by a warning
-    Voice.stop(); speaker.pause(); if (voiceOn) { const clip = X.clip = Voice.play(clips); await clip; if (X.clip === clip) X.clip = null; return; }
-    for (const clip of clips) { if (mine !== turnOf) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
-  } catch (_) { if (mine !== turnOf) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-IN' })); } }
+    const got = await Promise.all((X.lang === 'en-IN' ? [[all, false]] : parts).map(([t, english]) => clipsOf(t, english, urgent ? 6000 : 20000))), clips = got.flatMap(g => g.audio); if (!mine() || !still()) return;
+    X.saying = got.map(g => g.text || '').join(' ') || all; if (q) q.text = X.saying;
+    Voice.stop(); speaker.pause(); if (voiceOn) return await Voice.play(clips, { urgent });
+    for (const clip of clips) { if (!mine()) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
+  } catch (_) { if (!mine()) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(all), { lang: 'en-IN' })); } }
 }
 async function speakLanguage(code) {
   X.want = code; if (code === X.lang && X.recipe) return;
   const r = await api(`/api/recipes/${RECIPE}?lang=${code}`, { wait: 60000 }).catch(() => null); if (r && X.want === code) { X.recipe = r; X.lang = code; }
 }
-async function heard(wav, whileSpeaking) {
-  const f = new FormData(); f.append('audio', wav, 'speech.wav'); f.append('lang', X.want); f.append('step', BEATS[X.beat].s); f.append('recipe_id', RECIPE); f.append('eyes', X.eyes || ''); f.append('eyes_age', X.eyesAt ? Math.round((Date.now() - X.eyesAt) / 1000) : 99);
-  const at = X.beat, sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt); if (!out) return;
-  // also while the app is still saying the wrong name, but not when it hears its own words
-  if (X.real && X.phase === 'cook' && out.heard && wrongNow() && (out.intent === 'no' || NO.test(out.heard)) && !['stop', 'wait'].includes(out.intent) && !/say no if|put (it|them) in|\?/i.test(out.heard) && !/\b(how|what|when|should|can|do i)\b/i.test(out.heard)) { await wrong(out.heard); return; }
-  if (X.real && X.phase === 'cook' && out.heard && pending().length && !whileSpeaking && out.intent !== 'stop' && out.intent !== 'wait' && out.intent !== 'previous') {      // the name of what goes in, asked for or not
-    const asked = X.asking && T() - X.asking.at < 25, few = out.heard.split(/\s+/).length <= 4, says = /\b(add|added|adding|put|this is|it is|that is)\b/i.test(out.heard) && !/\?|\b(how|what|when|should|can|do i)\b/i.test(out.heard);
-    if ((asked || says || (few && ['ignore', 'question', 'choose'].includes(out.intent))) && await told(out.heard)) return;
+async function heard(wav, during) {                                        // during: it began while the app was speaking
+  const f = new FormData(); f.append('audio', wav, 'speech.wav'); f.append('lang', X.want); f.append('step', BEATS[X.beat].s); f.append('recipe_id', RECIPE); f.append('eyes', X.eyes || ''); f.append('eyes_age', X.eyesAt ? Math.round((Date.now() - X.eyesAt) / 1000) : 99); f.append('talk', X.saying ? 'Assistant: ' + X.saying : '');
+  const at = X.beat, saying = X.saying || '', sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt);
+  const text = out?.heard || '', i = out?.intent, halt = i === 'stop' || i === 'wait', cook = X.real && X.phase === 'cook';
+  if (during) {                                                            // okay, hmm, noise and its own words do not stop the app; everything else does, and is not talked over
+    if (!text || (!halt && Barge.verdict(text, { intent: i, open: cook ? chef.state(now()).open : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
+    if (talking?.urgent && !halt) Voice.resume?.(); else { toSay = toSay.filter(w => w.step || w.urgent); cut(); talk(); }      // a warning is heard out
   }
-  if (out.intent === 'ignore') return;
-  const i = out.intent; if (whileSpeaking && !['stop', 'wait', 'question'].includes(i)) return;
+  if (!text) return;
+  if (halt) { hush(); X.paused = true; return cook && say([own('paused')]); }
+  if (i === 'resume') { X.paused = false; return speakBeat(true); }
+  if (cook && !X.paused && await about(text, i)) { if (out.detected) speakLanguage(out.lang); return; }
+  if (i === 'ignore') return;
   if (out.detected) speakLanguage(out.lang);
-  if (i === 'stop' || i === 'wait') { hush(); X.paused = true; return; }
-  if (i === 'resume') { X.paused = false; return speakBeat(); }
   if (X.phase === 'sure' || X.phase === 'fit') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
-  if (['next', 'yes', 'start'].includes(i)) { if (at === X.beat && X.phase === 'cook') next(); return; }
-  if (i === 'previous') return back();
+  if (cook ? i === 'next' : ['next', 'yes', 'start'].includes(i)) { if (at === X.beat || (cook && BEATS[at].s === BEATS[X.beat].s)) return cook ? saidNext() : next(); return; }
+  if (i === 'previous') return back(true);
   if (i === 'repeat') return speakBeat(true);
-  if (i === 'cue') X.guide = X.real; if (i === 'cue') return say(X.recipe?.steps[BEATS[X.beat].s].cue, { english: false });
-  if (i === 'look') { const frame = grab(true); if (!frame) return say('I cannot see your pan.'); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); return l && say(l.reply, { english: false }), l && under('look', l.reply, 0, frame); }
-  if (out.reply) { const a = X.answer = say(out.reply, { english: false, now: true }); a.finally(() => { if (X.answer === a) X.answer = null; }); }
+  if (i === 'cue') { const cue = X.recipe?.steps[BEATS[X.beat].s].cue; X.guide = X.real; return cue ? say([own('look'), [cue]], { now: true }) : speakBeat(true); }
+  if (i === 'look') { const frame = grab(true); if (!frame) return say(words('blind'), { now: true }); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); if (l) { say([[l.reply]], { now: true }); under('look', l.reply, 0, frame); } return; }
+  if (out.reply) say([[out.reply]], { now: true });
 }
 
 // ---- the moments of the recipe ----
@@ -196,50 +219,77 @@ const T = () => performance.now() / 1000;
 const LOOKS = { oil: ['oil', 'cooking oil, a clear yellow liquid'], butter: ['butter', 'butter'], butter2: ['butter', 'butter'], onion: ['onion', 'onion, whole or chopped'], cashew: ['cashews', 'cashew nuts'], cardamom: ['cardamom', 'green cardamom pods'], paste: ['ginger garlic paste', 'ginger garlic paste, pale and wet'],
   tomato: ['tomatoes', 'tomatoes, whole or chopped'], salt: ['salt', 'salt, a white powder'], bay: ['bay leaf', 'dried bay leaf'], powder: ['chilli powder', 'red chilli powder'], gravy: ['gravy', 'smooth orange or red puree'], sweet: ['sugar', 'sugar, white crystals'], paneer: ['paneer', 'paneer, white cubes of fresh cheese'], garam: ['garam masala', 'garam masala, brown spice powder'],
   methi: ['kasuri methi', 'dried green fenugreek leaves'], cream: ['cream', 'cream, a thick white liquid'], water: ['water', 'water in a cup or jug'], leaves: ['tea leaves', 'tea leaves or tea powder, dark brown'], sugar: ['sugar', 'sugar, white crystals'], milk: ['milk', 'milk'] };
-const put = new Set(), nameOf = i => LOOKS[BEATS[i].add][0], pending = () => BEATS.map((b, i) => i).filter(i => BEATS[i].add && BEATS[i].s === BEATS[X.beat].s && !put.has(i) && i >= from(X.beat));
+const put = new Set(), nameOf = i => LOOKS[BEATS[i].add][0], stem = i => nameOf(i).replace(/(es|s)$/, ''), pending = () => BEATS.map((b, i) => i).filter(i => BEATS[i].add && BEATS[i].s === BEATS[X.beat].s && !put.has(i) && i >= from(X.beat));
 const from = i => { while (i > 0 && BEATS[i - 1].s === BEATS[i].s && BEATS[i - 1].add) i--; return i; };
-const thatIs = i => /s$/.test(nameOf(i)) ? `Those are the ${nameOf(i)}. Put them in.` : `That is the ${nameOf(i)}. Put it in.`;
-function mark(i) {                                                         // it is in the pan: it leaves the air and goes to the side
-  if (put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); Sound.good(); buzz(); X.shown = -1; X.asking = null; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
-  if (i === X.beat) enter(X.beat + 1); else setFloating();
+// ---- a real pan: chef.js decides when the app speaks and when a step is over. What is seen, heard and pressed goes in; act() carries out what it answers ----
+let chef = null, shots3 = [], inSoon = 0; const wentIn = [], now = () => performance.now(), ix = id => id ? BEATS.findIndex(b => b.add === id && b.s === BEATS[X.beat].s) : -1, denied = new Map();      // denied: what the cook says it is not, for a while
+function newStep(s) {
+  const step = X.recipe?.steps[s] || {}, of = f => BEATS.map((b, i) => i).filter(i => BEATS[i].add && f(BEATS[i].s));
+  X.rises = step.rises ?? TEA; X.cooked = 0; X.q = X.soon = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
+  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, now: now() });
 }
-const notThis = new Set(), notIn = new Set();      // after a wrong name: not to be shown again while it is unknown what it was, and not to be ticked off from a look into the pan
- let odd = 0, shownAt = new Map(), lastIn = [], lastAsk = -99;
+const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => ['ask', 'missing', 'done?'].includes(asks());
+function act(list, answer) {                                              // answer: the cook has just said something, and waits for this
+  if (!list) return; const over = list.some(a => a.next), mine = chef;
+  for (const a of list) {
+    if (mine !== chef) return; const i = ix(a.put || a.unput || a.show || a.id);
+    if (a.put) mark(i, over); else if (a.unput) { put.delete(i); enter(Math.min(i, X.beat), true); } else if ('show' in a) { X.shown = i; if (i >= 0) Sound.tick(); } else if (a.say) tell(a, i, answer); else if (a.next) go();
+  }
+}
+function tell({ say: what, id }, i, answer) {
+  const name = i >= 0 ? nameOf(i) : '', many = /s$/.test(name) ? 's' : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, cue = X.recipe?.steps[BEATS[X.beat].s].cue, late = min && X.cooked >= min * 60000; if (id && i >= 0) X.last = id;
+  if (what === 'in') {                                                     // two that go in one after the other are named in one sentence
+    wentIn.push(i); clearTimeout(inSoon); inSoon = setTimeout(() => { const l = wentIn.splice(0).filter(k => put.has(k)), n = l.map(nameOf), said = T(); if (n.length && c === chef) say([own(n.length > 1 || /s$/.test(n[0]) ? 'ins' : 'in', n.length > 1 ? n.slice(0, -1).join(', ') + SAY.and + n.at(-1) : n[0])], { still: () => c === chef && put.has(l[0]) && T() - said < 15 }); }, 1500); return;
+  }
+  const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 : chef.state(now()).open === what);
+  const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what + (what === 'held' ? many : ''), name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
+  if (what === 'soon') X.soon = text[0]; say(what === 'notyet' && cue ? [text, [cue]] : [text], { still, q, now: answer });
+}
+function go() {                                                            // on to the next step, or to what is left to do at the end of this one
+  const s = BEATS[X.beat].s; let k = X.beat; X.good = T(); Sound.good(); if (BEATS[k].off) return enter(k + 1);
+  for (; BEATS[k].s === s && !BEATS[k].off && !BEATS[k].end; k++) { const b = BEATS[k]; if (b.then && !b.blend && !b.did && !put.has(k)) stage.happen(b.then); if (b.add) put.add(k); if (b.rise) stage.happen('fall'); }
+  enter(k);
+}
+async function saidNext() {                                                // the cook says next: a fresh look at the pan first, unless the app has just asked
+  if (X.warn || X.paused) return next(); const b = BEATS[X.beat], c = chef; if (b.end) return; if (b.blend || b.off) return go();
+  const out = ['notyet', 'done?', 'missing'].includes(chef.state(now()).open) ? null : await lookAtPan(); if (c === chef && X.phase === 'cook') act(chef.next(out, now()), true);
+}
+function mark(i, quiet) {                                                  // it is in the pan: it leaves the air and goes to the side
+  if (i < 0 || put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); if (!quiet) { Sound.good(); buzz(); } X.shown = -1; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
+  if (i === X.beat) enter(X.beat + 1, true); else setFloating();
+}
+const SHOTS = 3, SHOT_GAP = 700;                                            // so many pictures go with one look at the hands, so far apart (ms)
+setInterval(() => { if (!X.real || X.phase !== 'cook' || X.paused || !BEATS[X.beat].add) { shots3 = []; return; } if (inView()) shots3 = [...shots3.slice(1 - SHOTS), picture(640, 0.75)]; }, SHOT_GAP);
 async function spot() {                                                    // what is the cook holding, and what is in the pan?
-  const list = pending().filter(i => !notThis.has(i)), frame = grab() && picture(640, 0.75); if (!frame || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
-  busy = true; const at = X.beat, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])), of = id => list.find(i => BEATS[i].add === id);
+  const list = pending().filter(i => !(denied.get(BEATS[i].add) > now())), frames = [...shots3]; if (!inView() || !frames.length || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
+  busy = true; const c = chef, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]]));
   try {
-    const out = await api('/api/added', { wait: 9000, json: { lang: X.lang, frames: [frame], items } }); if (X.phase !== 'cook' || BEATS[X.beat].s !== BEATS[at].s) return;
-    under('watch', `${out.held ? 'Shown: ' + out.held : 'Nothing shown'}${out.held_id && out.held_id !== 'other' ? ' = ' + out.held_id : ''}. In the pan: ${out.in_pan.join(', ') || 'nothing new'}`, performance.now() - sentAt, frame);
-    X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add'; const now = of(out.held_id);
-    if (X.sworn >= 0 && X.sworn === X.shown && out.held) return;            // the cook has said what this is
-    if (out.guessed && X.shown < 0 && ++odd < 2) return;                    // look twice before guessing
-    if (now !== undefined && !put.has(now)) {                              // known: say so once, and let it lead
-      odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); X.guess = out.guessed ? now : -1; X.labelled = { i: now, at: T() }; say(out.guessed ? `That looks like ${nameOf(now)}. Put it in, or say no if it is not.` : thatIs(now), { still: () => X.shown === now }); }
-    } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; const soon = BEATS.find(b => b.add && b.s === BEATS[X.beat].s + 1 && nameOf(BEATS.indexOf(b)).split(' ').some(w => w.length > 2 && out.held.toLowerCase().includes(w.replace(/(es|s)$/, '')))); if (soon) { X.asking = null; say(`That is for the next step. First add the ${nameOf(list[0])}.`); } else say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
-    else {
-      odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) { const i = X.shown; mark(i); X.labelled = { i, at: T() }; }      // it was shown over the pan and now the hand is empty
-    }
-    for (const id of out.in_pan) { const i = of(id); if (i !== undefined && !put.has(i) && !notIn.has(i) && (shownAt.has(i) || lastIn.includes(id))) { mark(i); X.labelled = { i, at: T() }; } } lastIn = out.in_pan;      // seen in the pan twice, or shown before
+    const out = await api('/api/added', { wait: 9000, json: { lang: X.lang, frames, items, shown: chef.state(now()).hand || '' } }); if (X.phase !== 'cook' || c !== chef || X.paused) return;
+    under('watch', `${out.held ? 'Shown: ' + out.held : 'Nothing shown'}${out.held_id && out.held_id !== 'other' ? ' = ' + out.held_id : ''}. In the pan: ${out.in_pan.join(', ') || 'nothing new'}`, performance.now() - sentAt, frames.at(-1));
+    X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add';
+    act(chef.seen(out, now()));
   } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Say what you add.' : 'Not watching: no connection. Say what you add.'; }
   finally { busy = false; }
 }
-async function which(text, not = -1) {                                     // "this is butter", "vennai potten": which of the things this step needs is meant?
-  const list = pending().filter(i => i !== not); if (!list.length) return -1; const said = text.toLowerCase(), hit = list.filter(i => nameOf(i).split(' ').some(w => w.length > 2 && said.includes(w.replace(/(es|s)$/, '')))); if (hit.length === 1) return hit[0];
-  const out = await api('/api/name', { wait: 9000, json: { heard: text.slice(0, 300), items: Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])) } }).catch(() => null); return out?.id ? list.find(k => BEATS[k].add === out.id) ?? -1 : -1;
+const has = (text, i) => nameOf(i).split(' ').some(w => w.length > 2 && String(text).toLowerCase().includes(w.replace(/(es|s)$/, '')));
+const bare = text => pending().some(i => text.toLowerCase().match(/[\p{L}\p{M}]+/gu)?.every(w => nameOf(i).includes(w)));      // only a name, nothing else
+async function which(text, not = '') {                                     // "this is butter", "vennai potten": which of the things this step needs is meant?
+  const list = pending().filter(i => BEATS[i].add !== not); if (!list.length) return ''; const hit = list.filter(i => has(text, i)); if (hit.length === 1) return BEATS[hit[0]].add;
+  const out = await api('/api/name', { wait: 9000, json: { heard: text.slice(0, 300), items: Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])) } }).catch(() => null); return list.some(i => BEATS[i].add === out?.id) ? out.id : '';
 }
-async function told(text) { const i = await which(text); if (i < 0 || put.has(i)) return false; mark(i); return true; }
-// "No", or "no, this is butter": whatever was named last is taken back, guess or not, and the right name takes its place.
-const NO = /(^|[\s,.])(no|nope|not|wrong|illa|illai|nahi|nahin|kaadu|alla)([\s,.!]|$)|இல்ல|தப்பு|नहीं|नाही|गलत|ಇಲ್ಲ|ಅಲ್ಲ|కాదు|అల్ల|അല്ല|না|નથી|ના|ਨਹੀਂ|ନୁହେଁ/i, wrongNow = () => X.labelled && T() - X.labelled.at < 20 && BEATS[X.labelled.i].s === BEATS[X.beat].s;
-async function wrong(text = '') {
-  if (!wrongNow()) return false; const i = X.labelled.i, was = put.has(i), low = text.toLowerCase();
-  if (nameOf(i).split(' ').some(w => w.length > 2 && low.includes(w.replace(/(es|s)$/, ''))) && !/\bnot\b/.test(low) && !pending().some(k => k !== i && nameOf(k).split(' ').some(w => w.length > 2 && low.includes(w.replace(/(es|s)$/, ''))))) { if (!was) X.sworn = i; return true; }      // said again: it is already called that
-  X.labelled = null; hush();
-  if (was) { put.delete(i); enter(Math.min(i, X.beat), true); } shownAt.delete(i); lastIn = []; X.shown = X.guess = X.sworn = -1; notIn.add(i); setTimeout(() => notIn.delete(i), 12000);
-  const at = BEATS[X.beat].s, right = text.trim().split(/\s+/).length > 1 ? await which(text, i) : -1; if (BEATS[X.beat].s !== at || X.phase !== 'cook') return true;
-  if (right < 0) { notThis.add(i); setTimeout(() => notThis.delete(i), 8000); X.asking = { at: T() }; lastAsk = T(); say('Sorry. What is it?'); return true; }
-  if (was) { mark(right); return true; }
-  X.shown = X.sworn = right; X.asking = null; shownAt.set(right, T()); X.labelled = { i: right, at: T() }; Sound.good(); say(`Sorry. ${thatIs(right)}`); return true;
+const NO = /(^|[\s,.])(no|nope|not|wrong|illa|illai|nahi|nahin|kaadu|alla)([\s,.!]|$)|இல்ல|தப்பு|नहीं|नाही|गलत|ಇಲ್ಲ|ಅಲ್ಲ|కాదు|అల్ల|അല്ല|না|નથી|ના|ਨਹੀਂ|ନୁହେଁ/i;
+// "Yes", "no", "no, this is butter", "I added the salt": an answer to what the app asked, or the name of what goes in. True if it was that, so that nothing else is done with it.
+async function about(text, i) {
+  const c = chef, open = chef.state(now()).open, asked = ['ask', 'what', 'missing'].includes(open), few = text.split(/\s+/).length, question = /\?|\b(how|what|when|should|can|do i)\b/i.test(text), no = i === 'no' || (NO.test(text) && !question && few < 9), done = /\b(added|adding|put|poured|already)\b/i.test(text);
+  if (i === 'yes' || (open && Barge.yes(text)) || (!no && !question && done && open === 'missing')) { act(chef.yes(now())); return true; }
+  if (no && !['next', 'previous', 'repeat'].includes(i)) return refuse(text) || i === 'no';
+  if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || !(asked || (!question && (done || /\b(add|this is|it is|that is)\b/i.test(text))) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
+  const id = await which(text); if (!id || c !== chef) return false; act(chef.named(id, now(), done ? false : undefined)); return true;
+}
+function refuse(text = '') {                                               // the last name is taken back, and the right one takes its place if it was said too
+  const c = chef, id = X.last, holds = !!chef.state(now()).hand, list = chef.no(now()); if (!list) return false; if (!list.length) return true;
+  denied.set(id, now() + 12000); act(list.filter(a => !a.say)); X.q = null;
+  (text.trim().split(/\s+/).length > 1 ? which(text, id) : Promise.resolve('')).then(right => { if (c === chef) act(right ? chef.named(right, now(), holds) : list.filter(a => a.say), true); }); return true;
 }
 function setFloating() {                                                  // everything still to come floats; the one that is due comes forward
   const due = BEATS.map((b, i) => ({ ...b, i })).filter(b => b.add && (put.has(b.i) ? b.s === BEATS[X.beat].s : b.i >= from(X.beat)));
@@ -248,44 +298,45 @@ function setFloating() {                                                  // eve
   floating.forEach(f => { f.done = put.has(f.i); }); active = floating.find(f => f.i === X.beat && !f.done) || null;
 }
 function enter(i, quick) {
-  const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); while (put.has(X.beat) && X.beat < BEATS.length - 1) X.beat++; const b = BEATS[X.beat]; if (b.s !== same) { X.checkedAt = 0; X.guide = false; shownAt.clear(); lastIn = []; } odd = 0; X.shown = X.sworn = -1; X.asking = null;
-  b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); ready = 0; handAngle = null; first = null; shots = [];
+  const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); while (put.has(X.beat) && X.beat < BEATS.length - 1) X.beat++; const b = BEATS[X.beat]; if (b.s !== same) X.guide = false; X.shown = -1; X.slow = false;
+  b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); handAngle = null; first = null; shots = [];
   setFloating(); if (b.blend || b.end || b.off) stage.happen(b.then);
   if (!X.real) {
     Sound.fry(TEA ? (X.beat > 1 && !b.end && !b.off ? 0.004 : 0) : b.s === 2 || b.end ? 0 : X.beat < 2 ? 0 : 0.012);
   }
   if (b.end) { Sound.good(); }
-  taking = null;
-  if (!quick) speakBeat();
+  taking = null; if (X.real && b.s !== spoken) { newStep(b.s); return speakBeat(true); } if (X.real && b.stir) buzz(0.3, 80);
+  if (!quick || b.end || b.off) speakBeat();
 }
-function speakBeat(again) {
-  const b = BEATS[X.beat], step = X.recipe?.steps[b.s];
-  if (b.end) return say(X.real ? 'Done. Please turn off the stove.' : DONE + '.');
-  if (b.off) return say(X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.' : 'Turn off the stove and strain it.');
-  if (X.real && b.blend) return say('Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.');
-  if (spoken !== b.s || again || !b.add) { const first = spoken !== b.s; spoken = b.s; if (first || again) return say(step?.say, { english: false }); }
-  if (b.add) return say(`Add ${b.label[0].toLowerCase() + b.label.slice(1)}.`); if (b.stir) return say('Now stir.'); if (b.look && step?.cue) return say(X.lang === 'en-IN' ? `Wait for this: ${step.cue}.` : step.cue, { english: false });
+function speakBeat(again) {                                                // the step with its number, and the end. In the demonstration the rest stands below as text
+  const b = BEATS[X.beat], step = X.recipe?.steps[b.s], first = spoken !== b.s; spoken = b.s;
+  if (b.end) return say([X.real ? own('end') : [DONE + '.', true]], { step: true });
+  if (X.real && b.off) return say([own('off')], { step: true });
+  if (first || again) return say([own('step', '', b.s + 1), [step?.say], ...(X.real && b.blend ? [own('blend')] : [])], { step: true, still: () => BEATS[X.beat].s === b.s && !BEATS[X.beat].end });
+  if (!X.real) caption(b.off ? 'Turn off the stove and strain it.' : b.add ? `Add ${b.label[0].toLowerCase() + b.label.slice(1)}.` : b.stir ? 'Now stir.' : step?.cue ? `${SAY.look} ${step.cue}` : '');
 }
 function next() {
   if (X.phase !== 'cook') return; const b = BEATS[X.beat];
   if (X.warn) { const rise = X.warn.rise; X.warn = null; lastStir = T(); if (X.real || rise) return; }
   if (X.paused) { X.paused = false; return; }
   if (b.end) { start(); return; }
+  if (X.real) return yesNo() ? act(chef.yes(now())) : go();                  // pressed: the cook's own decision
   if (b.add && !falling) return pick();
-  if (b.stir) { if (X.real) { if (b.then) stage.happen(b.then); return enter(X.beat + 1); } auto = true; return; }
+  if (b.stir) { auto = true; return; }
   if (b.then && !b.blend && !b.off && !(b.look && b.did) && !(falling && falling.did)) stage.happen(b.then);
   if (falling) f_remove(falling);
   if (b.rise) stage.happen('fall');
   enter(X.beat + 1);
 }
-function back() {
+function back(whole) {                                                     // with a real pan to the start of this step, or from there (or said) to the step before
   if (X.phase !== 'cook') return; let i = X.beat - 1; while (i > 0 && !BEATS[i].add && !BEATS[i].stir) i--;
-  put.forEach(k => { if (k >= i) put.delete(k); }); shownAt.clear(); lastIn = [];
+  if (X.real) { const s = BEATS[X.beat].s, first = BEATS.findIndex(b => b.s === s); i = BEATS.findIndex(b => b.s === Math.max(0, whole || (X.beat === first && !put.has(first)) ? s - 1 : s)); }
+  put.forEach(k => { if (k >= i) put.delete(k); });
   stage.reset(); for (let k = 0; k < i; k++) if (BEATS[k].then) stage.happen(BEATS[k].then, { quick: true });
   spoken = -1; X.paused = false; enter(Math.max(0, i));
 }
-function start() { put.clear(); shownAt.clear(); lastIn = []; stage.reset(); floating.forEach(f => f.g.removeFromParent()); floating = []; spoken = -1; X.paused = false; enter(0); }
-function letGo() { if (!active || falling) return; if (X.real) return mark(X.beat); falling = active; falling.t = 0; falling.from = active.g.position.clone(); held = null; Sound.tick(); buzz(); }
+function start() { put.clear(); stage.reset(); floating.forEach(f => f.g.removeFromParent()); floating = []; spoken = -1; X.paused = false; enter(0); }
+function letGo() { if (!active || falling) return; falling = active; falling.t = 0; falling.from = active.g.position.clone(); held = null; Sound.tick(); buzz(); }
 
 // Over the pan: only what this step still needs. Everything for later stands on the counter at the right, the next step nearest, and comes over when its step does.
 const MAT = { rows: 4, gap: 0.066 };
@@ -341,22 +392,23 @@ function stirring(dt, t) {
   if (on) {
     const p = stirrer(); if (p) { const r = Math.hypot(p.x, p.z); if (r > 0.12 && r < 1.5 && p.y > -0.2 && p.y < RIM + 0.33 / X.R) { const a = Math.atan2(p.z, p.x); if (handAngle !== null) { moved = Math.atan2(Math.sin(a - handAngle), Math.cos(a - handAngle)); if (Math.abs(moved) > 1.2) moved = 0; } handAngle = a; } else handAngle = null; } else handAngle = null;
     if (auto) { moved = dt * 3.6; autoTurn += moved; }
-    if (Math.abs(moved) > 0.004) { X.turned += Math.abs(moved) / 6.283; lastStir = t; if (X.warn?.stir) X.warn = null; }
+    if (Math.abs(moved) > 0.004) { X.turned += Math.abs(moved) / 6.283; lastStir = t; X.slow = false; if (X.warn?.stir) X.warn = null; }
     if (X.real && !auto) { autoTurn += dt * 2.2; stage.stir(2.2); } else stage.stir(moved / Math.max(dt, 0.008));      // the drawn pan goes on showing how
-    if (!X.warn && t - lastStir > (X.real ? 14 : demo && !TEA ? 4 : 9)) { X.warn = { stir: true, text: 'Stir now, it is catching at the bottom' }; buzz(1, 200); say('Stir now, or it will burn at the bottom.', { urgent: true }); }
-    if (X.turned >= b.stir) { Sound.good(); if (b.then) stage.happen(b.then); enter(X.beat + 1); return; }
+    if (X.real) { if (!X.slow && t - lastStir > 14) { X.slow = true; buzz(0.4, 120); Sound.tick(); } }                               // the ring, a soft buzz and the card. Only the camera says that something burns
+    else if (!X.warn && t - lastStir > (demo && !TEA ? 4 : 9)) { X.warn = { stir: true, text: 'Stir now, it is catching at the bottom' }; buzz(1, 200); caption('Stir now, or it will burn at the bottom.'); }
+    if (X.turned >= b.stir) { Sound.good(); if (b.then) stage.happen(b.then); enter(X.beat + 1, X.real); return; }
   }
   // the light that leads the way round
   const a0 = handAngle !== null && !auto ? handAngle + 0.5 : t * 2.4;
   comet.forEach((s, i) => { s.visible = !!on; const a = a0 - i * 0.07, r = X.real ? 1.12 : 0.62; s.position.set(Math.cos(a) * r, X.real ? RIM + 0.08 : stage.level + 0.1, Math.sin(a) * r); });
   const sp = stage.spoon; sp.visible = !!on; if (sp.visible) { const a = auto || X.real ? autoTurn : handAngle !== null ? handAngle : t * 2.4, r = 0.45; sp.position.set(Math.cos(a) * r, stage.level + 0.03, Math.sin(a) * r); sp.rotation.set(Math.sin(a) * 0.35, -a, -Math.cos(a) * 0.35); sp.material.opacity = handAngle !== null || auto || X.real ? 1 : 0.45; }
   const part = on ? clamp(X.turned / b.stir, 0, 1) : 0; rimDone.geometry.setDrawRange(0, Math.floor(rimTotal * part / 48) * 48); rimDone.visible = part > 0;
-  const bad = X.warn || X.near, pulse = 0.5 + 0.5 * Math.sin(t * 7); rimLine.material.color.set(bad ? RED : X.good && t - X.good < 1.5 ? GREEN : GOLD); rimLine.material.opacity = bad ? 0.35 + 0.65 * pulse : b.look ? 0.4 + 0.3 * Math.sin(t * 2.2) : 0.35; rimLine.scale.setScalar(1.03 + (bad ? 0.05 * pulse : 0));
+  const bad = X.warn || X.near, pulse = 0.5 + 0.5 * Math.sin(t * 7); rimLine.material.color.set(bad ? RED : X.good && t - X.good < 1.5 ? GREEN : GOLD); rimLine.material.opacity = bad ? 0.35 + 0.65 * pulse : b.look || X.slow ? 0.4 + 0.3 * Math.sin(t * 2.2) : 0.35; rimLine.scale.setScalar(1.03 + (bad ? 0.05 * pulse : 0));
   stage.goal.smoke = X.warn && !X.real && !X.warn.rise ? 0.8 : 0;
 }
 
 // ---- the headset's cameras on a real pan ----
-const video = $('#eyes'); let stream = null, shots = [], first = null, busy = false, ready = 0, lastLook = 0, unseen = 0;
+const video = $('#eyes'); let stream = null, shots = [], first = null, busy = false;
 async function openCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } });
@@ -414,7 +466,7 @@ async function seek() {
     X.boxes.push(q); if (X.boxes.length > 7) X.boxes.shift(); X.asks = (X.asks || 0) + 1;
     const g = await solve(); if (X.phase !== 'find' || !g) return;
     setRing(g.x, g.y, g.z, g.r); turnTo(root.position); onlyRing(); X.spotted = true; X.finding = 'I see your pan. Now move your head a little to each side'; X.sight = { score: 0.99, r: g.r };
-    if ((g.n >= 3 && g.wide > 0.05 && g.miss < 1.6) || X.asks >= 8) { X.off = g.off; X.miss = g.miss; X.phase = 'sure'; Sound.good(); say('Is your pan inside the ring?'); }      // seen from different sides, or as good as it gets
+    if ((g.n >= 3 && g.wide > 0.05 && g.miss < 1.6) || X.asks >= 8) { X.off = g.off; X.miss = g.miss; X.phase = 'sure'; Sound.good(); say(words('ring')); }      // seen from different sides, or as good as it gets
   } finally { seeking = false; }
 }
 setInterval(seek, 300);
@@ -440,7 +492,7 @@ setInterval(async () => {
       const k = calibrate(c.of, c, off, { w: small.canvas.width, h: small.canvas.height, eye: eye() });                                              // the pan and the angle of the camera, from all the looks together
       if (!k || k.miss > 0.6 || Math.hypot(...k.off) > 5 || k.r < SIZES[0] * 0.95 || k.r > SIZES[1] * 1.1) { if (looks.length > 12) looks = looks.slice(6); return; }
       if (Math.hypot(k.off[0] - off[0], k.off[1] - off[1]) > 0.3 && X.rounds++ < 6) { X.off = k.off; X.guess = k.y; X.about = { x: k.x, z: k.z }; looks = []; return; }      // the angle was off: once more with the right one
-      X.off = k.off; X.miss = k.miss; setRing(k.x, k.y, k.z, k.r); turnTo(root.position); onlyRing(); X.phase = 'sure'; Sound.good(); say('Is your pan inside the ring?');
+      X.off = k.off; X.miss = k.miss; setRing(k.x, k.y, k.z, k.r); turnTo(root.position); onlyRing(); X.phase = 'sure'; Sound.good(); say(words('ring'));
     } else if ((X.phase === 'cook' || X.phase === 'sure') && X.follows !== false) {
       const now = panNow(), f = facing(); if (f.angle > 35) return; let m = await search({ pan: now }), p = m?.pan; if (!m) return;
       if (p.score < LEAST) { if (++lost < 6 || T() - (X.askedAt || 0) < 4) return; X.askedAt = T(); const q = await askPan(); if (!q?.box) return; p = fromBox(cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), q.box, now.y); if (!p || Math.abs(p.r - now.r) > 0.03 || Math.hypot(p.x - now.x, p.z - now.z) < 0.03) { moved = null; return; } if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.03) { goal = V(p.x, root.position.y, p.z); lost = 0; } moved = p; return; }      // out of sight for a while: ask the model, twice else lost = 0;
@@ -464,7 +516,7 @@ function byHand() {
     const head = renderer.xr.getCamera(), o = V().setFromMatrixPosition(head.matrixWorld), d = V(0, 0, -1).transformDirection(head.matrixWorld), y = X.guess ?? o.y - 0.5, far = clamp(d.y < -0.1 ? (y - o.y) / d.y * Math.hypot(d.x, d.z) : 0.5, 0.3, 0.7), l = Math.hypot(d.x, d.z) || 1;
     setRing(o.x + d.x / l * far, y, o.z + d.z / l * far, X.about ? clamp(looks.at(-1)?.r ?? SIZE, ...SIZES) : (SIZES[0] + SIZES[1]) / 2);
   }
-  turnTo(root.position); onlyRing(); say(from === 'sure' ? 'Then put the ring on your pan yourself. Pinch the middle to move it, and the edge to resize it.' : 'I cannot be sure where your pan is. Put the ring on it. Pinch the middle to move it, and the edge to resize it.');
+  turnTo(root.position); onlyRing(); hush(); Sound.tick();                  // how to do it stands on the card
 }
 const handAt = p => p.grip ? p.grip.clone() : V().setFromMatrixPosition(p.c.matrixWorld), level = new THREE.Plane(V(0, 1, 0), 0);
 function take(p) {
@@ -485,49 +537,53 @@ async function learn() {                                                   // th
   if (seen.length < 3) return;                                             // not seen well enough: the ring stays where it was put
   const mid = k => seen.map(v => v[k]).sort((a, b) => a - b)[seen.length >> 1]; X.off = [X.off[0] + mid(0), X.off[1] + mid(1)].map(v => clamp(v, -8, 8)); try { localStorage.setItem('culnisense-camera-2', JSON.stringify(X.off)); } catch (_) {} X.follows = true;
 }
-function grab(any) {                                                       // the part of the picture that holds the pan
+function crop(any) {                                                       // [x, y, part of the width and height], or null when the pan is not in the picture
   if (!stream || !stream.active || !video.videoWidth) return null; const W = video.videoWidth, H = video.videoHeight, head = poses.at(-1); let k = 1, x = 0, y = 0;
   if (X.real && head && X.phase === 'cook') {
     const cam = cameraOf(head, W, H, { eye: eye(), off: X.off }), pan = panNow(), pts = Array.from({ length: 12 }, (_, i) => project(cam, [pan.x + pan.r * Math.cos(i * 0.5236), pan.y, pan.z + pan.r * Math.sin(i * 0.5236)])), mid = project(cam, [pan.x, pan.y, pan.z]);
     const seen = mid && pts.every(Boolean) && mid[0] > W * 0.08 && mid[0] < W * 0.92 && mid[1] > H * 0.08 && mid[1] < H * 0.92; if (!seen && !any) return null;
     if (seen) { const us = pts.map(p => p[0]), vs = pts.map(p => p[1]); k = clamp(Math.max((Math.max(...us) - Math.min(...us)) / W, (Math.max(...vs) - Math.min(...vs)) / H) * 1.9, 0.4, 1); x = clamp(mid[0] - W * k / 2, 0, W - W * k); y = clamp(mid[1] - H * k / 2, 0, H - H * k); }
   } else if (!any && facing().angle > 32) return null;
+  return [x, y, k];
+}
+const inView = () => !!crop();
+function grab(any) {                                                       // the part of the picture that holds the pan
+  const at = crop(any); if (!at) return null; const [x, y, k] = at, W = video.videoWidth, H = video.videoHeight;
   const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * H / W); c.getContext('2d').drawImage(video, x, y, W * k, H * k, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
 }
-// The step shows as done while the app still waits for something: water that was in the pan from the start, or a stir it did not see. Never hold the cook up for that.
-function finished() {
-  const s = BEATS[X.beat].s, end = BEATS.findIndex((b, i) => i >= X.beat && b.s === s && b.look); if (end < 0) return; const left = pending(), hidden = left.filter(i => ['sugar', 'sweet', 'salt'].includes(BEATS[i].add));
-  if (hidden.length && !X.checkedAt) {                                       // this cannot be seen, so ask, once
-    left.filter(i => !hidden.includes(i)).forEach(i => { put.add(i); stage.happen(BEATS[i].then); }); X.checkedAt = T(); enter(hidden[0], true); return say(`Did you add the ${nameOf(hidden[0])}?`);
-  }
-  if (hidden.length && T() - X.checkedAt < 12) return;
-  left.forEach(i => { put.add(i); stage.happen(BEATS[i].then); }); if (BEATS[end].then) stage.happen(BEATS[end].then); X.good = T(); Sound.good(); enter(end + 1);
-}
-async function watch() {
-  const b = BEATS[X.beat]; if (!X.real || X.phase !== 'cook' || X.paused || busy || b.blend || b.off || b.end) { if (X.real && (b.blend || b.off || X.paused)) X.watching = 'Not watching'; return; }
-  const frame = grab();
-  if (!frame) { ready = 0; X.watching = !stream || !stream.active ? 'Not watching: no headset camera. Say next when it is done.' : 'Not watching: look at the pan'; if (stream && T() - unseen > 40 && b.look) { unseen = T(); say('Look at the pan, so that I can see it.'); } return; }
-  busy = true; first = first || frame; shots = [...shots.slice(-1), frame]; const at = X.beat;
-  const sentAt = performance.now();
+async function lookAtPan() {                                               // one look at the food. Null: it could not be seen
+  for (let n = 0; busy && n < 60; n++) await later(100);
+  const b = BEATS[X.beat], c = chef, frame = grab(); if (!frame) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say next when it is done.' : 'Not watching: look at the pan'; return null; }
+  busy = true; const same = shots.at(-1) === frame, sentAt = performance.now(); first = first || frame; shots = [...shots.slice(-1), frame];      // same: the picture stands still, so it proves nothing new
   try {
-    const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, frames: shots.length > 1 ? [first, ...shots] : [frame] } });
+    const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, cooked: Math.round(X.cooked / 1000), frames: shots.length > 1 ? [first, ...shots] : [frame] } });
     under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + out.warning : ''}`, performance.now() - sentAt, frame);
-    if (at !== X.beat && !out.warning) return;
+    if ((c !== chef && !out.warning) || X.phase !== 'cook' || !X.real) return null;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
-    if (out.warning) calm = 0; else if (X.warn && !X.warn.stir && ++calm >= 2) { X.warn = null; calm = 0; }      // two quiet looks in a row: the danger is over, nobody has to press anything
-    const wet = pending().find(i => BEATS[i].add === 'water'); if (wet !== undefined && out.view === 'ok' && /\bwater\b/i.test(out.seen) && !/\b(no|without|not any) (visible )?water\b|\bempty\b/i.test(out.seen)) { if (++wetSeen >= 2) { wetSeen = 0; return mark(wet); } } else wetSeen = 0;
-    if (out.warning) { ready = b.rise && out.listed && out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && X.warn && Date.now() - X.warn.at > 5000) { X.good = T(); return enter(X.beat + 1); } if (!X.warn || X.warn.stir || Date.now() - X.warn.at > 15000) { X.warn = { text: out.say || 'Something looks wrong. Turn off the flame.', low: 'Turn the flame off first', at: Date.now() }; say(out.say, { urgent: true, english: out.say_lang === 'en-IN' && X.lang !== 'en-IN' }); } return; }
-    ready = out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && !b.look) return finished();
-                  // two sure looks in a row, as in the app
-    if (ready >= 2) { X.good = T(); Sound.good(); enter(X.beat + 1); }
-  } catch (e) { ready = 0; X.watching = e.status === 402 ? 'Not watching: no credit left. Watch it yourself.' : 'Not watching: no connection. Watch it yourself.'; }
+    if (out.warning) warn(out); else if (++calm >= 2) { X.warn = null; warned = {}; }      // two quiet looks in a row: the danger is over, nobody has to press anything
+    out.same = same; return c === chef ? out : null;
+  } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Watch it yourself.' : 'Not watching: no connection. Watch it yourself.'; return null; }
   finally { busy = false; }
 }
-let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0;                                              // while things go in, two looks at what is added for every look at the food itself
+let warned = {};                                                           // the last warning that was spoken, and when
+function warn(out) {
+  const text = out.say || 'Something looks wrong. Turn off the flame.'; calm = 0; X.warn = { text, low: 'Turn the flame off first', at: Date.now() }; if (warned.text === text && Date.now() - warned.at < 15000) return;
+  warned = { text, at: Date.now() }; buzz(1, 250); say([[text, out.say_lang === 'en-IN' && X.lang !== 'en-IN']], { urgent: true }); if (voiceOn) Voice.alarm();      // the beeps need no network; the words follow
+}
+async function watch() {
+  const b = BEATS[X.beat]; if (!X.real || X.phase !== 'cook' || X.paused || busy || b.off || b.end) { if (X.real && (b.off || X.paused)) X.watching = 'Not watching'; return; }
+  if (b.blend) { X.watching = 'Not watching'; return act(chef.time(now(), X.cooked)); }
+  const out = await lookAtPan(); if (X.phase !== 'cook' || !X.real || X.paused || BEATS[X.beat].s !== b.s) return; if (!out) return act(chef.time(now(), X.cooked));
+  const wet = pending().find(i => BEATS[i].add === 'water'); wetSeen = wet !== undefined && out.view === 'ok' && /\bwater\b/i.test(out.seen) && !/\b(no|without|not any) (visible )?water\b|\bempty\b/i.test(out.seen) ? wetSeen + 1 : 0;
+  if (wetSeen >= 2 && chef.state(now()).hand !== 'water') act(chef.tap('water', now()));      // it was in the pan from the start
+  act(chef.pan({ ...out, listed: out.listed && X.rises }, now(), X.cooked));                 // milk is done just as it threatens to boil over. Smoke is never a sign of "done"
+}
+let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0;           // while things go in, two looks at what is added for every look at the food itself
 setInterval(() => {
-  const b = BEATS[X.beat]; if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && !X.warn && b.add && stream?.active && spots++ % 3 !== 2) return spot();
-  if (T() - watchedAt > 2.4) { watchedAt = T(); watch(); }
-}, 1200);
+  const b = BEATS[X.beat], t = now(); if (X.real && X.phase === 'cook' && !X.paused) X.cooked += Math.min(5000, t - tickAt); tickAt = t;
+  if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && !X.warn && b.add && stream?.active && spots++ % 3 !== 2) return spot();
+  if (t - watchedAt > (chef ? chef.gap() : 2500) - 100) { watchedAt = t; watch(); }
+}, 1000);
 
 // ---- hands, controllers and the mouse all do the same thing: point and press ----
 const ray = new THREE.Raycaster(), pointers = [], ballAt = V(), poked = { t: 0 };
@@ -538,14 +594,14 @@ function press(p) {
   if (X.phase === 'place') return p.hit && placeAt(p.hit);
   const b = ray.intersectObjects(buttons.filter(b => b.visible), false)[0]; if (b) { setDemo(false); return tap(b.object.userData.name); }
   if (X.phase === 'fit') return p.mouse ? undefined : take(p);
-  if (X.phase === 'cook' && X.real) { const f = floating.find(f => !f.done && f.b.s === BEATS[X.beat].s && ray.ray.distanceToPoint(f.g.getWorldPosition(ballAt)) < 0.04); if (f && BEATS[X.beat].add) mark(f.i); return; }
+  if (X.phase === 'cook' && X.real) { const f = floating.find(f => !f.done && f.b.s === BEATS[X.beat].s && ray.ray.distanceToPoint(f.g.getWorldPosition(ballAt)) < 0.04); if (f && BEATS[X.beat].add) act(chef.tap(f.b.add, now())); return; }
   if (X.phase === 'cook' && !X.real && BEATS[X.beat].add && (hitsBall(ray) || (p.grip && active && p.grip.distanceTo(active.g.getWorldPosition(ballAt)) < 0.1))) { if (p.mouse) { setDemo(false); return pick(); } active.g.getWorldPosition(ballAt); const near = p.grip && p.grip.distanceTo(ballAt) < 0.1; held = { p, t: T(), at: active.g.position.clone(), far: near ? 0 : ray.ray.origin.distanceTo(ballAt) }; p.busy = true; }
 }
 function release(p) {
   letLoose(p);
   if (!held || held.p !== p) return; const at = held.at, quick = T() - held.t < 0.6; p.busy = false; held = null; if (quick || (Math.hypot(at.x, at.z) < 1.2 && at.y > RIM - 0.2)) letGo();
 }
-function tap(name) { Sound.tick(); if (X.phase === 'fit' && name !== 'exit') { const c = panNow(); return name === 'next' ? accept() : setRing(c.x, c.y, c.z, c.r + (name === 'back' ? -0.004 : 0.004)); } if (name === 'hood') return openHood(); if (name === 'guide') { X.guide = !X.guide; return; } if (X.phase === 'sure' && name !== 'exit') return name === 'next' ? accept() : byHand(); if (name === 'next') next(); else if (name === 'back') back(); else if (name === 'exit') renderer.xr.getSession()?.end(); }
+function tap(name) { Sound.tick(); if (X.phase === 'fit' && name !== 'exit') { const c = panNow(); return name === 'next' ? accept() : setRing(c.x, c.y, c.z, c.r + (name === 'back' ? -0.004 : 0.004)); } if (name === 'hood') return openHood(); if (name === 'guide') { X.guide = !X.guide; return; } if (X.phase === 'sure' && name !== 'exit') return name === 'next' ? accept() : byHand(); if (name === 'next') next(); else if (name === 'back') yesNo() ? refuse() : back(); else if (name === 'exit') renderer.xr.getSession()?.end(); }
 function aim(p) { if (p.mouse) ray.setFromCamera(p.mouse, camera); else { ray.ray.origin.setFromMatrixPosition(p.c.matrixWorld); ray.ray.direction.set(0, 0, -1).transformDirection(p.c.matrixWorld); } }
 for (let i = 0; i < 2; i++) {
   const c = renderer.xr.getController(i), hand = renderer.xr.getHand(i), p = { c, hand, grip: null, hit: null, src: null };
@@ -631,7 +687,7 @@ function frame(_, xrFrame) {
     if (anchor && xrFrame.trackedAnchors?.has(anchor)) { const p = xrFrame.getPose(anchor.anchorSpace, renderer.xr.getReferenceSpace()); if (p) root.position.copy(p.transform.position); }
     const spot = pointers.find(p => p.hit); reticle.visible = !!spot && X.phase === 'place'; if (reticle.visible) { reticle.position.copy(spot.hit.at); reticle.scale.setScalar(0.16); }
     if (X.phase === 'fit') shape();
-    const near = X.real && X.phase === 'cook' && facing().away < 0.36; if (near && !X.near) say('Too close. Lean back from the pan.', { urgent: true }); X.near = near;
+    const near = X.real && X.phase === 'cook' && facing().away < (X.near ? 0.42 : 0.36); if (near && !X.near) say(words('near'), { urgent: true }); X.near = near;
   } else { reticle.visible = false; X.near = false; aim({ mouse: mouse.at || { x: 9, y: 9 } }); const b = ray.intersectObjects(buttons.filter(b => b.visible), false)[0]; if (b) b.object.userData.want = 1; }
 
   const cooking = X.phase === 'cook', sure = X.phase === 'sure' || X.phase === 'fit'; const seen = sure || (X.phase === 'find' && X.spotted); unit.visible = cooking || seen;
@@ -645,7 +701,7 @@ function frame(_, xrFrame) {
     else { const g = floating.find(f => f.b.add === 'gravy'); if (g) { stage.orb.position.copy(g.g.position); stage.goal.orb = X.real && (X.warn || X.near) ? 0 : 0.16 / X.R * (g === active || falling === g ? 0.24 : g.rest ? 0.11 : 0.17) * (falling === g && X.real ? Math.max(0, 1 - falling.t / 0.55) : 1); stage.goal.orbCol.set(0xb93c0a); } else if (X.real) stage.goal.orb = 0; } if (b.blend && X.real) stage.goal.orb = X.guide ? 0.42 : 0;
     if (X.real && b.look && !X.paused && !b.did && b.then && t - beatAt > 0.4) { b.did = true; stage.happen(b.then); }       // beside the real pan: what to wait for
     if (b.rise && !X.real && !X.paused) {
-      const u = t - beatAt; if (u > 0.4 && !b.did) { b.did = true; stage.happen('rise'); } if (u > 2.2 && !b.told) { b.told = true; X.warn = { rise: true, text: 'The milk is rising. Lower the flame' }; buzz(1, 250); say('The milk is rising. Lower the flame.', { urgent: true }); }
+      const u = t - beatAt; if (u > 0.4 && !b.did) { b.did = true; stage.happen('rise'); } if (u > 2.2 && !b.told) { b.told = true; X.warn = { rise: true, text: 'The milk is rising. Lower the flame' }; buzz(1, 250); caption('The milk is rising. Lower the flame.'); }
       if (b.told && (!X.warn || demo && u > 6.5)) { X.warn = null; b.did = b.told = false; stage.happen('fall'); X.good = t; Sound.good(); enter(X.beat + 1); }
     } else if (b.off && !X.real && !X.paused) { if (t - beatAt > 5) enter(X.beat + 1); }
     else if (b.look && !X.real && !X.paused) { const u = t - beatAt; if (u > 0.4 && !b.did && b.then) { b.did = true; stage.happen(b.then); } if (u > 5) { b.did = false; X.good = t; Sound.good(); enter(X.beat + 1); } } else if (!X.real || !b.look) b.did = b.told = false;
@@ -756,5 +812,5 @@ if (TEA) document.title = 'Tea in AR: Culnisense';
   scene.backgroundRotation.y = scene.environmentRotation.y = Math.PI / 2; kitchen = room; buildHand(handGltf); stage = createStage(gltf, RECIPE); rimLine.position.y = rimDone.position.y = RIM + 0.03; guide.add(stage.group); let soundAt = 0;
   stage.onLand(() => { if (T() - soundAt > 0.07) { soundAt = T(); Sound.plop(); } });
   $('#wait').remove(); document.body.classList.add('on'); stepIntoKitchen(); renderer.setAnimationLoop(frame); X.stage = stage; X.next = next; if (X.ar) show('choose');               // on a headset the AR button leads straight to the question where
-  X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray(); X.accept = accept; X.ring = panNow; X.put = put; X.told = told; X.wrong = wrong; X.heard = heard; X.buttons = () => buttons.map(b => b.getWorldPosition(V()).toArray()); X.root = root; X.nudge = (x, z) => { root.position.x += x; root.position.z += z; };      // for tests
+  X.where = () => active?.g.getWorldPosition(V()).toArray(); X.panAt = () => root.position.toArray(); X.accept = accept; X.ring = panNow; X.put = put; X.act = act; X.tap = tap; X.open = asks; X.heard = heard; X.buttons = () => buttons.map(b => b.getWorldPosition(V()).toArray()); X.root = root; X.nudge = (x, z) => { root.position.x += x; root.position.z += z; };      // for tests
 })().catch(e => { $('#wait').textContent = 'The 3D view could not start: ' + e.message; });
