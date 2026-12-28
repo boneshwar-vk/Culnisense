@@ -273,7 +273,7 @@ class StockListTests(unittest.TestCase):
                 self.assertTrue(0 <= left <= size and bought >= 0 and (made is None or made >= bought), name)
                 if left and good < 0:
                     past.add(name)
-                elif left and good <= (2 if PRODUCTS[name]["cat"] in ("vegetables", "fruits", "dairy") else 7):
+                elif left and good <= (4 if PRODUCTS[name]["cat"] in ("vegetables", "fruits", "dairy") else 7):
                     soon.add(name)
         self.assertTrue(1 <= len(past) <= 3, past)                   # so that both signs on the shelf can be seen
         self.assertGreaterEqual(len(soon), 1)

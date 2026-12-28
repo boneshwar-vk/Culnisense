@@ -20,4 +20,12 @@
   document.querySelectorAll('main section').forEach(s => seen.observe(s)); mark('kitchens');
   const rings = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('rest', !e.isIntersecting)));
   document.querySelectorAll('.ring').forEach(r => rings.observe(r));
+  // the doors of the shelf open once, when it comes into view
+  const cup = document.querySelector('.cup');
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches && cup.getBoundingClientRect().top > innerHeight) {
+    const doors = [0, 1].map(() => Object.assign(document.createElement('span'), { className: 'door' }));
+    cup.firstElementChild.append(...doors);
+    const come = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; come.disconnect(); cup.classList.add('open'); setTimeout(() => doors.forEach(d => d.remove()), 1600); }, { threshold: .35 });
+    come.observe(cup);
+  }
 })();

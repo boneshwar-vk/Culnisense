@@ -246,12 +246,12 @@ class RecipeTest(unittest.TestCase):
         with mock.patch.object(brain, "tr_many", side_effect=lambda texts, lang: texts) as tr:
             items = {r["id"]: r for r in c.get("/api/recipes?lang=ta-IN").json()}
         tr.assert_called_once_with(names, "ta-IN")
-        self.assertEqual(items["tea"], {"id": "tea", "name": "Tea", "region": "All India", "diet": "vegetarian", "minutes": 10, "steps": 4})
+        self.assertEqual(items["tea"], {"id": "tea", "name": "Tea", "region": "All India", "diet": "vegetarian", "minutes": 10, "steps": 4, "with": ["leaves", "milk", "sugar", "tea", "water"]})
         with mock.patch.object(brain, "tr_many", side_effect=lambda texts, lang: texts):
             store.save_recipe({"id": "txt-new", "name": "New", "ingredients": [], "steps": [], "source": "x"}, builtin=True)
             new = next(r for r in c.get("/api/recipes").json() if r["id"] == "txt-new")
         store.load_files()
-        self.assertEqual(new, {"id": "txt-new", "name": "New", "region": "", "diet": "", "minutes": 0, "steps": 0})
+        self.assertEqual(new, {"id": "txt-new", "name": "New", "region": "", "diet": "", "minutes": 0, "steps": 0, "with": []})
 
     def test_own_recipe_comes_back_after_a_restart(self):
         made = c.post("/api/import", data={"text": "Boil the water and then add salt to it."}).json()

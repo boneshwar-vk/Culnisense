@@ -1,4 +1,9 @@
 {
  "paneer-butter-masala": {"src": "/static/reels/paneer-butter-masala.mp4", "poster": "/static/reels/paneer-butter-masala.webp", "seconds": 13.2},
- "pav-bhaji": {"src": "/static/reels/pav-bhaji.mp4", "poster": "/static/reels/pav-bhaji.webp", "seconds": 13.6}
+ "veg-biryani": {"src": "/static/reels/veg-biryani.mp4", "poster": "/static/reels/veg-biryani.webp", "seconds": 13.8},
+ "sev-tameta": {"src": "/static/reels/sev-tameta.mp4", "poster": "/static/reels/sev-tameta.webp", "seconds": 13.4},
+ "veg-thukpa": {"src": "/static/reels/veg-thukpa.mp4", "poster": "/static/reels/veg-thukpa.webp", "seconds": 12.6},
+ "pav-bhaji": {"src": "/static/reels/pav-bhaji.mp4", "poster": "/static/reels/pav-bhaji.webp", "seconds": 13.6},
+ "aloo-chaat": {"src": "/static/reels/aloo-chaat.mp4", "poster": "/static/reels/aloo-chaat.webp", "seconds": 11.7},
+ "tea": {"src": "/static/reels/tea.mp4", "poster": "/static/reels/tea.webp", "seconds": 12.3}
 }

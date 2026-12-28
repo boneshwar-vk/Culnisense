@@ -23,7 +23,7 @@ class Landing(unittest.TestCase):
             self.assertIn(f'id="try" href="/app/{dish}"', pages.dish_page(dish))
             self.assertIn(f'href="/dishes/{dish}"', HOME)
         app = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
-        opened = re.search(r"if \(\[([^\]]+)\]\.includes\(page\)\)", app).group(1)
+        opened = re.search(r"\[([^\]]+)\]\.includes\(page\)", app).group(1)
         for page in re.findall(r"/app\?open=(\w+)", HOME):                      # each page the menu names can be opened
             self.assertIn(f"'{page}'", opened)
 
@@ -41,6 +41,10 @@ class Landing(unittest.TestCase):
             self.assertTrue((ROOT / "static" / src).exists(), src)
         for link in re.findall(r'href="#(\w+)"', HOME):
             self.assertIn(f'id="{link}"', HOME)
+
+    def test_the_shelf_does_not_style_the_film(self):
+        css = (HERE / "home.css").read_text(encoding="utf-8")
+        self.assertNotRegex(css, r"(?m)^\.(on|in|tag)\b")                      # "on" is also a state of the film
 
     def test_the_steps_are_the_ones_in_the_app(self):
         for dish, d in DISHES.items():
@@ -131,6 +135,25 @@ class Film(unittest.TestCase):
         self.assertEqual({f"{n}.webp" for n in named}, {f.name for f in self.TALK.glob("*.webp")})
         self.assertLess(sum(f.stat().st_size for f in self.TALK.iterdir()), 450_000)
         self.assertNotIn("autoplay", script + self.FILM)
+
+
+class Shelf(unittest.TestCase):
+    """The inventory on the home page is the shelf of the app in small."""
+    CUP = HOME[HOME.index('<a class="cup"'):HOME.index("</a>", HOME.index('<a class="cup"'))]
+
+    def test_nine_places_with_the_names_of_the_app(self):
+        texts = json.loads((ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"].values()
+        names = re.findall(r"<b>([^<]+)</b>", self.CUP)
+        self.assertEqual(len(names), 9)
+        for name in names:
+            self.assertIn(name, texts)
+
+    def test_it_warns_and_leads_to_the_inventory(self):
+        self.assertIn('href="/app?open=inventory"', self.CUP)
+        self.assertEqual(re.findall(r"</svg>([^<]+)<", self.CUP), ["2 to use soon", "1 expired"])
+        self.assertIn("It warns you before something expires", HOME)
+        self.assertEqual(self.CUP.count("<img"), self.CUP.count('loading="lazy"'))
+        self.assertEqual(self.CUP.count("<img"), len(re.findall(r'width="\d+" height="\d+"', self.CUP)))
 
 
 class Source(unittest.TestCase):

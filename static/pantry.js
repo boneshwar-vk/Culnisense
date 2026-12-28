@@ -104,10 +104,13 @@ const Pantry = (() => {
     return items.map(i => [rank(i), i]).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).map(([, i]) => i);
   }
   const wants = i => { const s = Stock.state(i); return !s.out && (s.expired || s.soon); };
-  function needs(items) {                                       // the one thing to know about a shelf, the most pressing first
-    const all = items.map(i => Stock.state(i)), n = test => all.filter(test).length;
-    for (const [k, c] of [['invpast', n(s => s.expired && !s.out)], ['invsoon', n(s => s.soon && !s.expired && !s.out)], ['invlow', n(s => s.low && !s.out)], ['invout', n(s => s.out)]]) if (c) return `${c} ${S.t[k]}`;
-    return '';
+  function tally(items) {                                       // how many have expired, and how many end soon
+    const all = items.map(ending).filter(Boolean), n = kind => all.filter(e => e.kind === kind).length;
+    return [['past', n('past'), 'invpast'], ['soon', n('soon'), 'invsoon']].filter(([, c]) => c);
+  }
+  function needs(items) {                                       // what to know about a shelf: its dates, or else what runs low
+    const dates = tally(items), all = items.map(i => Stock.state(i)), low = all.filter(s => s.low && !s.out).length, out = all.filter(s => s.out).length;
+    return (dates.length ? dates.map(([, c, k]) => [c, k]) : low ? [[low, 'invlow']] : out ? [[out, 'invout']] : []).map(([c, k]) => `${number(c)} ${S.t[k]}`).join(', ');
   }
   const share = item => { const size = full(item).reduce((n, p) => n + Math.max(p.size, p.left), 0); return size ? Math.max(.03, Stock.left(item) / size) : 0; };      // how full, of the packs that are open or whole
   function level(item) {
@@ -152,7 +155,7 @@ const Pantry = (() => {
     if (at.startsWith('item:')) return item ? item.cat : '';
     return (at === 'scan' || at === 'add') && shelves().includes(from) ? from : '';
   }
-  const nameOf = at => at.startsWith('item:') ? itemAt()?.name || '' : at === 'first' ? S.t.invfirst : shelf(at);
+  const nameOf = at => at.startsWith('item:') ? itemAt()?.name || '' : at === 'first' ? S.t.invwatch : shelf(at);
   let from = '';                                               // the shelf from which the cook began to add something
   function begin(page) { from = shelves().includes(arg()) ? arg() : from; if (page === 'add') { form = blank(); } else scan = fresh(); open(page); }
   const ways = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => { from = ''; begin('scan'); }, S.t.invscan), button('quiet', 'hand', () => { from = ''; begin('add'); }, S.t.invhand));
@@ -204,20 +207,28 @@ const Pantry = (() => {
   function rack() {
     const all = Stock.all(), cats = shelves();
     const bays = cats.map(key => {
-      const items = Stock.inCat(key), many = items.length ? count(items.length) : S.t.invbare, much = items.length ? [`${number(items.length)}`, el('span', 'bay-unit', ' ' + (items.length === 1 ? S.t.invone : S.t.invmany))] : many, want = needs(items), past = items.filter(i => ending(i)?.kind === 'past').length, soon = items.filter(i => ending(i)?.kind === 'soon').length;
-      const warns = (past > 0 || soon > 0) && put(el('span', 'bay-warn'), sign(past ? 'past' : 'soon'), el('b', '', number(past || soon)), el('span', 'bay-why', S.t[past ? 'invpast' : 'invsoon']));
-      const b = button('bay-open', 'cat-' + key, () => open(key), put(el('span', 'bay-in' + (items.length ? '' : ' none')), stands(items)), el('i', 'board'), put(el('span', 'plate'), el('b', '', shelf(key)), ' ', put(el('span', 'bay-more'), put(el('span', 'bay-many'), much), warns)));
+      const items = Stock.inCat(key), many = items.length ? count(items.length) : S.t.invbare, much = items.length ? [`${number(items.length)}`, el('span', 'bay-unit', ' ' + (items.length === 1 ? S.t.invone : S.t.invmany))] : many, want = needs(items);
+      const warns = tally(items).map(([kind, n]) => put(el('span', 'bay-warn'), sign(kind), el('b', '', number(n))));
+      const b = button('bay-open', 'cat-' + key, () => open(key), put(el('span', 'bay-in' + (items.length ? '' : ' none')), stands(items)), el('i', 'board'), put(el('span', 'plate'), el('b', '', shelf(key)), ' ', put(el('span', 'bay-more'), put(el('span', 'bay-many'), much), warns.length > 0 && put(el('span', 'bay-warns'), warns))));
       b.setAttribute('aria-label', [shelf(key), many, want].filter(Boolean).join(', '));
       return put(el('li', 'bay'), b);
     });
     const grid = put(el('ul', 'cup-in bays'), bays); grid.setAttribute('role', 'list');
-    return [head(title(S.t.inventory), all.length ? first(all) : empty(), ways()), toldLine(), cupboard('rack', grid), el('p', 'pt-where' + (kept() ? ' mist' : ' pt-lost'), S.t[kept() ? 'invwhere' : 'invlost'])];
+    return [head(title(S.t.inventory), all.length ? first(all) : !(told && told.at === '') && empty(), ways()), toldLine(), cupboard('rack', grid), el('p', 'pt-where' + (kept() ? ' mist' : ' pt-lost'), S.t[kept() ? 'invwhere' : 'invlost'])];
   }
-  function fit() {                                              // as many things in each compartment as there is room for
+  function fit() {                                              // as many things in each compartment as there is room for beside each other. If that is not three, they stand in two rows, the lower ones in front
     for (const bay of box.querySelectorAll('.bay-in')) {
-      const all = [...bay.children], edge = getComputedStyle(bay), gap = parseFloat(getComputedStyle(all[1] || bay).marginLeft) + bay.clientWidth * .03; all.forEach(j => { j.hidden = false; });
-      let room = bay.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight);
-      if (room > 0) all.map(j => j.offsetWidth).forEach((w, i) => { w += i && gap; if (!i || w <= room) room -= w; else all[i].hidden = true; });
+      const all = [...bay.children], edge = getComputedStyle(bay), gap = bay.clientWidth * .03; bay.classList.remove('deep');
+      all.forEach(j => { j.hidden = false; j.style.left = ''; j.classList.remove('far'); });
+      const wide = bay.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight), sizes = new Map(all.map(j => [j, [j.offsetWidth, j.offsetHeight]])), w = j => sizes.get(j)[0]; let room = wide, n = 0;
+      if (!(room > 0)) continue;
+      all.forEach((j, i) => { const need = w(j) + (i && gap); if (!i || need <= room) { room -= need; n++; } else j.hidden = true; });
+      if (n > 2 || n === all.length) continue;
+      const three = all.slice(0, 3), [front, ...far] = [...three].sort((a, b) => sizes.get(a)[1] - sizes.get(b)[1] || three.indexOf(a) - three.indexOf(b)), left = parseFloat(edge.paddingLeft); bay.classList.add('deep');
+      all.forEach(j => { j.hidden = !three.includes(j); }); far.forEach(j => j.classList.add('far'));
+      if (!far[1]) { far[0].style.left = left + wide - w(far[0]) + 'px'; front.style.left = left + 'px'; continue; }
+      const apart = Math.min(wide, w(far[0]) + w(far[1]) + gap), from = left + (wide - apart) / 2;      // the two at the back as far from each other as they need, the third before the gap
+      far[0].style.left = from + 'px'; far[1].style.left = from + apart - w(far[1]) + 'px'; front.style.left = left + (wide - w(front)) / 2 + 'px';
     }
   }
   function stands(items) {                                      // what is seen in a compartment: the real things, as full as they are. An empty jar where nothing is kept
@@ -226,14 +237,9 @@ const Pantry = (() => {
   }
   const empty = () => put(el('div', 'pt-none'), el('p', '', S.t.invempty), !told && button('link', 'example', () => { Stock.example(); draw(); }, S.t.invseeex));
   function first(all) {                                         // the whole line opens the list, so it is one large target
-    const list = sorted(all.filter(wants)), past = list.filter(i => Stock.state(i).expired), soon = list.filter(i => !Stock.state(i).expired);
+    const list = sorted(all.filter(wants)), of = kind => list.filter(i => ending(i).kind === kind);
     if (!list.length) return el('p', '', S.t.invcalm);
-    let n = 0;                                                 // a phone shows two names, so that the photographs start high
-    const line = (label, items) => {
-      const names = items.slice(0, past.length ? 2 : 3).map((i, at) => el('span', ++n > 2 ? 'pt-third' : '', `${at ? ', ' : ''}${i.name} (${near(Stock.state(i).days).replace(/ /g, '\u00a0')})`));
-      return names.length > 0 && put(el('span', 'pt-names' + (n - names.length >= 2 ? ' pt-third' : '')), el('b', '', label + ': '), names);
-    };
-    return button('pt-first', 'first', () => open('first'), line(start(S.t.invpast), past), line(S.t.invfirst, soon));
+    return button('pt-first', 'first', () => open('first'), tally(list).map(([kind, n, k]) => put(el('span', 'pt-names'), sign(kind), el('b', '', `${number(n)} ${S.t[k]}`), el('span', 'pt-who', ': ' + of(kind).slice(0, 2).map(i => i.name).join(', ')))));
   }
 
   // ---- one shelf ----
@@ -242,34 +248,42 @@ const Pantry = (() => {
     const l = Stock.lasts(item); return l && l.sure && l.days != null && !Stock.state(item).out ? fill('invabout', long(l.days)) : '';
   }
   function thing(item) {                                        // one product on its board, with its label on the edge
-    const s = Stock.state(item), p = nearest(item), warn = ending(item), left = s.out ? S.t.invout : `${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}`;
+    const s = Stock.state(item), p = nearest(item), warn = ending(item), left = s.out ? start(S.t.invout) : `${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}`;
     const until = s.out ? '' : s.days != null ? `${S.t.invuseby} ${date(ahead(s.days)).replace(/ /g, '\u00a0')}` : p?.added ? fill('invboughton', date(p.added)) : '';
-    const more = !warn && !s.out && s.low && S.t.invlow, b = button('thing-open', 'open-' + item.id, () => open('item:' + item.id),
-      put(el('span', 'thing-pic'), Jars.of(item, share(item)), warn && sign(warn.kind)),
-      put(el('span', 'plate'), put(word('b', 'pt-name', item.name), brands(item) && word('span', 'thing-brand', brands(item))), put(el('span', 'thing-is'), el('span', '', left), until && el('span', '', until)),
-        warn ? put(el('b', 'thing-warn'), sign(warn.kind), el('span', '', warn.text)) : more && el('b', 'thing-warn', more)));
+    const more = !warn && !s.out && s.low && start(S.t.invlow), b = button('thing-open', 'open-' + item.id, () => open('item:' + item.id),
+      put(el('span', 'thing-pic'), Jars.of(item, share(item))),
+      put(el('span', 'plate' + (warn ? ' warned' : '')), put(word('b', 'pt-name', item.name), brands(item) && word('span', 'thing-brand', brands(item))), put(el('span', 'thing-is'), el('span', '', left), until && el('span', '', until)),
+        warn && sign(warn.kind), (warn || more) && el('b', 'thing-warn', warn ? warn.text : more)));
     b.setAttribute('aria-label', [warn?.text, item.name, brands(item), left, until, more].filter(Boolean).join(', '));
     const li = put(el('div', 'thing' + (s.out ? ' out' : '')), b); li.setAttribute('role', 'listitem'); return li;
   }
   // Three things on every board, two on a phone, filled from the left: they stand under each other from board to board, as the nine compartments do. What is not filled stays free.
   const across = () => box.clientWidth - 40 < 520 ? 2 : 3;
   let per = 0;
-  function boards(items, none) {
+  function boards(items, none, least = BAYS, all = el('div', 'cup-in things')) {
     per = across();
-    const n = items.length, all = put(el('div', 'cup-in things')); if (n) all.setAttribute('role', 'list');
-    for (let i = 0; i < Math.max(BAYS, Math.ceil(n / per)); i++) {
+    const n = items.length; if (n) all.setAttribute('role', 'list');
+    for (let i = 0; i < Math.max(least, Math.ceil(n / per)); i++) {
       const line = put(el('div', 'shelf-row'), items.slice(i * per, (i + 1) * per).map((item, at) => { const t = thing(item); t.style.gridColumn = at + 1; return t; }), !n && i === 0 && put(el('div', 'bare-in'), none), el('i', 'board'));
       line.style.setProperty('--n', per); if (n) line.setAttribute('role', 'none');
       put(all, line);
     }
     return all;
   }
+  // What has a date to watch, in two parts: what has expired, which nobody is told to eat, and what should be used first
+  function firstPage() {
+    const items = sorted(Stock.all().filter(wants)), rows = list => Math.ceil(list.length / across()), of = kind => items.filter(i => ending(i).kind === kind), past = of('past'), soon = of('soon'), top = () => head(title(S.t.invwatch), '', '', back());
+    if (!items.length) return [top(), toldLine(), cupboard('one', boards([], el('p', 'bare-say', S.t.invcalm)))];
+    const part = (kind, name, say, list, least) => list.length > 0 && put(el('section', 'part'), put(el('div', 'rail'), put(el('h2'), sign(kind), el('span', '', name)), say && el('p', '', say)), boards(list, '', least, el('div', 'things')));
+    return [top(), toldLine(), cupboard('one', put(el('div', 'cup-in'), part('past', start(S.t.invpast), S.t.invpastwhat, past, soon.length ? 1 : BAYS), part('soon', S.t.invfirst, '', soon, Math.max(1, BAYS - rows(past)))))];
+  }
   function shelfPage(key) {
-    const items = key === 'first' ? Stock.all().filter(wants) : Stock.inCat(key), want = needs(items);
-    const facts = items.length ? el('p', 'mist', [count(items.length), key !== 'first' && want].filter(Boolean).join(', ')) : '';
+    if (key === 'first') return firstPage();
+    const items = Stock.inCat(key), want = needs(items);
+    const facts = items.length ? el('p', 'mist', [count(items.length), want].filter(Boolean).join(', ')) : '';
     const acts = () => put(el('div', 'pt-ways'), button('soft primary', 'scan', () => begin('scan'), S.t.invscan), button('quiet', 'hand', () => begin('add'), S.t.invhand));
-    const none = put(el('p', 'bare-say'), key === 'first' ? S.t.invcalm : S.t.invnone);
-    return [head(title(key === 'first' ? S.t.invfirst : shelf(key)), facts, key !== 'first' && acts(), back()), toldLine(), cupboard('one', boards(sorted(items), none))];
+    const none = put(el('p', 'bare-say'), S.t.invnone);
+    return [head(title(shelf(key)), facts, acts(), back()), toldLine(), cupboard('one', boards(sorted(items), none))];
   }
 
   // ---- one product ----
@@ -278,7 +292,7 @@ const Pantry = (() => {
     const item = itemAt();
     if (!item) return [button('link back', 'back', () => open(''), S.t.inventory), title(S.t.inventory), toldLine(), el('p', 'mist', S.t.invgone)];
     const s = Stock.state(item), l = Stock.lasts(item) || {}, will = lasting(item), used = Stock.used(item), p = nearest(item);
-    const now = put(el('div', 'pt-now'), put(el('p', 'pt-big'), s.out ? S.t.invout : [el('b', '', roughly(Stock.left(item), item.unit, item)), ' ', el('span', '', S.t.remaining)]), level(item));
+    const now = put(el('div', 'pt-now'), put(el('p', 'pt-big'), s.out ? start(S.t.invout) : [el('b', '', roughly(Stock.left(item), item.unit, item)), ' ', el('span', '', S.t.remaining)]), level(item));
     const warn = ending(item), state = s.out ? '' : warn ? warn.text : s.low ? S.t.invlow : '';
     const facts = put(el('dl', 'pt-facts'), [[S.t.invuseby, !s.out && s.days != null && by(ahead(s.days))], s.out ? ['', ''] : p?.made ? [S.t.invmade, date(p.made)] : [S.t.invbought, p?.added && date(p.added)],
       [S.t.invlasts, will && (l.until ? fill('invuntil', will, date(l.until)) : will)], [S.t.invused, used > 0 && roughly(used, item.unit, item)]].filter(([, v]) => v).map(([k, v]) => put(el('div'), el('dt', '', k), el('dd', '', v))));
@@ -297,7 +311,7 @@ const Pantry = (() => {
     const acts = put(el('div', 'pt-ways'), button('soft', 'edit', () => { form = correct(item); open('edit:' + item.id); }, S.t.invchange), button('quiet', 'remove', () => {
       const copy = Stock.remove(item.id); tellCook(item.cat, `${item.name}: ${S.t.removed}`, () => Stock.restore(copy)); open(item.cat);
     }, S.t.remove));
-    const stage = put(el('div', 'shelf-row'), put(el('div', 'thing-pic'), Jars.of(item, share(item)), warn && sign(warn.kind)), put(el('div', 'pt-side'), now, state && put(el('div', 'pt-state'), put(el('p', 'pt-warned'), warn && sign(warn.kind), el('b', '', start(state))), s.soon && s.opened && el('p', 'mist', S.t.invopened))), el('i', 'board'), el('i', 'under'));
+    const stage = put(el('div', 'shelf-row'), put(el('div', 'thing-pic'), Jars.of(item, share(item))), put(el('div', 'pt-side'), now, state && put(el('div', 'pt-state'), put(el('p', 'pt-warned'), warn && sign(warn.kind), el('b', '', start(state))), s.soon && s.opened && el('p', 'mist', S.t.invopened))), el('i', 'board'), el('i', 'under'));
     return [head(title(item.name), brands(item) && word('p', 'mist', brands(item)), acts, back()), toldLine(), cupboard('item', put(el('div', 'cup-in in-item'), stage, put(el('div', 'drawers'), put(el('div', 'drawer'), facts, why), put(el('div', 'drawer'), packs), put(el('div', 'drawer'), uses))))];
   }
   // "Used up" was eaten, "Thrown away" was not, so only the first counts for how long things last. Undo brings back all that was ended on this page.
@@ -580,7 +594,8 @@ const Pantry = (() => {
   }
   function line() {
     const got = [...last.taken].sort((a, b) => !!b.past - !!a.past), most = last.all ? 99 : document.body.dataset.size === 'phone' ? (last.sample ? 1 : 2) : 4;          // on a phone the stars below stay in sight
-    slot.hidden = !got.length && !last.late; if (slot.hidden) return;
+    const none = !Stock.opened && !Stock.all().length; slot.hidden = !got.length && !last.late && !none; if (slot.hidden) return;
+    if (none) return slot.replaceChildren(el('p', 'mist', S.t.invstart), button('link', 'stock', () => view('inventory', ''), S.t.invopen));      // the only place that speaks of it, until the inventory was open once
     if (last.late) return slot.replaceChildren(el('p', 'mist', S.t.invlater));
     if (last.back) return slot.replaceChildren(el('p', 'mist', S.t.invputback));
     const names = got.slice(0, most).map(({ item, qty, past }) => `${item.name} ${roughly(qty, item.unit, item)}`.replace(/ (?=\S+$)/, '\u00a0') + (past ? ` (${S.t.invpastits})` : '')), rest = got.length - names.length;

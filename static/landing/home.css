@@ -102,9 +102,37 @@ section{padding-block:clamp(44px,7vw,92px)}
 .ways{counter-reset:n;margin-top:24px;display:grid;gap:14px}
 .ways li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;align-items:baseline}
 .ways li::before{content:counter(n);font-weight:600;font-size:1.25em}
-.rack{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.8vw,26px)}
-.rack img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;box-shadow:6px 6px 16px var(--dk),-4px -4px 12px var(--lt)}
-.rack b{display:block;margin:10px 0 0 4px}
+
+/* The shelf of the inventory in small, put together as in the app: glass, what is in it, and the board under it. Everything grows with its width. */
+.cup{--slab:#1C2C36;--frost:#6F8792;--deep:#03070A;--edge:#364A55;display:block;width:100%;max-width:640px;justify-self:end;container-type:inline-size;filter:drop-shadow(0 16px 18px #03070ad9)}
+.cup::before,.cup::after{content:"";display:block;position:relative}
+.cup::before{z-index:1;height:18px;border-radius:5px 5px 2px 2px;background:linear-gradient(var(--edge),var(--slab) 34%,#14212A);box-shadow:inset 0 1px 0 var(--frost),0 5px 9px var(--deep)}
+.cup::after{height:14px;margin-inline:10px;border-radius:0 0 4px 4px;background:linear-gradient(var(--deep),#0E171D)}
+.case{--post:clamp(7px,1.9cqw,12px);--u:.0655cqw;position:relative;margin-inline:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--post);padding:var(--post) var(--post) 0;background:linear-gradient(100deg,var(--edge),var(--slab) 5%,var(--slab) 93%,#14212A);box-shadow:inset 1px 0 0 var(--frost);perspective:1500px}
+.bay{--wl:3px;--wr:3px;display:grid;grid-row:span 2;grid-template-rows:subgrid;background:linear-gradient(90deg,#101A21,#18252E var(--wl),transparent 0 calc(100% - var(--wr)),var(--edge) 0,#18252E),radial-gradient(120% 90% at 32% 32%,#1F303A,transparent 72%),#14212A}
+.bay:nth-child(3n+1){--wl:9px;--wr:1px}.bay:nth-child(3n){--wl:1px;--wr:9px}
+.bay .on{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:1.4cqw;height:calc(var(--u)*301 + 22px);padding:0 var(--wr) 4px var(--wl)}
+.bay .on::before{content:"";position:absolute;inset:auto 0 0;height:12px;background:linear-gradient(#0B141A,#18252E 45%,var(--edge));clip-path:polygon(var(--wl) 0,calc(100% - var(--wr)) 0,100% 100%,0 100%)}
+.bay .on::after{content:"";position:absolute;z-index:1;inset:100% calc(var(--post)/-2) auto;height:clamp(9px,2.2cqw,13px);background:linear-gradient(var(--frost) 1.5px,var(--edge) 0,var(--slab) 60%,#14212A)}
+.bay:nth-child(3n+1) .on::after{left:0}.bay:nth-child(3n) .on::after{right:0}
+.bay .on>i{position:relative;flex:none;width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));margin-left:calc(var(--over,0)*var(--u)*-1)}
+.bay .on>i::before{content:"";position:absolute;inset:auto -5% calc(-7*var(--u)) -1%;height:calc(34*var(--u));border-radius:50%;background:radial-gradient(closest-side,var(--deep),#03070ab3 55%,transparent)}
+.bay .on img{position:relative;display:block;width:100%;height:100%}
+.bay .in{position:absolute;inset:26% 4.5% 4%;overflow:hidden}.bottle .in{inset:27% 4.5% 4%;clip-path:polygon(32% 0,68% 0,100% 27%,100% 100%,0 100%,0 27%)}
+.bay .in>i{--tilt:calc(21*var(--u));position:absolute;inset:auto 0 0;overflow:hidden;border-radius:50%/var(--tilt);isolation:isolate}
+.bay .in img{position:absolute;inset:auto auto 0 50%;width:calc(330*var(--u));max-width:none;height:auto;translate:-50%;mix-blend-mode:multiply}.in>i:not([style*=background]) img{mix-blend-mode:normal}
+.bay .in>i::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#0000008c,#ffffff1a 24%,transparent 50%,#00000029 72%,#0000009e),linear-gradient(transparent 55%,#00000059)}
+.bay .in>i::after{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(2*var(--tilt));border-radius:50%;background:linear-gradient(100deg,#ffffff57,#ffffff0f 60%,#0003)}
+.cup .tag{position:relative;z-index:2;display:grid;align-content:center;justify-items:center;margin:clamp(6px,1.5cqw,9px) 6px 14px;padding:6px 4px 7px;border-radius:2px 2px 7px 7px;color:var(--ground);background:linear-gradient(#CFCBBE,var(--ink) 7px);box-shadow:0 4px 9px var(--deep);font-size:clamp(15px,3.5cqw,19px);line-height:1.16;text-align:center}
+.cup .tag b{text-wrap:balance}
+.cup .tag small{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:3px;font-size:.92em;font-weight:600}.tag svg{flex:none;width:1.15em;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@container (max-width:440px){.bay{position:relative}.tag{position:static;isolation:isolate;margin-inline:2px;padding-inline:4px;font-size:15.5px}.tag small{font-size:14.5px;line-height:1.2}.tag svg{position:absolute;top:8px;right:calc(var(--wr) + 6px);width:26px;filter:drop-shadow(0 2px 4px var(--deep))}}      /* narrow: the sign hangs over the shelf, its words stay on the label */
+/* the doors: home.js hangs them in before the shelf is seen, and they open once */
+.door{position:absolute;z-index:4;inset-block:calc(var(--post)/2) 0;width:calc(50% - var(--post)/2);background:linear-gradient(115deg,var(--edge),var(--slab) 30%,#17252E);box-shadow:inset 0 0 0 1px var(--frost),inset 0 0 0 3px #17252E;transition:transform 1.3s cubic-bezier(.45,.05,.25,1),opacity .3s 1s}
+.door:nth-last-child(2){left:calc(var(--post)/2);transform-origin:0 50%}.door:last-child{right:calc(var(--post)/2);transform-origin:100% 50%}
+.door::before{content:"";position:absolute;inset:7%;border-radius:4px;background:linear-gradient(115deg,#17252E,var(--slab));box-shadow:inset 3px 4px 8px var(--deep),inset -1px -1px 0 var(--frost)}
+.door::after{content:"";position:absolute;top:calc(50% - 38px);right:7px;width:8px;height:76px;border-radius:5px;background:linear-gradient(90deg,#8d979b,#eef2f2 35%,#7d878b 75%,#4b5458);box-shadow:4px 5px 8px var(--deep)}.door:last-child::after{right:auto;left:7px}
+.open .door{transform:rotateY(-104deg);opacity:0}.open .door:last-child{transform:rotateY(104deg)}
 #faqs h2{margin-bottom:18px}
 details{margin:0 calc(-1*min(20px,var(--pad))) 4px;border-radius:18px}
 details[open]{box-shadow:inset 4px 4px 11px var(--dk),inset -3px -3px 9px var(--lt)}

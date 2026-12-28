@@ -536,6 +536,7 @@ const Stock = (() => {
     // false when the browser does not store the stock: it is full or blocked, and closing the page loses the changes. Event: c-stock-kept
     get kept() { return kept; },
     // Call it when the inventory is opened. The first time it brings the example kitchen, beside whatever the cook already has.
+    get opened() { return wasSeen(); },
     begin() { if (wasSeen()) return false; nowSeen(); this.example(); return true; },
     left: item => sum(item.packs, p => p.left),
     used: item => sum(item.packs, p => p.size - p.left - (p.thrown || 0)),       // of all packs that are remembered, finished ones too
@@ -554,7 +555,7 @@ const Stock = (() => {
       const { perWeek } = pace(item), size = item.packs.length ? item.packs[item.packs.length - 1].size : 0, fine = sum(good(item), p => p.left);
       // Milk is bought every other day, so "under four days" would always be true for it: then it is a third of the time between two purchases.
       const few = perWeek && size ? Math.min(4, size / perWeek * 7 / 3) : 0;
-      return { days, expired: full.some(past), soon: days !== null && days >= 0 && days <= (FRESH.includes(item.cat) ? 2 : 7), opened: !!dated.length && dated[0].opened,
+      return { days, expired: full.some(past), soon: days !== null && days >= 0 && days <= (FRESH.includes(item.cat) ? 4 : 7), opened: !!dated.length && dated[0].opened,
         low: !out && size > 0 && (fine < size / 5 || !!few && fine / perWeek * 7 < few), out };
     },
     // How long it will last, pack after pack. ends: 'use' if it is used up by then, 'expiry' if the date comes first, 'keeps' if fresh food without a date will not stay good.

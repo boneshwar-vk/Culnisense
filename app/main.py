@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pypdf import PdfReader
 from . import brain, config, labels, mcp, meter, pages, sarvam_api as sv, store, trace, voice_agent
+from .spoken import spoken
 
 app = FastAPI(title="Culnisense")
 store.seed()
@@ -231,6 +232,13 @@ def strings(lang: str):
     return {k: built.get(k) or made[k] for k in table["en"]}
 
 
+NOT_FOOD = set("""about aged and beaten big boil boiled broken chopped clove cloves coarsely cold cooked cooled crumbled crushed cubed cubes cup cups cut done drained dried dry
+    dust eats extra family fast few fine finely five for fresh freshly from full fully grated green half handful hot hours inch into its just large little made marked middle minutes
+    mixed more needed not one overnight packet packets patted peeled piece pieces pinch plain plenty quarter quarters raw red removed rinsed ripe roasted round sachets serve
+    shredded sliced slices slit small soaked soaking soft stems stick strands strips tbsp tender thawed the their them then thick thin thinly third three times tsp two until very
+    washed wet whisked with without your""".split())
+
+
 @app.get("/api/recipes")
 def recipes(lang: str = "en-IN", q: str = ""):
     found = store.search(q, 60)
@@ -238,7 +246,8 @@ def recipes(lang: str = "en-IN", q: str = ""):
     with store.db() as con:
         full = {rid: json.loads(body) for rid, body in con.execute("SELECT id, body FROM recipes WHERE builtin=1")}
     facts = lambda r: {"region": r.get("region", ""), "diet": r.get("diet", ""),  # in English, as fixed words the page can sort by
-                       "minutes": round(sum(s["minutes"] for s in r["steps"])), "steps": len(r["steps"])}
+                       "minutes": round(sum(s["minutes"] for s in r["steps"])), "steps": len(r["steps"]),
+                       "with": sorted(set(re.findall(r"[a-z]{3,}", " ".join(r.get("ingredients", [])).lower())) - NOT_FOOD)}  # so that the search finds "egg"
     return [{"id": r["id"], "name": name, **facts(full[r["id"]])} for r, name in zip(found, names)]
 
 
@@ -251,8 +260,9 @@ def recipe(rid: str, lang: str = "en-IN"):
 def speak(body: Say):
     lang = lang_ok(body.lang)
     text = brain.tr(body.text, lang) if body.translate else body.text
+    # The voice says "tablespoons" where the page shows "tbsp".
     # Each line is its own clip, so a step is found in the cache whatever is said before it.
-    parts = [p for line in text.split("\n") for p in re.findall(r".{1,480}(?:\s|$)|\S{1,480}", line)]
+    parts = [p for line in text.split("\n") for p in re.findall(r".{1,480}(?:\s|$)|\S{1,480}", spoken(line, lang))]
     audio = [base64.b64encode(sv.speak(p.strip(), lang)).decode() for p in parts if p.strip()]
     return {"text": text, "audio": audio}
 

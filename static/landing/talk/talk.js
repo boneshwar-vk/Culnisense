@@ -21,7 +21,7 @@
       bar.max = s.long;
       const cuts = [0, ...s.lines.slice(1).map(l => l.at - .15), s.long];              // one part of the bar for each line
       $('.track').replaceChildren(...s.lines.map((l, i) => { const e = document.createElement('i'); e.from = cuts[i]; e.to = cuts[i + 1]; e.style.flexGrow = e.to - e.from; return e; }));
-      sound.preload = 'metadata'; sound.src = HERE + 'scene.mp3';
+      sound.preload = 'metadata'; if (!sound.src) sound.src = HERE + 'scene.mp3';      // it may be playing already
       fit();
     }).catch(() => { asked = null; film.classList.remove('on'); });      // no film: the words are shown instead
   }
@@ -156,13 +156,13 @@
   async function toggle() {
     if (!sound.paused) return sound.pause();
     $('.nosound').textContent = '';
-    if (!sound.src) sound.src = HERE + 'scene.mp3';           // set here too, so that the tap itself starts the sound
-    try { await sound.play(); await load(); if (scene) run(); } catch (e) { if (e.name !== 'AbortError') $('.nosound').textContent = 'The sound did not start. Please try again.'; }
+    if (!sound.src || sound.error) sound.src = HERE + 'scene.mp3';      // set here too, so that the tap itself starts the sound; and again after it failed
+    try { await sound.play(); await load(); if (scene) run(); } catch (e) { if (e.name === 'AbortError') return; sound.pause(); $('.nosound').textContent = 'The sound did not start. Please try again.'; }
   }
   for (const e of ['play', 'playing', 'pause', 'ended']) sound.addEventListener(e, () => { state(); if (scene) run(); });
   sound.addEventListener('seeked', () => { state(); if (scene) draw(now()); });
   $('.play').onclick = $('.big').onclick = canvas.onclick = toggle;
-  bar.oninput = () => { sound.currentTime = Math.min(+bar.value, sound.duration - .05 || 0); if (scene) draw(+bar.value); };
+  bar.oninput = () => { sound.currentTime = Math.min(+bar.value, (sound.duration || scene?.long || .05) - .05); if (scene) draw(+bar.value); };
   bar.onkeydown = e => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (by) { e.preventDefault(); bar.value = +bar.value + by; bar.oninput(); } };      // a second at a time
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); });
   new IntersectionObserver(([e]) => { if (!e.isIntersecting) sound.pause(); }, { threshold: .2 }).observe(canvas);

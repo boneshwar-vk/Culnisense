@@ -9,13 +9,13 @@
   {"key": "plain", "title": "expplain", "ids": ["alur-dom", "sev-tameta", "cholar-dal", "khichdi", "aloo-gobi", "curd-rice", "aloo-jeera", "cabbage-poriyal", "begun-bhaja", "lemon-rice"]}
  ],
  "protein": {
-  "tomato-rice": 6, "onion-sambar": 6, "tea": 1, "masala-chai": 4, "lemon-rice": 10, "jeera-rice": 4,
-  "upma": 7, "poha": 7, "omelette": 13, "plain-dosa": 6, "aloo-jeera": 1, "dal-tadka": 11,
+  "tomato-rice": 6, "onion-sambar": 6, "tea": 2, "masala-chai": 4, "lemon-rice": 10, "jeera-rice": 5,
+  "upma": 7, "poha": 7, "omelette": 13, "plain-dosa": 6, "aloo-jeera": 2, "dal-tadka": 11,
   "bhindi-fry": 2, "semiya-payasam": 7, "vegetable-pulao": 6, "rasam": 1, "khichdi": 10, "egg-bhurji": 13,
   "aloo-gobi": 2, "chana-masala": 10, "paneer-butter-masala": 15, "paneer-bhurji": 12, "curd-rice": 7, "rava-kesari": 3,
-  "cabbage-poriyal": 1, "besan-chilla": 10, "vegetable-maggi": 8, "filter-coffee": 3, "sweet-pongal": 4, "veg-biryani": 14,
-  "sev-tameta": 4, "misal-pav": 14, "pav-bhaji": 11, "veg-thukpa": 7, "aloo-chaat": 2, "alur-dom": 3,
-  "cholar-dal": 10, "begun-bhaja": 1, "vrat-aloo": 2, "sabudana-khichdi": 5, "makhana-kheer": 9, "laban-bun": 9,
+  "cabbage-poriyal": 2, "besan-chilla": 10, "vegetable-maggi": 8, "filter-coffee": 4, "sweet-pongal": 4, "veg-biryani": 14,
+  "sev-tameta": 4, "misal-pav": 14, "pav-bhaji": 11, "veg-thukpa": 7, "aloo-chaat": 3, "alur-dom": 3,
+  "cholar-dal": 10, "begun-bhaja": 1, "vrat-aloo": 2, "sabudana-khichdi": 6, "makhana-kheer": 9, "laban-bun": 9,
   "lazy-momos": 13, "jhalmuri": 8, "peri-peri-aloo-paratha": 16, "rajma-masala": 10, "soya-chunk-masala": 15, "moong-dal-chilla": 25,
   "palak-paneer": 15
  }
