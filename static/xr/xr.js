@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createStage, RIM } from './stage.js';
-import { KADHAI, SAUCEPAN, QUEST3, LEAST, agree, calibrate, cameraOf, correction, fromBox, gather, project, rayOf } from './panfind.js';
+import { KADHAI, SAUCEPAN, QUEST3, LEAST, agree, calibrate, cameraOf, correction, gather, project, rayOf } from './panfind.js';
 
 const RECIPE = location.pathname === '/ar/tea' ? 'tea' : 'paneer-butter-masala', TEA = RECIPE === 'tea', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
 const { lerp, clamp, damp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -443,7 +443,7 @@ setInterval(async () => {
       X.off = k.off; X.miss = k.miss; setRing(k.x, k.y, k.z, k.r); turnTo(root.position); onlyRing(); X.phase = 'sure'; Sound.good(); say('Is your pan inside the ring?');
     } else if ((X.phase === 'cook' || X.phase === 'sure') && X.follows !== false) {
       const now = panNow(), f = facing(); if (f.angle > 35) return; let m = await search({ pan: now }), p = m?.pan; if (!m) return;
-      if (p.score < LEAST) { if (++lost < 6 || T() - (X.askedAt || 0) < 4) return; X.askedAt = T(); const q = await askPan(); if (!q?.box) return; p = fromBox(cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), q.box, now.y); if (!p || Math.abs(p.r - now.r) > 0.03 || Math.hypot(p.x - now.x, p.z - now.z) < 0.03) { moved = null; return; } if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.03) { goal = V(p.x, root.position.y, p.z); lost = 0; } moved = p; return; }      // out of sight for a while: ask the model, twice else lost = 0;
+      if (p.score < LEAST) { if (++lost < 6 || T() - (X.askedAt || 0) < 4) return; X.askedAt = T(); const q = await askPan(); if (!q?.box) return; p = (await crunch(q.data, q.w, q.h, q.head, { box: q.box, y: now.y }))?.pan; if (!p || Math.abs(p.r - now.r) > 0.03 || Math.hypot(p.x - now.x, p.z - now.z) < 0.03) { moved = null; return; } if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.03) { goal = V(p.x, root.position.y, p.z); lost = 0; } moved = p; return; }      // out of sight for a while: ask the model, twice else lost = 0;
       const far = Math.hypot(p.x - now.x, p.z - now.z); if (far < 0.006) { moved = null; return; }
       if (moved && Math.hypot(p.x - moved.x, p.z - moved.z) < 0.012) { goal = V(p.x, root.position.y, p.z); lost = 0; }      // two looks agree: the pan was moved
       moved = p;
@@ -479,7 +479,7 @@ function shape() {                                                         // ev
 function letLoose(p) { const i = grabs.findIndex(g => g.p === p); if (i < 0) return; grabs.splice(i, 1); if (grabs[0]) { const o = grabs[0].p; grabs.length = 0; take(o); } }
 async function learn() {                                                   // the cook has shown where the pan is: how far off was the camera reckoned to be?
   X.follows = false; goal = null; const now = panNow(), seen = [], told = [];
-  for (let i = 0; i < 8 && told.length < 3 && stream; i++) { await new Promise(ok => setTimeout(ok, 400)); const q = await askPan(); if (!X.real || X.phase !== 'cook') return; if (!q?.box) continue; const cam = cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), p = fromBox(cam, q.box, now.y); if (p && Math.hypot(p.x - now.x, p.z - now.z) < 0.15) told.push(correction(cam, p, now)); }
+  for (let i = 0; i < 8 && told.length < 3 && stream; i++) { await new Promise(ok => setTimeout(ok, 400)); const q = await askPan(); if (!X.real || X.phase !== 'cook') return; if (!q?.box) continue; const cam = cameraOf(q.head, q.w, q.h, { eye: eye(), off: X.off }), p = (await crunch(q.data, q.w, q.h, q.head, { box: q.box, y: now.y }))?.pan; if (p && Math.hypot(p.x - now.x, p.z - now.z) < 0.15) told.push(correction(cam, p, now)); }
   if (told.length > 1) { const mid = k => told.map(v => v[k]).sort((a, b) => a - b)[told.length >> 1]; X.off = [X.off[0] + mid(0), X.off[1] + mid(1)].map(v => clamp(v, -7, 7)); try { localStorage.setItem('culnisense-camera-2', JSON.stringify(X.off)); } catch (_) {} X.follows = true; return; }
   for (let i = 0; i < 12 && seen.length < 4; i++) { await new Promise(ok => setTimeout(ok, 500)); if (!X.real || searching) continue; searching = true; const m = await search({ y: now.y, near: { x: now.x, z: now.z }, sizes: SIZES }).finally(() => { searching = false; }); if (m?.pan && m.pan.score > 0.75 && Math.abs(m.pan.r - now.r) < 0.02) seen.push(correction(cameraOf(m.head, 320, 240, { eye: eye(), off: X.off }), m.pan, now)); }
   if (seen.length < 3) return;                                             // not seen well enough: the ring stays where it was put
@@ -525,7 +525,7 @@ async function watch() {
 }
 let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0;                                              // while things go in, two looks at what is added for every look at the food itself
 setInterval(() => {
-  const b = BEATS[X.beat]; if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && !X.warn && b.add && stream?.active && spots++ % 3 !== 2) return spot();
+  const b = BEATS[X.beat]; if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) return spot();
   if (T() - watchedAt > 2.4) { watchedAt = T(); watch(); }
 }, 1200);
 
