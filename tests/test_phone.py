@@ -114,6 +114,7 @@ class PhoneTalk(unittest.TestCase):
     def test_a_lost_connection_is_said_once(self):
         t = self.out["lost"]
         self.assertEqual((t["once"], t["flicker"], t["later"]), ([self.t["offline"]], 1, 2))
+        self.assertEqual(t["passed"], ["offline", []])                                   # back before it could be said: not worth a word
         self.assertEqual(t["back"], ["Water added.", True])                              # and then it goes on as before
 
     def test_milk_that_rises(self):
@@ -122,6 +123,19 @@ class PhoneTalk(unittest.TestCase):
         self.assertEqual(t["queued"], 0)                                                 # that waits for the end of an answer,
         self.assertEqual(t["broke"], [True, ["It is rising. Lower the flame now."]])       # this does not,
         self.assertEqual(t["after"], ["It is rising. Lower the flame now."])               # and then the first is no longer worth saying
+
+    def test_rising_is_seen_and_heard_without_speech(self):
+        t, now = self.out["loud"], self.t["sayrising"]
+        self.assertEqual((t["shown"], t["stays"], t["gone"]), ([now, False, True], now, False))      # twelve seconds on the picture, also when the time is over meanwhile
+        self.assertEqual(t["soon"], [self.t["saysoon"], True])
+        self.assertEqual(t["beeps"], ["(beeps)"])
+        self.assertEqual(t["paused"], [])                                                # stopped in the meantime: silent
+        self.assertEqual(t["kept"], [[now], 0])                                          # fetched before the cooking: no request, no beeps
+
+    def test_a_slow_look_at_the_hands_does_not_hold_up_the_pan(self):
+        t = self.out["slow"]
+        self.assertGreaterEqual(t["watch"], 5)
+        self.assertLessEqual(t["added"], 3)
 
     def test_an_own_recipe_without_minutes(self):
         t = self.out["own"]
