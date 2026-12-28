@@ -225,12 +225,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(ask(step=99).status_code, 400)
 
     def test_recipe_file_becomes_a_dish_and_answers_questions(self):
-        self.assertIn("txt-lemon-poha", [r["id"] for r in c.get("/api/recipes?q=lemon poha").json()][:1])
+        listed = lambda q="": "txt-lemon-poha" in [r["id"] for r in c.get("/api/recipes?q=" + q).json()]
+        store.save_recipe({**store.get("txt-lemon-poha"), "steps": []}, builtin=True)
+        self.assertFalse(listed() or listed("lemon poha"))      # nothing to cook from yet, so it is not among the dishes
+        self.assertEqual(store.search("lemon poha", 3)[0]["id"], "txt-lemon-poha")      # but the voice finds it
         SEEN.clear()
         made = c.get("/api/recipes/txt-lemon-poha").json()
         self.assertEqual(made["steps"][0]["do"], "Boil water")
         c.get("/api/recipes/txt-lemon-poha")
         self.assertEqual(len(SEEN), 1)               # its steps are made once
+        self.assertEqual((made["serves"], made["ahead"], made["before"]), (None, 0, ""))
+        self.assertTrue(listed())
         found = notes.find("I have no peanuts, what can I use?", store.get("txt-lemon-poha"), "Heat the oil")
         self.assertIn("roasted chana dal or cashews", found)
         long = {"id": "x", "name": "Big", "source": store.get("txt-lemon-poha")["source"] + "\n\nPeanuts keep for a week. " * 80}

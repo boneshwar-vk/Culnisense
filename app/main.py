@@ -265,7 +265,7 @@ def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_leng
         return [{"id": r["id"], "name": name} for r, name in zip(mine, brain.tr_many([r["name"] for r in mine], lang_ok(lang)))]
     with store.db() as con:
         full = {rid: json.loads(body) for rid, body in con.execute("SELECT id, body FROM recipes WHERE builtin=1")}
-    found = store.search(q, 60)
+    found = [r for r in store.search(q, 60) if full[r["id"]]["steps"]]  # a recipe file is listed once it has its steps (recipes/README.md)
     names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
     facts = lambda r: {"region": r.get("region", ""), "diet": r.get("diet", ""),  # in English, as fixed words the page can sort by
                        "minutes": round(sum(s["minutes"] for s in r["steps"])), "steps": len(r["steps"]),
