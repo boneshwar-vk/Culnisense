@@ -199,7 +199,8 @@ function mark(i) {                                                         // it
   if (put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); Sound.good(); buzz(); X.shown = -1; X.asking = null; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
   if (i === X.beat) enter(X.beat + 1); else setFloating();
 }
-const notThis = new Set(); let odd = 0, shownAt = new Map(), lastIn = [], lastAsk = -99;
+const notThis = new Set(), notIn = new Set();      // after a wrong name: not to be shown again while it is unknown what it was, and not to be ticked off from a look into the pan
+ let odd = 0, shownAt = new Map(), lastIn = [], lastAsk = -99;
 async function spot() {                                                    // what is the cook holding, and what is in the pan?
   const list = pending().filter(i => !notThis.has(i)), frame = grab() && picture(640, 0.75); if (!frame || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
   busy = true; const at = X.beat, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])), of = id => list.find(i => BEATS[i].add === id);
@@ -211,11 +212,11 @@ async function spot() {                                                    // wh
     if (out.guessed && X.shown < 0 && ++odd < 2) return;                    // look twice before guessing
     if (now !== undefined && !put.has(now)) {                              // known: say so once, and let it lead
       odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); X.guess = out.guessed ? now : -1; X.labelled = { i: now, at: T() }; say(out.guessed ? `That looks like ${nameOf(now)}. Put it in, or say no if it is not.` : thatIs(now)); }
-    } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
+    } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; const soon = BEATS.find(b => b.add && b.s === BEATS[X.beat].s + 1 && nameOf(BEATS.indexOf(b)).split(' ').some(w => w.length > 2 && out.held.toLowerCase().includes(w.replace(/(es|s)$/, '')))); if (soon) { X.asking = null; say(`That is for the next step. First add the ${nameOf(list[0])}.`); } else say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
     else {
       odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) { const i = X.shown; mark(i); X.labelled = { i, at: T() }; }      // it was shown over the pan and now the hand is empty
     }
-    for (const id of out.in_pan) { const i = of(id); if (i !== undefined && !put.has(i) && (shownAt.has(i) || lastIn.includes(id))) { mark(i); X.labelled = { i, at: T() }; } } lastIn = out.in_pan;      // seen in the pan twice, or shown before
+    for (const id of out.in_pan) { const i = of(id); if (i !== undefined && !put.has(i) && !notIn.has(i) && (shownAt.has(i) || lastIn.includes(id))) { mark(i); X.labelled = { i, at: T() }; } } lastIn = out.in_pan;      // seen in the pan twice, or shown before
   } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Say what you add.' : 'Not watching: no connection. Say what you add.'; }
   finally { busy = false; }
 }
@@ -230,9 +231,9 @@ async function wrong(text = '') {
   if (!wrongNow()) return false; const i = X.labelled.i, was = put.has(i), low = text.toLowerCase();
   if (nameOf(i).split(' ').some(w => w.length > 2 && low.includes(w.replace(/(es|s)$/, ''))) && !/\bnot\b/.test(low) && !pending().some(k => k !== i && nameOf(k).split(' ').some(w => w.length > 2 && low.includes(w.replace(/(es|s)$/, ''))))) { if (!was) X.sworn = i; return true; }      // said again: it is already called that
   X.labelled = null; hush();
-  if (was) { put.delete(i); enter(Math.min(i, X.beat), true); } shownAt.delete(i); lastIn = []; X.shown = X.guess = X.sworn = -1; notThis.add(i); setTimeout(() => notThis.delete(i), 12000);
+  if (was) { put.delete(i); enter(Math.min(i, X.beat), true); } shownAt.delete(i); lastIn = []; X.shown = X.guess = X.sworn = -1; notIn.add(i); setTimeout(() => notIn.delete(i), 12000);
   const at = BEATS[X.beat].s, right = text.trim().split(/\s+/).length > 1 ? await which(text, i) : -1; if (BEATS[X.beat].s !== at || X.phase !== 'cook') return true;
-  if (right < 0) { X.asking = { at: T() }; lastAsk = T(); say('Sorry. What is it?'); return true; }
+  if (right < 0) { notThis.add(i); setTimeout(() => notThis.delete(i), 8000); X.asking = { at: T() }; lastAsk = T(); say('Sorry. What is it?'); return true; }
   if (was) { mark(right); return true; }
   X.shown = X.sworn = right; X.asking = null; shownAt.set(right, T()); X.labelled = { i: right, at: T() }; Sound.good(); say(`Sorry. ${thatIs(right)}`); return true;
 }
