@@ -362,7 +362,7 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
         return {"intent": "open", "dish": "", "place": place, "reply": ""}
     if quick:
         trace.add("App decision", "instant command, no model call", f'heard: "{text}"', f"intent: {quick}")
-        return {"intent": quick, "dish": "", "reply": ""}
+        return {"intent": quick, "dish": "", "reply": "", "quick": True}      # the page knows by it that these words are no echo of a longer sentence
     bare = []                                        # asked once more first: a bare sentence does not say if it was an order, or only the TV
     out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk, pan=pan) + (f"Page now: {page}\n" if free else "") + f"User said: {text}\nAnswer with the JSON object only.",
                        plain=lambda t: bare.append(t) or ({"intent": "question", "reply": said} if len(bare) > 1 and (said := spoken(t, lang)) else None))

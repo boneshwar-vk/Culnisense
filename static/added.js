@@ -4,8 +4,6 @@ const Added = window.Added = (() => {
   const FRAMES = 3;                                  // how many of the last pictures are sent, oldest first: a hand that comes and goes shows only in a row of them
   const row = el('div'), box = $('askbox'), KIND = { ask: '', missing: '', what: 'what', 'done?': 'step', notyet: 'step' };
   row.id = 'adding'; row.hidden = true; $('cooking').append(row);
-  const NO = new Set('no nope not wrong illa illai nahi nahin kaadu alla இல்ல இல்லை தப்பு नहीं नही ना नाही नको गलत ಇಲ್ಲ ಅಲ್ಲ ತಪ್ಪು కాదు లేదు తప్పు അല്ല ഇല്ല തെറ്റ് না নয় ভুল ના નહીં નથી ખોટું ਨਹੀਂ ਨਾ ਗਲਤ ନା ନାହିଁ ନୁହେଁ ଭୁଲ'.split(' '));
-  const ASKING = /[?？؟]|\b(how|what|when|why|which|where|should|can|could|do i|does)\b|कितन|कब|क्या|कैसे|कौन|क्यों|किती|कधी|काय|कसं|कसे|எவ்வளவு|எத்தனை|எப்ப|என்ன|ஏன்|ఎంత|ఎన్ని|ఎప్పు|ఎలా|ఏమి|ఏంటి|ఎందుకు|ಎಷ್ಟು|ಯಾವಾಗ|ಹೇಗೆ|ಏನು|ಯಾಕೆ|എത്ര|എപ്പോ|എങ്ങനെ|എന്ത്|কত|কখন|কীভাবে|কেন|কী |કેટલ|ક્યારે|કેવી રીતે|શું|કેમ|ਕਿੰਨ|ਕਦੋਂ|ਕਿਵੇਂ|ਕੀ |ਕਿਉਂ|କେତେ|କେବେ|କେମିତି|କ’ଣ|କାହିଁକି/i;
   const split = s => s.toLowerCase().split(/[\s.,!?;:()"'“”‘’।-]+/).filter(Boolean);
   let chef = null, risen = null, peeking = false, calm = '', want = 0, gap = 0, label = '', timed = false, wet = 0, wetAt = 0, painted = '', line = '', wentIn = new Map();     // want: the step whose "next" waits for a look. label: the last ingredient that was named. calm: the dish in which it was said that it may rise
 
@@ -114,20 +112,19 @@ const Added = window.Added = (() => {
     act(chef.next(out, Date.now()), true);
   }
   // Which of these is meant: "butter", "vennai potten"? The names stand in the recipe, so mostly nobody has to be asked.
-  const named = (said, items) => items.filter(i => [...split(i.name), i.id].some(w => w.length > 2 && said.some(x => x.startsWith(w.length > 4 ? w.slice(0, -2) : w))));
   async function which(text, items) {
-    const hit = named(split(text), items); if (hit.length === 1) return hit[0].id; if (!items.length) return '';
+    const hit = Barge.named(text, items, true); if (hit.length === 1) return hit[0].id; if (!items.length) return '';
     const out = await api('/api/name', { wait: 6000, json: { heard: text.slice(0, 300), items: Object.fromEntries(items.slice(0, 10).map(i => [i.id, i.name.slice(0, 120)])) } }).catch(() => null);
     return out && items.some(i => i.id === out.id) ? out.id : '';
   }
   // True if it was an answer to the open question, or about an ingredient, so that nothing else is done with it.
   async function heard(out) {
     const text = out.heard || '', i = out.intent, said = split(text), t = Date.now(); if (!here() || S.paused || !said.length || ['stop', 'wait', 'resume', 'repeat', 'previous', 'next', 'cue', 'look'].includes(i)) return false;
-    if (ASKING.test(text) && !['yes', 'no'].includes(i)) return false;
-    const mine = chef, o = asked(), few = said.length <= 5, items = adds(), hits = named(said, items), thing = ['ask', 'what', 'missing'].includes(o);
+    if (Barge.asks(text) && !['yes', 'no'].includes(i)) return false;
+    const mine = chef, o = asked(), few = said.length <= 5, items = adds(), thing = ['ask', 'what', 'missing'].includes(o), put = Barge.put(text), hits = Barge.named(text, items, put || thing);
     const done = () => { Records.line('you', text); remember('Cook', text); return true; };
     const yet = split(S.t.no).join() === said.join() || /^not yet/i.test(text);       // "not yet" is about the step, never about an ingredient
-    const denies = !yet && (i === 'no' || NO.has(said[0]) || (few && hits.length > 0 && said.slice(-2).some(w => NO.has(w)) && !/\b(hot|done|ready)\b/i.test(text)));
+    const denies = !yet && Barge.no(text, { intent: i, items, last: label, open: o });
     if ((yet || denies) && ['done?', 'notyet', 'missing'].includes(o)) { done(); act(chef.no(t), true); return true; }
     if (denies) {
       const other = hits.filter(h => h.id !== label), was = chef.state(t).put.includes(label), acts = chef.no(t); if (!acts) return i === 'no';
@@ -136,12 +133,13 @@ const Added = window.Added = (() => {
       return true;
     }
     if (o && o !== 'what' && (i === 'yes' || Barge.yes(text))) { done(); act(chef.yes(t), true); return true; }
-    if (i === 'yes' || i === 'no' || !items.length) return false;
-    // With nothing asked and nothing in the hand only the bare name counts, or "I put the oil in": not "the oil is not hot", and not "too much oil"
-    const bare = hits.length === 1 && said.every(w => split(hits[0].name).some(n => n.startsWith(w) || w.startsWith(n))), told = /\b(add|added|adding|put|this is|it is|that is)\b/i.test(text);
-    if (/\b(not|never|will|before|after|without|too|more|less)\b|n['’]t\b/i.test(text) || !(thing || chef.state(t).hand || bare || told) || !(hits.length || (thing && few))) return false;
-    const id = hits.length === 1 ? hits[0].id : await which(text, chef.left()); if (!id || mine !== chef) return false;
-    done(); act(chef.named(id, Date.now()), true); return true;
+    if (put && ['ask', 'missing'].includes(o) && (hits.length || said.length < 7) && hits.every(h => h.id === label)) { done(); const acts = chef.yes(t); act([...acts, ...chef.named(label, t, false)], true); return true; }      // "yes, I put it in"
+    if ((i === 'yes' && !put) || i === 'no' || !items.length) return false;
+    // With nothing asked and nothing in the hand only the bare name counts, or "I put the oil in": not "it is oil", "the oil is not hot" or "too much oil"
+    const bare = hits.length === 1 && said.every(w => split(hits[0].name).some(n => n.startsWith(w) || w.startsWith(n)));
+    if (Barge.not(text) || /\b(will|before|after|without|too|more|less)\b/i.test(text) || !(thing || chef.state(t).hand || bare || put) || !(hits.length || put || (thing && few))) return false;
+    const ids = put && hits.length && !hits.unsure ? hits.map(h => h.id) : [hits.length === 1 ? hits[0].id : await which(text, hits.unsure ? hits : chef.left())]; if (!ids[0] || mine !== chef) return false;      // "the tea leaves and the sugar" are both in
+    done(); act(ids.flatMap(id => chef.named(id, Date.now(), put ? false : undefined)), true); return true;
   }
 
   for (const e of ['c-step', 'c-screen']) addEventListener(e, draw);
