@@ -353,7 +353,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 /* it is about to rise: after a warning the loudest thing on the picture */
 .stove #just.rise{justify-self:start;margin:6px -6px 0;padding:12px 18px;border-radius:24px;font-size:max(20px,clamp(25px,1.5cqw + 20px,36px)*var(--k));line-height:max(1.2,var(--lh));color:var(--hero-ink);background:var(--hero);box-shadow:0 3px 10px var(--dk);animation:alarm .3s var(--ease),stay 1s .3s ease-in-out infinite alternate}@keyframes stay{to{box-shadow:0 3px 10px var(--dk),0 0 0 6px color-mix(in srgb,var(--hero) 35%,transparent)}}
 #status:has(.rise:not([hidden])) :is(#sees,#demotag),.stove:has(.rise:not([hidden])) :is(#notice,#cue,#adding){display:none!important}
-.stove:has(.rise:not([hidden])) #now{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.stove.asking:has(.rise:not([hidden])) #now{display:none}
+.stove:has(.rise:not([hidden])) #now{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:max(17px,var(--step)*.86)}body.stove:has(.rise:not([hidden])) #cooking #cue{display:none!important}.stove.asking:has(.rise:not([hidden])) #now{display:none}
 .stove:has(.rise:not([hidden])) [data-kind=what]~#adding{display:flex!important}
 :is(.blind,.asking) #sees,#status:has(#just:not([hidden],.up)) #sees,.warned #status{display:none!important}
 #demotag{font-size:16px;line-height:1.3}[data-screen=camera] #status:has(#demotag:not([hidden])){display:block;margin-bottom:var(--s2);color:var(--mist)}[data-screen=camera] #status>:not(#demotag){display:none}
@@ -416,8 +416,9 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
   .stove #just.rise{padding:9px 15px;border-radius:21px;font-size:max(18px,22px*var(--k))}}
 /* half a screen, or a page made twice as large: the camera and Stop come before the last words */
 @media (max-height:480px) and (max-width:559px){.stove main{height:calc(100cqh - 108px)}.stove #last{display:none}.stove #status{padding-top:10px}.stove #cooking{--fade:38px;padding-bottom:78px}}
+@media (max-height:360px) and (max-width:559px){.stove .top{display:none}.stove main{height:calc(100cqh - 58px)}.stove .bare #now{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.stove.asking .bare #now{display:none}}
 @container mid (max-width:339px){.held #repeat{display:none!important}}      /* "Resume" is long */
-@container mid (max-width:299px){.stove #repeat{display:none!important}.stove #acts{gap:8px;margin-inline:16px}.stove #acts #stop{gap:7px}.stove .top #backtext{display:none}}
+@container mid (max-width:299px){.stove #repeat{display:none!important}.stove #acts{gap:8px;margin-inline:16px}.stove #acts #stop{gap:7px}.stove #hearbar{gap:8px}.stove #hearbar #micstate{font-size:15px}.stove .top #backtext{display:none}}
 /* a phone on its side: the camera takes the height, the voice and the last words stand beside it */
 @media (max-height:480px) and (min-width:560px){
   .stove #mid{grid-template:"cam top" auto "cam voice" auto "cam last" minmax(0,1fr)/minmax(0,1.75fr) minmax(0,1fr)}

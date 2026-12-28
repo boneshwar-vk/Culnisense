@@ -61,7 +61,7 @@ const Added = window.Added = (() => {
   function draw() {
     const t = Date.now(), items = here() ? adds() : [], s = chef ? chef.state(t) : { put: [] }, o = open(), fresh = id => t - wentIn.get(id) < 3000;
     const now = JSON.stringify([S.run, S.lang, items, s.put, s.put.filter(fresh), s.hand, o, o && line]); if (now === painted) return; painted = now;
-    const at = document.activeElement, nth = [...row.children].indexOf(at);
+    const at = window.document?.activeElement, nth = at ? [...row.children].indexOf(at) : -1;
     box.dataset.kind = KIND[o] || ''; box.hidden = !o;
     if (o) { $('askline').textContent = line; $('askyes').textContent = S.t.aye; $('askno').textContent = o === 'ask' ? S.t.nay : S.t.no; $('askyes').hidden = $('askno').hidden = o === 'what'; }
     if (S.timedUp && ($('just').hidden || $('just').classList.contains('up'))) showJust();
@@ -72,7 +72,7 @@ const Added = window.Added = (() => {
     }));
     const held = row.querySelector('.shown'); if (held) held.scrollIntoView({ block: 'nearest', inline: 'center' });
     // The button that had the focus may be gone now: the focus goes to the same ingredient, or to Stop, and never back to the top of the page. Marks() in app.js comes first
-    if (here() && at !== document.body) queueMicrotask(() => { if (!at.isConnected || !at.offsetParent) (row.children[nth]?.offsetParent ? row.children[nth] : $('stop')).focus({ preventScroll: true }); });
+    if (here() && at && at !== document.body) queueMicrotask(() => { if (!at.isConnected || !at.offsetParent) (row.children[nth]?.offsetParent ? row.children[nth] : $('stop')).focus({ preventScroll: true }); });
   }
   $('askyes').onclick = () => { if (chef) act(chef.yes(Date.now()), true); };
   $('askno').onclick = () => { if (chef) act(chef.no(Date.now()), true); };
