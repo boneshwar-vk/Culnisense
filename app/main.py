@@ -229,8 +229,6 @@ def welcome(dish: str = ""):
 @app.get("/dishes/{dish}")
 def dish_page(dish: str):
     """One dish: what goes in, and the steps, moved by scrolling. A dish without such a page opens in the app."""
-    if dish == "tea":                                   # a still page of its own, with the same two ways on: the app or AR
-        return FileResponse(config.ROOT / "static" / "landing" / "tea.html")
     if dish not in pages.dishes():
         return RedirectResponse(f"/app/{dish}" if dish.replace("-", "").isalnum() else "/")
     return HTMLResponse(pages.dish_page(dish))
@@ -400,8 +398,10 @@ def say(text: str, lang: str, translate: bool) -> dict:
 
 @app.post("/api/listen")
 async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0),
-                 eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form(""), page: str = Form("")):
+                 eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form(""), page: str = Form(""),
+                 cooked: float | None = Form(None), put: str | None = Form(None)):
     """lang is the language of the conversation so far. eyes is what the camera model saw last, talk the last few lines, page where the cook is.
+    cooked: how many seconds this step has been cooking. put: the ids of what went into the pan in it, with commas between them.
     The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
@@ -411,9 +411,10 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
         text = speech["text"][:1000]
         if not text:
             return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
-        out = brain.converse(text, speech["tag"], speech["confidence"], lang,
-                             store.get(recipe_id) if recipe_id else None, max(step, 0),
-                             brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-900:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "")
+        r = store.get(recipe_id) if recipe_id else None
+        out = brain.converse(text, speech["tag"], speech["confidence"], lang, r, max(step, 0),
+                             brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-900:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "",
+                             brain.stove_line(r, step, min(max(cooked, 0), 360_000) if cooked is not None and cooked == cooked else None, put.split(",")[:40] if put is not None else None))
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}
@@ -437,12 +438,16 @@ def guide(body: Step):
     return {"say": brain.guide(r, body.step, lang_ok(body.lang), brain.eyes_line(body.eyes, "high"))}
 
 
+class Watching(Frames):
+    cooked: float | None = Field(None, ge=0, le=1_000_000, allow_inf_nan=False)  # seconds that this step has been cooking, without the pauses
+
+
 @slow(app.post("/api/watch"))
-def watch(body: Frames):
+def watch(body: Watching):
     r = recipe_or_404(body.recipe_id)
     if not 0 <= body.step < len(r["steps"]) or not body.frames:
         raise HTTPException(400, "Bad step or no frames")
-    return brain.judge(r, body.step, body.frames, lang_ok(body.lang))
+    return brain.judge(r, body.step, body.frames, lang_ok(body.lang), body.cooked)
 
 
 class PanPicture(Frames):
@@ -458,18 +463,28 @@ def pan(body: PanPicture):
     return out
 
 
-Items = Annotated[dict[Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")], Annotated[str, Field(max_length=120)]], Field(min_length=1, max_length=10)]
+Food = Annotated[str, Field(pattern=r"^[a-z0-9]{1,16}$")]
+Items = Annotated[dict[Food, Annotated[str, Field(max_length=120)]], Field(min_length=1, max_length=10)]
 
 
 class Adding(Frames):
-    items: Items
+    """What the step still needs: the ids in left out of a recipe or, for AR, the things and what they look like."""
+    items: Items | None = None
+    left: list[Food] | None = Field(None, max_length=40)
+    shown: str = Field("", pattern=r"^[a-z0-9]{0,16}$")
 
 
 @slow(app.post("/api/added"))
 def added(body: Adding):
     if not body.frames:
         raise HTTPException(400, "No frame")
-    return brain.see_added(body.frames[-1], body.items)
+    if body.items:
+        return brain.see_added(body.frames, body.items, body.shown)
+    r = recipe_or_404(body.recipe_id)
+    if not 0 <= body.step < len(r["steps"]):
+        raise HTTPException(400, "Bad step")
+    now, others = brain.needs(r, body.step, body.left)
+    return brain.see_added(body.frames, now, body.shown, others) if now else brain.NOTHING_ADDED
 
 
 class Named(BaseModel):

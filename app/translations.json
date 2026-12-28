@@ -1448,7 +1448,18 @@
 "Looking at the pan…": "बर्तन देख रही हूँ…",
 "I will tell you if I cannot see it": "अगर ठीक से न दिखे, तो मैं बता दूँगी",
 "Paused. I am not watching the pan.": "रुका हुआ है। मैं बर्तन नहीं देख रही।",
-"{x} are in.": "{x} अब बर्तन में हैं।"
+"{x} are in.": "{x} अब बर्तन में हैं।",
+"Water": "पानी",
+"Stock": "स्टॉक",
+"Wine": "वाइन",
+"Noodle masala": "नूडल मसाला",
+"Cardamom powder": "इलायची पाउडर",
+"Herbs": "जड़ी-बूटियाँ",
+"Tomato paste": "टमाटर का पेस्ट",
+"Spinach paste": "पालक का पेस्ट",
+"Mixed vegetables": "मिश्रित सब्जियां",
+"Noodles": "नूडल्स",
+"Buns": "बन्स"
 },
 "mr-IN": {
 "The view is good. Say start cooking.": "सगळं नीट दिसतंय. “स्वयंपाक सुरू करा” म्हणा.",
@@ -2899,7 +2910,18 @@
 "Looking at the pan…": "भांडं बघतेय…",
 "I will tell you if I cannot see it": "नीट दिसलं नाही तर मी सांगेन",
 "Paused. I am not watching the pan.": "थांबवलं आहे. मी भांड्याकडे बघत नाहीये.",
-"{x} are in.": "{x} आता भांड्यात आहेत."
+"{x} are in.": "{x} आता भांड्यात आहेत.",
+"Water": "पाणी",
+"Stock": "स्टॉक",
+"Wine": "वाइन",
+"Noodle masala": "नूडल मसाला",
+"Cardamom powder": "वेलची पूड",
+"Herbs": "सुगंधी वनस्पती",
+"Tomato paste": "टोमॅटो पेस्ट",
+"Spinach paste": "पालक पेस्ट",
+"Mixed vegetables": "मिश्र भाज्या",
+"Noodles": "नूडल्स",
+"Buns": "बन्स"
 },
 "ta-IN": {
 "The view is good. Say start cooking.": "நன்றாகத் தெரிகிறது. சமைக்க ஆரம்பி என்று சொல்லுங்கள்.",
@@ -4350,7 +4372,18 @@
 "Looking at the pan…": "கடாயைப் பார்க்கிறேன்…",
 "I will tell you if I cannot see it": "சரியாகத் தெரியாவிட்டால் சொல்கிறேன்",
 "Paused. I am not watching the pan.": "நிறுத்தி வைத்திருக்கிறேன். கடாயை நான் பார்க்கவில்லை.",
-"{x} are in.": "{x} சேர்த்தாச்சு."
+"{x} are in.": "{x} சேர்த்தாச்சு.",
+"Water": "தண்ணீர்",
+"Stock": "ஸ்டாக்",
+"Wine": "ஒயின்",
+"Noodle masala": "நூடுல் மசாலா",
+"Cardamom powder": "ஏலக்காய் பொடி",
+"Herbs": "மூலிகை இலைகள்",
+"Tomato paste": "தக்காளி விழுது",
+"Spinach paste": "பசலைக்கீரை விழுது",
+"Mixed vegetables": "கலவை காய்கறி",
+"Noodles": "நூடுல்ஸ்",
+"Buns": "பன்"
 },
 "te-IN": {
 "The view is good. Say start cooking.": "బాగా కనిపిస్తోంది. వంట మొదలుపెట్టండి అని చెప్పండి.",
@@ -5801,7 +5834,18 @@
 "Looking at the pan…": "కడాయి చూస్తున్నాను…",
 "I will tell you if I cannot see it": "సరిగ్గా కనిపించకపోతే నేను చెప్తాను",
 "Paused. I am not watching the pan.": "ప్రస్తుతం ఆపాను. కడాయిని చూడటం లేదు.",
-"{x} are in.": "{x} వేశారు."
+"{x} are in.": "{x} వేశారు.",
+"Water": "నీరు",
+"Stock": "స్టాక్",
+"Wine": "వైన్",
+"Noodle masala": "నూడుల్ మసాలా",
+"Cardamom powder": "ఏలకుల పొడి",
+"Herbs": "మూలికలు",
+"Tomato paste": "టొమాటో పేస్ట్",
+"Spinach paste": "పాలకూర పేస్ట్",
+"Mixed vegetables": "మిక్స్డ్ వెజిటేబుల్స్",
+"Noodles": "నూడుల్స్",
+"Buns": "బన్స్"
 },
 "kn-IN": {
 "The view is good. Say start cooking.": "ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತಿದೆ. ಅಡುಗೆ ಶುರು ಮಾಡಿ ಎಂದು ಹೇಳಿ.",
@@ -7252,7 +7296,18 @@
 "Looking at the pan…": "ಬಾಣಲೆ ನೋಡುತ್ತಿದ್ದೇನೆ…",
 "I will tell you if I cannot see it": "ಸರಿಯಾಗಿ ಕಾಣದಿದ್ದರೆ ನಾನು ಹೇಳುತ್ತೇನೆ",
 "Paused. I am not watching the pan.": "ಸದ್ಯಕ್ಕೆ ನಿಲ್ಲಿಸಿದ್ದೇನೆ. ಬಾಣಲೆಯನ್ನು ನೋಡುತ್ತಿಲ್ಲ.",
-"{x} are in.": "{x} ಹಾಕಿ ಆಯ್ತು."
+"{x} are in.": "{x} ಹಾಕಿ ಆಯ್ತು.",
+"Water": "ನೀರು",
+"Stock": "ಸ್ಟಾಕ್",
+"Wine": "ವೈನ್",
+"Noodle masala": "ನೂಡಲ್ ಮಸಾಲ",
+"Cardamom powder": "ಏಲಕ್ಕಿ ಪುಡಿ",
+"Herbs": "ಗಿಡಮೂಲಿಕೆಗಳು",
+"Tomato paste": "ಟೊಮೆಟೊ ಪೇಸ್ಟ್",
+"Spinach paste": "ಪಾಲಕ್ ಪೇಸ್ಟ್",
+"Mixed vegetables": "ಮಿಶ್ರ ತರಕಾರಿ",
+"Noodles": "ನೂಡಲ್ಸ್",
+"Buns": "ಬನ್ಸ್"
 },
 "ml-IN": {
 "The view is good. Say start cooking.": "നന്നായി കാണാം. പാചകം തുടങ്ങാം എന്ന് പറയൂ.",
@@ -8703,7 +8758,18 @@
 "Looking at the pan…": "പാൻ നോക്കുന്നു…",
 "I will tell you if I cannot see it": "ശരിക്ക് കാണാൻ പറ്റുന്നില്ലെങ്കിൽ ഞാൻ പറയാം",
 "Paused. I am not watching the pan.": "നിർത്തിവച്ചിരിക്കുന്നു. ഞാൻ പാൻ നോക്കുന്നില്ല.",
-"{x} are in.": "{x} ചേർത്തു."
+"{x} are in.": "{x} ചേർത്തു.",
+"Water": "വെള്ളം",
+"Stock": "സ്റ്റോക്ക്",
+"Wine": "വൈൻ",
+"Noodle masala": "നൂഡിൽ മസാല",
+"Cardamom powder": "ഏലയ്ക്കാപ്പൊടി",
+"Herbs": "ഇലവർഗ്ഗങ്ങൾ",
+"Tomato paste": "തക്കാളി പേസ്റ്റ്",
+"Spinach paste": "ചീര പേസ്റ്റ്",
+"Mixed vegetables": "മിക്സഡ് വെജിറ്റബിൾസ്",
+"Noodles": "നൂഡിൽസ്",
+"Buns": "ബൺസ്"
 },
 "bn-IN": {
 "The view is good. Say start cooking.": "ভালো দেখা যাচ্ছে। বলুন, রান্না শুরু করো।",
@@ -10154,7 +10220,18 @@
 "Looking at the pan…": "কড়াইটা দেখছি…",
 "I will tell you if I cannot see it": "ঠিকমতো দেখা না গেলে আমি বলব",
 "Paused. I am not watching the pan.": "থেমে আছি। কড়াইয়ে নজর রাখছি না।",
-"{x} are in.": "{x} দেওয়া হয়ে গেছে।"
+"{x} are in.": "{x} দেওয়া হয়ে গেছে।",
+"Water": "জল",
+"Stock": "স্টক",
+"Wine": "ওয়াইন",
+"Noodle masala": "নুডলস মশলা",
+"Cardamom powder": "এলাচ গুঁড়ো",
+"Herbs": "ভেষজ পাতা",
+"Tomato paste": "টমেটো পেস্ট",
+"Spinach paste": "পালং শাকের পেস্ট",
+"Mixed vegetables": "মিশ্র সবজি",
+"Noodles": "নুডলস",
+"Buns": "বান"
 },
 "gu-IN": {
 "The view is good. Say start cooking.": "બધું બરાબર દેખાય છે. રાંધવાનું શરૂ કરો, એમ બોલો.",
@@ -11605,7 +11682,18 @@
 "Looking at the pan…": "પેન જોઉં છું…",
 "I will tell you if I cannot see it": "બરાબર ન દેખાય તો હું કહીશ",
 "Paused. I am not watching the pan.": "થોભ્યું છે. હમણાં પેન પર મારી નજર નથી.",
-"{x} are in.": "{x} હવે પેનમાં છે."
+"{x} are in.": "{x} હવે પેનમાં છે.",
+"Water": "પાણી",
+"Stock": "સ્ટોક",
+"Wine": "વાઇન",
+"Noodle masala": "નૂડલ મસાલા",
+"Cardamom powder": "ઇલાયચી પાવડર",
+"Herbs": "સુગંધિત વનસ્પતિ",
+"Tomato paste": "ટામેટાની પેસ્ટ",
+"Spinach paste": "પાલકની પેસ્ટ",
+"Mixed vegetables": "મિશ્ર શાકભાજી",
+"Noodles": "નૂડલ્સ",
+"Buns": "બન્સ"
 },
 "pa-IN": {
 "The view is good. Say start cooking.": "ਸਭ ਠੀਕ ਦਿਸ ਰਿਹਾ ਹੈ। ਬੋਲੋ, ਪਕਾਉਣਾ ਸ਼ੁਰੂ ਕਰੋ।",
@@ -13056,7 +13144,18 @@
 "Looking at the pan…": "ਪੈਨ ਦੇਖ ਰਿਹਾ ਹਾਂ…",
 "I will tell you if I cannot see it": "ਠੀਕ ਨਾ ਦਿਸੇ ਤਾਂ ਮੈਂ ਦੱਸ ਦਿਆਂਗਾ",
 "Paused. I am not watching the pan.": "ਰੋਕਿਆ ਹੋਇਆ ਹੈ। ਹੁਣ ਪੈਨ ’ਤੇ ਮੇਰੀ ਨਜ਼ਰ ਨਹੀਂ ਹੈ।",
-"{x} are in.": "{x} ਹੁਣ ਪੈਨ ਵਿੱਚ ਹਨ।"
+"{x} are in.": "{x} ਹੁਣ ਪੈਨ ਵਿੱਚ ਹਨ।",
+"Water": "ਪਾਣੀ",
+"Stock": "ਸਟਾਕ",
+"Wine": "ਵਾਈਨ",
+"Noodle masala": "ਨੂਡਲ ਮਸਾਲਾ",
+"Cardamom powder": "ਇਲਾਇਚੀ ਪਾਊਡਰ",
+"Herbs": "ਜੜੀ ਬੂਟੀਆਂ",
+"Tomato paste": "ਟਮਾਟਰ ਪੇਸਟ",
+"Spinach paste": "ਪਾਲਕ ਪੇਸਟ",
+"Mixed vegetables": "ਮਿਕਸ ਸਬਜ਼ੀਆਂ",
+"Noodles": "ਨੂਡਲਜ਼",
+"Buns": "ਬੰਨ"
 },
 "od-IN": {
 "The view is good. Say start cooking.": "ଭଲ ଦେଖାଯାଉଛି। କୁହନ୍ତୁ, ରାନ୍ଧିବା ଆରମ୍ଭ କର।",
@@ -14507,6 +14606,17 @@
 "Looking at the pan…": "କଡ଼େଇ ଦେଖୁଛି…",
 "I will tell you if I cannot see it": "ଠିକ୍ ନ ଦିଶିଲେ ମୁଁ କହିଦେବି",
 "Paused. I am not watching the pan.": "ଅଟକିଛି। ମୁଁ କଡ଼େଇ ଉପରେ ନଜର ରଖୁନାହିଁ।",
-"{x} are in.": "{x} ପକାଯାଇଛି।"
+"{x} are in.": "{x} ପକାଯାଇଛି।",
+"Water": "ପାଣି",
+"Stock": "ଷ୍ଟକ୍",
+"Wine": "ୱାଇନ୍",
+"Noodle masala": "ନୁଡଲ ମସଲା",
+"Cardamom powder": "ଏଲାଇଚ ଗୁଣ୍ଡ",
+"Herbs": "ଜଡ଼ିବୁଟି",
+"Tomato paste": "ଟମାଟୋ ପେଷ୍ଟ",
+"Spinach paste": "ପାଳଙ୍ଗ ପେଷ୍ଟ",
+"Mixed vegetables": "ମିଶ୍ରିତ ପନିପରିବା",
+"Noodles": "ନୁଡଲ୍",
+"Buns": "ବନ୍"
 }
 }

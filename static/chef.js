@@ -16,7 +16,7 @@ var Chef = (() => {
   // rises: something in it can boil over, such as milk
   function step({ items = [], later = [], look = true, minutes = 0, rises = false, now = 0 } = {}) {
     const put = new Set(), told = new Set(), held = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
-    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = false, hold = 0;      // hand: what is being held. open: the question that waits for an answer
+    let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = 0, hold = 0;      // hand: what is being held. open: the question that waits for an answer
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
     const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
     const ask = (say, t, id) => { open = { say, id, t }; return id === undefined ? { say } : { say, id }; };
@@ -28,7 +28,7 @@ var Chef = (() => {
     }
     // A look at the hands and into the pan. out: { held, held_id: an id | 'other' | '', guessed, sure, added: [ids], in_pan: [ids] }
     function seen(out, t) {
-      if (s.over) return []; const acts = [], what = String(out.held || '').toLowerCase(), old = out.held_id === 'other' && items.some(i => put.has(i.id) && called(i, what));      // old: the bottle of what is already in
+      if (s.over) return []; const acts = [], what = String(out.held || '').toLowerCase(), old = out.held_id === 'other' && items.some(i => put.has(i.id) && (out.other === i.id || called(i, what)));      // old: the bottle of what is already in
       const id = old ? '' : out.held_id || '', known = has(id) && !put.has(id) && !not(id, t);
       for (const i of out.added || []) if (!put.has(i) && !not(i, t)) acts.push(...goesIn(i, t));
       if (acts.length) return acts;
@@ -41,7 +41,7 @@ var Chef = (() => {
           else if (!waits(t) && may('ask:' + id, t)) { last = { id, t }; acts.push(ask('ask', t, id)); }
         }
       } else if (id === 'other' && !(hand && hand.yes)) {
-        if (++odd >= 3 && !waits(t)) { odd = 0; const l = later.find(i => called(i, what)); if (l ? may('later:' + l.id, t) : left().length && out.sure !== 'low' && may('what', t)) acts.push(l ? { say: 'later', id: l.id } : ask('what', t)); }
+        if (++odd >= 3 && !waits(t)) { odd = 0; const l = later.find(i => out.other ? out.other === i.id : called(i, what)); if (l ? may('later:' + l.id, t) : left().length && out.sure !== 'low' && may('what', t)) acts.push(l ? { say: 'later', id: l.id } : ask('what', t)); }
       } else if (!id) {
         odd = 0; if (hand && hand.gone && (hand.sure || hand.yes || hand.n >= 2) && out.gone !== 'back') return [...acts, ...goesIn(hand.id, t)];      // it was held over the pan, and now the hand is empty
         if (hand) hand.gone = true;                                  // one look without it can be a hand in the way
@@ -56,7 +56,7 @@ var Chef = (() => {
     // A look at the food. out: { status, view, warning, soon }, as from /api/watch. same: the picture was the one before, so it proves nothing new. cooked: the time this step has been cooking, in ms
     function pan(out, t, cooked) {
       if (s.over || out.same) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
-      close = !!out.soon || !!out.warning;
+      close = out.soon || out.warning ? close || t : 0;
       s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0;
       if (s.ready >= (minutes && cooked < minutes * 24000 ? 4 : 2)) return finish(t, true);      // far earlier than the recipe says: look twice as often before believing it
       if (rises && !out.warning && s.ready === 0 && (out.soon || (minutes && cooked >= minutes * 36000)) && may('soon', t, 1e9)) return [{ say: 'soon' }];
@@ -69,7 +69,7 @@ var Chef = (() => {
       return due && (!asked.has('done?') || (s.notyet && cooked >= s.notyet)) && !(s.notyet = 0) && may('done?', t, 0) ? [ask('done?', t)] : [];
     }
     // How long to wait until the next look at the food, in ms: short when it can boil over soon
-    const gap = () => close || (rises && minutes && s.time >= minutes * 30000) || s.ready ? 1000 : 2500;
+    const gap = (t = 0) => (close && t - close < 60000) || (rises && minutes && s.time >= minutes * 30000 && s.time <= minutes * 90000) || s.ready ? 1000 : 2500;
     function finish(t, bySight) {                                    // it looks done, or they say it is: was everything put in?
       const gone = left(), hidden = gone.filter(i => HIDDEN.test(i.id) && i.id !== 'water'), acts = gone.filter(i => !hidden.includes(i)).flatMap(i => goesIn(i.id, t, false));
       if (hidden.length && ((waits(t) && open.say === 'missing') || (bySight && t < hold))) return acts;

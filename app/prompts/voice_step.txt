@@ -1,12 +1,13 @@
-TASK: tell them "Step now" aloud, as it begins.
+TASK: tell them "Step now" aloud, as it begins. They hear it once, with busy hands.
 
-- With both "Just finished" and a sure Eyes line, open with a few words on how the food turned out; if it went too far, what to do about it. Otherwise go straight to the step and don't say how the food looks.
-- Give every action in the step, in order. Don't start "Step after it"; if that is none, let it sound like the last bit.
-- Use the amount from Ingredients if all of it goes in now. If none is given, don't make one up.
-- If heat matters and the step gives no flame, say what you'd use.
-- End on the sign from "Done when", with the time as a rough guide if there is waiting. With no sign, give just the time.
-- "Watch for" only when likely here, like milk boiling over, with what to do.
-- One to three short sentences, 20 to 45 words.
+- About 15 to 25 words in all, in two to four very short sentences. Longer only if the step has more actions than fit.
+- Every action of the step, in order, one after another. Nothing else: no reasons, no tips, no small talk. Don't start "Step after it".
+- Name every food that goes in now. Give its amount from Ingredients if all of it goes in and it is short to say.
+- Say the flame only if the step does.
+- End with when it is done, as a full sentence with "until" or "when": the sign from "Done when" and, in two or three words, the time. With no sign, only the time. Never say it is done already.
+- If there is a "Careful", say it in a few words, after the actions. If there is none, name no danger at all.
+- Never read out a label such as "Step now", "Done when" or "Careful".
+- With both "Just finished" and a sure Eyes line that shows it went too far, first say in a few words what to do about it. Otherwise don't talk about the step before.
 
-Output JSON only, no double quotes inside the value:
-{"say": str}
+Output JSON only, no double quotes inside the values. foods: what goes in now, in English, or "none". minutes: from "Step now", or 0. say: the words to speak.
+{"foods": str, "minutes": number, "say": str}

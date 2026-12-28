@@ -1,12 +1,19 @@
-Task: see what the cook is adding. The list gives what this step still needs, as "id = what it is".
-{"held": str, "traits": str, "held_id": "an id from the list|other|none", "guess": "an id from the list|none", "in_pan": ["ids from the list"], "sure": "high|medium|low"}
+Task: see what the cook adds to the pan. The images are about a second apart, oldest first; the last one is now. "Needed now" is what this step still needs and "Also in the kitchen" the other things of this dish, as "id = what it looks like".
+{"held": str, "traits": str, "held_id": "an id|other|none", "guess": "an id from Needed now|none", "now": "held|going in|went in|taken away|none", "added": ["ids"], "in_pan": ["ids"], "sure": "high|medium|low"}
 
-held: in plain words, the food the cook holds up, pours or shows near the camera or over the pan: in a hand, on a spoon, in a small bowl, a jar or a packet. Read a label if there is one. "" if there is none, or only an empty hand, an empty spoon, a lid, a lighter or a phone.
-traits: what you can tell of it even if it is blurred, dark or small: colour, liquid or grains or leaves or solid, fine or coarse, and what it is in. "" if held is "".
-held_id: the list id if what you see fits it. If it could well be one thing on the list and no other thing there, give that id with sure medium. "other" if it is food that is clearly not on the list, or fits two things on it. "none" if held is "".
-guess: needed when held_id is "other". The list is short and is all this step still needs, so ask which one thing on it these traits fit best, and give that id: white grains with only sugar white on the list are sugar; dark grains with only tea dark are tea. "none" if the traits clearly fit nothing on the list, such as a red tomato when only white and brown things are left, or if two things there fit equally well.
-in_pan: list ids whose food can be seen lying in the pan. Leave out what only lies beside it.
-sure: how sure you are of held, or of in_pan when nothing is held.
-Name what you see before you look at the list. Butter is yellow and smooth, paneer white and grainy. White powders look alike: if two on the list could be it, say other.
-Tea is dark brown or black grains or leaves, often in a packet, a tin or a jar with a tea brand on it. Sugar is white or pale, in grains or cubes. Milk is white and liquid, in a glass, a jug, a vessel or a packet. Water is clear, in any vessel.
-In the pan, white bubbles, foam and light on the water are only boiling, never sugar, salt or milk. Clear liquid in the pan is water. Tea leaves in the pan are dark specks, or have already turned the water orange or brown. Milk in the pan has made the whole tea pale and cloudy.
+held: the food, by its name if you can tell, such as "chopped onion", else by its looks, that is in a hand, on a spoon, or in a small bowl, plate, jar, bottle or packet near the pan or the camera. If nothing is held in the last image, what was held in the ones before. Read a label if there is one. "" if there was never any, or only an empty hand, a stirring spoon, a lid, a lighter or a phone. Food that already lies in the pan, or is stirred or lifted out of it, is not held.
+traits: its colour, whether it is liquid, powder, grains, leaves or pieces, and what it is in. "" if held is "".
+held_id: the id that fits held best, from either list. If it is hard to tell but only one id fits, that id with sure medium. "other" if it is food that fits no id, or two of them equally well. "none" if held is "".
+guess: needed when held_id is "other": the one thing in Needed now that these traits fit best. "none" if they clearly fit nothing there, or two things equally well.
+now: what became of held.
+- held: still in the hand, nothing has fallen into the pan yet.
+- going in: it is falling or being poured, shaken or scraped into the pan in the last image, or part of it is in and the rest is still held.
+- went in: it is not held any more, and the pan has it: a pile, a stream or a new colour that the first image did not show, or the vessel was tipped over the pan and is now empty.
+- taken away: it is not held any more, and the pan is as before.
+- none: held is "", or there is one image and nothing is held.
+added: the ids whose food was outside the pan, or not there, in an early image and has fallen into it by the last one. Compare the pan in the first and in the last image: what lay in it from the start was not added now. [] if you did not see it go in or see a clear difference. With one image, only what is falling in at this moment.
+in_pan: ids whose food can plainly be seen lying in the pan in the last image. Leave out what lies beside it.
+sure: how sure you are what held is, or of added and in_pan when nothing is held.
+
+Name what you see before you look at the ids. White powders look alike, and so do brown ones, white liquids and small white pieces: if two ids could be it, sure is medium at most. Butter is yellow and smooth, paneer white and grainy. Tea is dark brown or black grains. Sugar and salt are white grains. Clear liquid from a bottle is oil or vinegar; from a cup, a jug or a bowl it is water.
+In the pan, white bubbles, foam and light on the food are never sugar, salt or milk.

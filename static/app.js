@@ -520,7 +520,7 @@ function takeShot() {
   if (!['camera', 'cooking'].includes(S.screen) || !canSee()) return;
   const [c, g] = draw(240);
   const shot = { at: Date.now(), score: quality(g.getImageData(0, 0, c.width, c.height)), url: draw(640)[0].toDataURL('image/jpeg', 0.7) }; S.shots.push(shot);
-  if (shot.at - (S.ring.at(-1)?.at || 0) > 600) S.ring = [...S.ring.slice(-3), shot];       // one every 0.7 s or so: together they show a hand that comes and goes (added.js)
+  if (shot.at - (S.ring.at(-1)?.at || 0) > 900) S.ring = [...S.ring.slice(-3), shot];       // one a second: together they show a hand that comes and goes (added.js)
 }
 function grab() {
   if (!canSee()) return null;
@@ -694,10 +694,11 @@ const check = frame => checking = lookAtPan(frame).finally(() => { checking = nu
 async function lookAtPan(frame) {
   const run = S.run, lang = S.lang, at = S.looked = Date.now();
   S.blank = 0; S.first = S.first || frame; S.frames = [...S.frames.slice(-1), frame];
+  const taken = (S.shots.find(s => s.url === frame) || { at }).at, before = (S.ring.findLast(s => s.at < taken - 700) || {}).url;
   S.busy = true;
   try {
     const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step, cooked: Math.round(S.cooked / 1000),
-      frames: S.frames.length > 1 ? [S.first, ...S.frames] : [frame] } });
+      frames: [...new Set([S.first, before || frame, frame])] } });          // how it began, a second ago, and now
     if (run !== S.run || S.paused) return;
     out.same = frame === S.frames.at(-2);            // a picture that stands still proves nothing new (chef.js)
     sightNote(''); S.lost = '';
@@ -740,7 +741,7 @@ async function heard(wav, whileSpeaking) {
   thinking++;
   try {
     out = await api('/api/listen', { wait: 25000, ...form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
-      talk: S.talk.join('\n'), page: Steer.page(), ...(S.screen === 'cooking' ? { cooked: Math.round(S.cooked / 1000), put: Added.put().join(', ') } : {}), ...eyes }) });
+      talk: S.talk.join('\n'), page: Steer.page(), ...(S.screen === 'cooking' ? { cooked: Math.round(S.cooked / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
   } catch (e) { if (whileSpeaking) Voice.resume(); return notice(e.message); }
   finally { thinking--; }
   if ($('notice').textContent === S.t.nonet) notice('');      // it is back

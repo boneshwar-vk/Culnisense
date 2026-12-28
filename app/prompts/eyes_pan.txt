@@ -1,6 +1,6 @@
 Task: say where the cooking pan is, so that a ring can be drawn on its rim.
 {"box": [ymin, xmin, ymax, xmax] or null, "sure": "high|medium|low"}
 
-box: around the round rim of the pan's opening, normalized to 0-1000. Leave out the handles and the body below the rim. If a hand, steam or the edge of the image hides part of the rim, give the box the whole rim would have.
-A pan is a kadhai, wok, frying pan, saucepan or pot, black or shiny, empty or full, with or without handles in sight. If there are several, take the one nearest the middle. If you only wonder whether a round, open vessel is a pan or a bowl, take it, with sure medium. A flat plate, a cup, a glass, a lid, a sink or a bare burner is not a pan.
+box: around the round rim of the pan's opening, normalized to 0-1000. Leave out the handles and the body below the rim. A tea pan is a small, deep saucepan with one long handle: the box ends where the round opening ends, never at the end of the handle, and it may be small in the picture. If a hand, steam or the edge of the image hides part of the rim, give the box the whole rim would have.
+A pan is a kadhai, wok, frying pan, tea pan, saucepan or pot, black or shiny, empty or full, with or without handles in sight. If there are several, take the one nearest the middle. If you only wonder whether a round, open vessel is a pan or a bowl, take it, with sure medium. A flat plate, a cup, a glass, a lid, a sink or a bare burner is not a pan.
 null if there is nothing like it. Never point at something else instead.

@@ -77,7 +77,7 @@ const Added = window.Added = (() => {
   const time = () => { if (here() && want !== S.run) act(chef.time(Date.now(), S.cooked)); };
   async function look() {                            // what does the cook hold, and what went into the pan?
     draw();
-    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < 1100 || want === S.run || !$('warn').hidden || !canSee()) return;
+    const now = Date.now(); if (!here() || S.busy || S.paused || now < S.eased || now - gap < 1100 || want === S.run || (!$('warn').hidden && now - S.alerted < 6000) || !canSee()) return;      // a warning is heard out first
     const left = chef.left().map(i => i.id), frames = S.ring.slice(-FRAMES).map(s => s.url); if (!left.length || !frames.length || now - (S.eyes ? S.eyes.at : S.stepStart) > 5000) return;      // the food itself is looked at first
     const mine = chef; S.busy = true; gap = now;
     try {
@@ -136,5 +136,5 @@ const Added = window.Added = (() => {
   for (const e of ['c-step', 'c-screen']) addEventListener(e, draw);
   addEventListener('c-language', () => { const o = open(); if (o) line = sentence({ say: o, id: ['ask', 'missing'].includes(o) ? label : '' }); draw(); });
   setInterval(look, 400);
-  return { begin, pan, time, next, heard, open, went, gap: () => chef ? chef.gap() : 2500, put: () => here() ? chef.state(Date.now()).put.map(nameOf) : [], state: () => ({ ...(chef ? chef.state(Date.now()) : {}), want }) };
+  return { begin, pan, time, next, heard, open, went, gap: () => chef ? chef.gap(Date.now()) : 2500, put: () => here() ? chef.state(Date.now()).put : [], state: () => ({ ...(chef ? chef.state(Date.now()) : {}), want }) };
 })();

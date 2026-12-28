@@ -120,10 +120,18 @@ def transcribe(wav: bytes) -> dict:
 
 # Product: Sarvam 105B
 @traced('Sarvam 105B', lambda: config.CHAT_MODEL + ", thinking off")
-def chat_json(system: str, user: str, max_tokens: int = 700, temperature: float = 0.2, wait: float = 12) -> dict:
+def chat_json(system: str, user: str, max_tokens: int = 700, temperature: float = 0.2, wait: float = 12, plain=None) -> dict:
+    """plain(text) makes something of an answer that is not JSON, which is paid for all the same, or gives None: then it is asked once more."""
     def read(res):
         meter.add(config.CHAT_MODEL, **meter.tokens(res.usage))  # before reading the answer: a bad answer costs the same
-        return parse_json(res.choices[0].message.content)
+        text = res.choices[0].message.content
+        try:
+            return parse_json(text)
+        except BadAnswer:
+            out = plain(text or "") if plain else None
+            if out is None:
+                raise
+            return out
 
     return _ask("talk", lambda options: client().chat.completions(
         model=config.CHAT_MODEL, temperature=temperature, max_tokens=max_tokens, reasoning_effort=None, request_options=options,

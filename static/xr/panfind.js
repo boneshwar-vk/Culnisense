@@ -51,11 +51,11 @@ export function fit(level, cam, c, every = 1) {
   if (n < all * 0.6) return 0; const s = got.subarray(0, n).sort(); let t = 0; const from = Math.floor(n * 0.25); for (let i = from; i < n; i++) t += s[i]; return t / (n - from) * (0.7 + 0.3 * n / all);
 }
 function climb(level, cam, c, step, score = fit(level, cam, c)) {                // walk uphill in x, z and radius with ever smaller steps
-  for (; step > 0.0008; step *= 0.6) for (let again = true, k = 0; again && k < 8; k++) { again = false; for (const [a, b, d] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, 1, 1], [0, -1, -1]]) { const t = { ...c, x: c.x + a * step, z: c.z + b * step, r: c.r + d * step }; if (t.r < 0.06 || t.r > 0.24) continue; const s = fit(level, cam, t); if (s > score) { score = s; c = t; again = true; } } }
+  for (; step > 0.0008; step *= 0.6) for (let again = true, k = 0; again && k < 8; k++) { again = false; for (const [a, b, d] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, 1, 1], [0, -1, -1]]) { const t = { ...c, x: c.x + a * step, z: c.z + b * step, r: c.r + d * step }; if (t.r < 0.045 || t.r > 0.24) continue; const s = fit(level, cam, t); if (s > score) { score = s; c = t; again = true; } } }
   return { ...c, score };
 }
 
-export const KADHAI = [0.1, 0.2], SAUCEPAN = [0.065, 0.13];                      // radius of the rim in metres, smallest and largest
+export const KADHAI = [0.1, 0.2], SAUCEPAN = [0.05, 0.13];                      // radius of the rim in metres, smallest and largest
 // Look for a pan near a point (x, z) at the height y. Without a point: near the middle of what the camera sees.
 export function find(levels, cam, y, near, [least, most] = KADHAI, reach = 0.17) {
   if (!near) { const d = rayOf(cam, cam.w / 2, cam.h * 0.5), k = (y - cam.p[1]) / d[1]; if (!(k > 0.15 && k < 1.6)) return null; near = { x: cam.p[0] + d[0] * k, z: cam.p[2] + d[2] * k }; }
@@ -72,16 +72,27 @@ export function find(levels, cam, y, near, [least, most] = KADHAI, reach = 0.17)
   const pan = rim || top; return pan.r > least * 0.98 ? pan : null;                              // a burner is smaller than any pan
 }
 // The vision model says where the rim is as a box in the picture: which level circle at the height y would fill that box? box: [top, left, bottom, right], 0 to 1.
-export function fromBox(cam, box, y) {
+// skip: sides of the box that are not believed (0 left, 1 top, 2 right, 3 bottom); r: the radius, if it is given. miss: how badly the other sides fit a level circle, as a part of its width.
+export function fromBox(cam, box, y, skip = [], r0 = 0) {
   const want = [box[1] * cam.w, box[0] * cam.h, box[3] * cam.w, box[2] * cam.h], d = rayOf(cam, (want[0] + want[2]) / 2, (want[1] + want[3]) / 2), k = (y - cam.p[1]) / d[1]; if (!(k > 0.1 && k < 2.5)) return null;
   const filled = p => { const b = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < N; i += 2) { const q = project(cam, [p[0] + p[2] * RING[i][0], y, p[1] + p[2] * RING[i][1]]); if (!q) return null; b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); } return b; };
-  const off = p => { const b = filled(p); return b && b.map((v, i) => v - want[i]); }; let p = [cam.p[0] + d[0] * k, cam.p[2] + d[2] * k, (want[2] - want[0]) / 2 / cam.f * k], r = off(p); if (!r) return null;
+  const off = p => { const b = filled(p); return b && [...b.map((v, i) => skip.includes(i) ? 0 : v - want[i]), r0 ? (p[2] - r0) * 1e4 : 0]; }; let p = [cam.p[0] + d[0] * k, cam.p[2] + d[2] * k, (want[2] - want[0]) / 2 / cam.f * k], r = off(p); if (!r) return null;
   for (let round = 0; round < 12; round++) {                              // least squares: four sides of a box, three things to find
-    const J = [0, 1, 2].map(i => { const q = [...p]; q[i] += 1e-3; const m = off(q); return m ? m.map((v, n) => (v - r[n]) / 1e-3) : [0, 0, 0, 0]; }), A = J.map((a, i) => [...J.map((b, j) => a.reduce((t, v, n) => t + v * b[n], 0) + (i === j ? 1e-6 : 0)), -a.reduce((t, v, n) => t + v * r[n], 0)]);
+    const J = [0, 1, 2].map(i => { const q = [...p]; q[i] += 1e-3; const m = off(q); return m ? m.map((v, n) => (v - r[n]) / 1e-3) : [0, 0, 0, 0, 0]; }), A = J.map((a, i) => [...J.map((b, j) => a.reduce((t, v, n) => t + v * b[n], 0) + (i === j ? 1e-6 : 0)), -a.reduce((t, v, n) => t + v * r[n], 0)]);
     for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) if (n !== i) { const f = A[n][i] / A[i][i]; for (let j = i; j < 4; j++) A[n][j] -= f * A[i][j]; }
     const q = p.map((v, i) => v + A[i][3] / A[i][i]), m = off(q); if (!m || !q.every(Number.isFinite)) return null; const small = Math.hypot(...q.map((v, i) => v - p[i])) < 1e-5; p = q; r = m; if (small) break;
   }
-  return p[2] > 0.04 && p[2] < 0.3 ? { x: p[0], y, z: p[1], r: p[2], score: 1 } : null;
+  return p[2] > 0.04 && p[2] < 0.3 ? { x: p[0], y, z: p[1], r: p[2], score: 1, miss: Math.hypot(...r) / (want[2] - want[0]) } : null;
+}
+// The long handle of a tea pan can end up in the box, which is then no circle any more. Leave out one side at a time, or a
+// corner, and take the circle that lies best on the edges.
+export function told(levels, cam, box, y) {
+  const all = fromBox(cam, box, y); if (all && all.miss < 0.05) return snap(levels, cam, all);
+  let best = all && snap(levels, cam, all), most = best ? fit(levels[1], cam, best) + 0.12 : 0.4;       // another one must be clearly better
+  const slack = 0.06 * (box[3] - box[1]), within = c => RING.every(([a, b]) => { const q = project(cam, [c.x + c.r * a, y, c.z + c.r * b]); return q && q[0] / cam.w > box[1] - slack && q[0] / cam.w < box[3] + slack && q[1] / cam.h > box[0] - slack * 1.4 && q[1] / cam.h < box[2] + slack * 1.4; });      // a round hob under the pan is outside the box
+  const tries = [0, 2, 3, 1].map(side => fromBox(cam, box, y, [side])); for (const corner of [[2, 3], [0, 3], [0, 1], [1, 2]]) { let top = null; for (let r = 0.05; r < (all?.r ?? 0.2); r += 0.004) { const c = fromBox(cam, box, y, corner, r), v = c ? fit(levels[2], cam, c) + fit(levels[1], cam, c) : 0; if (v > (top?.v || 0)) top = { ...c, v }; } tries.push(top); }
+  for (const c of tries) { const s = c && climb(levels[0], cam, climb(levels[1], cam, c, 0.01), 0.004), v = s && within(s) ? fit(levels[1], cam, s) : 0; if (v > most) { best = { ...s, score: 1 }; most = v; } }
+  return best;
 }
 // From about where it is to exactly where it is, if there is a clear edge close by. Otherwise it is left as it was.
 export function snap(levels, cam, c) {
