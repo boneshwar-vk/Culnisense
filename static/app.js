@@ -3,7 +3,7 @@ const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', rec
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, offs: 0, turn: 0, applied: 0, alerted: 0, unseen: 0, refound: 0, alarm: null, opening: null,
   shots: [], eyes: null, talk: [], lines: {}, ready: null, clip: null, settle: 0,
   view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, swap: false, kept: {},
-  stepStart: 0, cooked: 0, tick: 0, timedUp: false, over: 0, eased: 0, nocam: false, refused: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
+  stepStart: 0, cooked: 0, tick: 0, timedUp: false, over: 0, eased: 0, unread: false, nocam: false, refused: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const atStove = () => S.screen === 'cooking' && !S.finished;       // only there an error is also about the pan
@@ -63,7 +63,9 @@ function meter(level, state) {
   if (state === 'hearing') $('hearbar').style.setProperty('--v', Math.min(1, level * 8).toFixed(2));
   setMic(thinking && state === 'listening' ? 'thinking' : state);
 }
-function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
+function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; S.unread = false; }
+// Only once something can be heard again may the words about the voice go: a look at the pan does not take them away.
+const sightNote = msg => armed || (!msg && S.unread) || notice(msg);
 
 async function say(text, { translate = false, interrupt = false, lang = S.lang, urgent = false, turn = 0, logged = false, spare = '', still = () => true } = {}) {
   if (!text) return;
@@ -74,12 +76,13 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
     if (!still()) return;
     if ((stops !== S.stops || offs !== S.offs) && !urgent) return;      // they said stop, or switched the voice off
     if (interrupt && (urgent || !S.alarm)) Voice.stop();       // nothing cuts off a warning; it plays after it
+    if (S.unread) notice('');
     S.last = out.text; S.lastLang = lang; remember('You', out.text); if (!logged) Records.line('app', out.text);
     const clip = S.clip = Voice.play(out.audio);
     if (urgent) { S.alarm = clip; clip.then(() => { if (S.alarm === clip) S.alarm = null; }); }
     return true;
   } catch (e) {
-    if (!(S.screen === 'cooking' && S.sight && S.sight.lost)) notice(e.status >= 500 ? S.t.mute : e.message);       // the headline says it already
+    if (!(S.screen === 'cooking' && S.sight && S.sight.lost)) { notice(e.status >= 500 ? S.t.mute : e.message); S.unread = true; }       // the headline says it already
     if (run !== S.run) return;
     if (urgent) return void (S.paused || Voice.alarm());                     // a warning is heard even when speech fails: beeps again
     const clip = S.kept[text] || S.kept[spare];                // rather in another language than not at all
@@ -655,7 +658,7 @@ async function watch() {                             // one check at a time, so 
   const frame = grab();
   if (!frame) {
     showSight({ off: true }); S.misses = 0; $('unsure').hidden = true;
-    if (!armed) notice($('warn').hidden ? '' : S.nocam ? S.t.nocam : S.t.noview);
+    sightNote($('warn').hidden ? '' : S.nocam ? S.t.nocam : S.t.noview);
     if (Date.now() - S.unseen > (S.nocam && S.unseen ? Infinity : 30000)) { S.unseen = Date.now(); sayKey(S.nocam ? 'nocam' : 'noview'); }
     if (!S.refused) startCamera(true);               // it may be back. Whoever said no is not asked again; a button on the page does that
     return;
@@ -668,7 +671,7 @@ async function watch() {                             // one check at a time, so 
     const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step,
       frames: S.frames.length > 1 ? [S.first, ...S.frames] : [frame] } });
     if (run !== S.run || S.paused) return;
-    if (!armed) notice('');
+    sightNote('');
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
     // A warning goes when the pan is seen clearly and the danger is over. A cloud of steam or a hand before the camera does not take it away.
@@ -705,7 +708,7 @@ async function watch() {                             // one check at a time, so 
     const many = ['many', 'busy'].includes(e.why), resting = many && e.later > 61;
     if (many) S.eased = Date.now() + (resting ? 300000 : 12000);
     const why = e.status === 402 ? S.t.nocredit : resting ? `${e.message} ${S.t.offline.replace(/^[^.।]*[.।]\s*/, '')}` : many ? S.t.seldom : S.t.watchself;
-    showSight({ lost: why }); if (!armed) notice($('warn').hidden ? '' : why);      // a warning stays until a check says otherwise
+    showSight({ lost: why }); sightNote($('warn').hidden ? '' : why);      // a warning stays until a check says otherwise
     if (Date.now() - S.warned > 30000) { S.warned = Date.now(); many ? say(why) : sayKey(e.status === 402 ? 'nocredit' : 'offline'); }
   } finally { S.busy = false; }
 }

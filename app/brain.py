@@ -444,7 +444,7 @@ DISSOLVED = ("sugar", "sweet", "salt")  # no camera can see these once they are 
 def see_added(frame: str, items: dict[str, str]) -> dict:
     """What the cook holds up and what already lies in the pan, out of what the step still needs."""
     with sv.hurry(LOOK):
-        out = sv.see(load("eyes", "eyes_added"), "List: " + "; ".join(f"{k} = {v}" for k, v in items.items()), [frame])
+        out = sv.see(load("eyes", "eyes_added"), "List: " + "; ".join(f"{k} = {v}" for k, v in items.items()), [frame], "show")
     held = str(out.get("held") or "")[:80]
     which = out.get("held_id") if held and out.get("held_id") in items else "other" if held and out.get("held_id") == "other" else ""
     inside = [i for i in dict.fromkeys(v for v in out["in_pan"] if isinstance(v, str)) if i in items] if isinstance(out.get("in_pan"), list) else []

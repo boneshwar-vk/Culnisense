@@ -156,7 +156,7 @@ def translate(text: str, target: str, source: str = "en-IN") -> str:
 
 # Product: Token Factory (open-weight vision model on Sarvam infrastructure)
 @traced('Vision', lambda: config.VISION_LOCAL_MODEL + " (own GPU)" if config.VISION_BASE_URL else config.VISION_MODEL + " on Token Factory")
-def see(system: str, text: str, images: list[str]) -> dict:
+def see(system: str, text: str, images: list[str], kind: str = "watch") -> dict:
     """images are data:image/jpeg;base64 URIs."""
     content = [{"type": "text", "text": text}]
     content += [{"type": "image_url", "image_url": {"url": u}} for u in images]
@@ -176,7 +176,7 @@ def see(system: str, text: str, images: list[str]) -> dict:
         meter.add(config.VISION_MODEL, images=len(images), **meter.tokens(res.usage))
         return parse_json(res.choices[0].message.content)
 
-    return _ask("watch", lambda options: client().chat.completions_v2(
+    return _ask(kind, lambda options: client().chat.completions_v2(
         model=config.VISION_MODEL, messages=messages, temperature=0, max_tokens=600, request_options=options, **extra), read, wait=45)
 
 

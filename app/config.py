@@ -33,7 +33,7 @@ SHOW_BALANCE = os.getenv("SHOW_BALANCE", "") == "1"
 OWNER_CODE = os.getenv("OWNER_CODE", "").strip()
 # Sign in with Google: the client ID of a web application from https://console.cloud.google.com/apis/credentials (it is not a secret)
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
-RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "90"))
+RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "120"))
 ADDRESS_LIMIT = max(int(os.getenv("ADDRESS_LIMIT_PER_MIN") or 600), RATE_LIMIT)  # everybody on one wifi together
 
 
@@ -48,7 +48,8 @@ def _budget(name: str, usual: str) -> tuple[int, int, int]:
 
 
 # Calls that cost credit (app/meter.py). A cook with a camera makes up to 24 looks a minute.
-BUDGETS = {"watch": _budget("WATCH", "1800/7200/60000"),  # looks through the camera
+BUDGETS = {"watch": _budget("WATCH", "1800/7200/60000"),  # looks at the pan through the camera
+           "show": _budget("SHOW", "2400/6000/30000"),    # ingredients held up to the camera: apart, so that they never use up the looks at the pan
            "talk": _budget("TALK", "900/3600/20000"),     # hearing, answering, speaking and translating
            "rupees": _budget("RUPEES", "50/200/1000"),    # what the calls with a known price cost; when it is used up, talking rests
            "scan": _budget("SCAN", "12/40/300"), "import": _budget("IMPORT", "6/20/100"),
