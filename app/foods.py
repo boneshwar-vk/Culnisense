@@ -267,11 +267,59 @@ def adds(recipe: dict) -> list[list[tuple[str, str, str, int]]]:
     return written(recipe) if recipe["id"] in ADDS else read(recipe)
 
 
-BOILS = re.compile(r"\b(boil|boiling|boils|simmer|simmering|froth|frothing|rolling)\b", re.I)
-FOAMS = re.compile(r"\b(milk|water|tea|chai|coffee|dal|lentils?|rice|pasta|noodles|soup|broth|stock|rasam|sambar|syrup|kheer|payasam|liquid|gravy)\b", re.I)
 OVER = re.compile(r"\b(rim|boil(ing|s)? over|spill(ing|s)?|overflow(ing|s)?|ris(e|es|ing))\b", re.I)
+# For recipes that somebody added: what can climb in the pot, what sets it going, and what ends it
+FOAMS = r"milk|water|tea|chai|coffee|dal|lentils?|rice|pasta|spaghetti|macaroni|noodles|vermicelli|oats|porridge|soup|broth|stock|rasam|sambar|syrup|kheer|payasam|liquid|gravy"
+BOILS = re.compile(r"\bboil(s|ing)?\b")
+SIMMERS = re.compile(r"\b(simmer(s|ing)?|froth(ing|s)?)\b")
+HEATS = re.compile(r"(?:\b([a-z]+) )?\b(?!cooking (?:oil|water))(?:cook|heat|reheat|warm|scald)(?:ing)?\b")
+NOUNS = set("a at from gentle high in is lots low medium moderate of off on over some the until very with your".split())      # "on medium heat", "in warm milk": nothing is told to be heated
+NOT = re.compile(r"\b(not|never|don't|dont|without|avoid|instead of)\b( let(ting)? (it|the \w+))?( to)?( \w+)?")
+GREASE = re.compile(rf"\b(heat|warm|melt)(ing)?\b((?!\b({FOAMS})\b)[^,])*?\b(oil|ghee|butter|pan|kadai|wok|tawa|skillet|griddle)\b")
+OTHER = re.compile(r"\b(cooked|boiled|leftover|steamed) (basmati |white |brown )?(rice|pasta|noodles|dal|lentils)\b|\brice (flour|paper)\b|\b(rose|soda) water\b|\b(condensed milk|milk powder|tea ?(spoons?|towel)|coffee mug)\b")
+DRY = re.compile(r"\b(tawa|griddle|oven|bake|fry|roast|toast|grill)\b")
+ASIDE = re.compile(r"\b(knead|dough|batter|flour|atta|maida|eggs?|beat|soak|wash|rinse|marinate|bowl|blend|grind)\b")
+AWAY = re.compile(r"\b(drain|strain|serve|garnish|cool|chill|(turn|switch)( it| the \w+)? off|off the (heat|flame|stove)|(take|remove)[^,]* (off|from)|pour (over|into (the )?(mugs?|cups?|glass(es)?|bowls?)))\b")
 
 
 def rises(recipe: dict, step: dict) -> bool:
-    """Something in this step can boil over. Our own dishes say so in "Watch for"; in another recipe the words of the step tell it too."""
-    return bool(OVER.search(step.get("warn_if") or "")) or recipe["id"] not in ADDS and bool(BOILS.search(step["do"]) and FOAMS.search(step["do"]))
+    """Something in this step can boil over. Our own dishes say so in "Watch for". Another recipe is read up to this step, because "bring to a boil" does not say what is in the pot."""
+    if OVER.search(step.get("warn_if") or "") or recipe["id"] in ADDS:
+        return bool(OVER.search(step.get("warn_if") or ""))
+    cooked = [w for w in ("rice", "pasta", "noodles", "dal") if any(re.search(rf"\b(cooked|leftover)\b.*\b{w}\b|\b{w}\b.*\bcooked\b", line.lower()) for line in recipe["ingredients"])]
+    pot, flame, hot, out = set(), False, False, False      # what is in the pot, whether it is on the flame, and whether there is milk in it then
+    for s in recipe["steps"]:
+        out = bool(BOILS.search(NOT.sub(" ", (s.get("look_for") or "").lower())))
+        text = OTHER.sub(" ", NOT.sub(" ", s["do"].lower().replace("-", " ")))
+        for said in re.split(r"[.;!]|\bthen\b|(\0)", AWAY.sub(".\0.", text)):
+            if said == "\0":
+                pot, flame, hot = set(), False, False
+            elif said:
+                bare = GREASE.sub(" ", said)
+                here, aside = {m[0] for m in re.finditer(rf"\b({FOAMS})\b", bare)} - set(cooked), ASIDE.search(said)
+                heats = any(m[1] not in NOUNS for m in HEATS.finditer(bare)) and not DRY.search(bare)
+                now = bool(BOILS.search(bare) or (SIMMERS.search(bare) or heats) and (here or pot))
+                flame = flame or now or heats or bare != said
+                pot |= set() if aside else here
+                hot = hot or "milk" in pot and (now or flame and not aside and "milk" in here)
+                out |= now or hot
+        if s is step or s == step:
+            return out
+    return False
+
+
+RAW = "Raw rice"      # the key for the translations: in most languages raw and cooked rice are two words. In English both are "Rice"
+# Names that are plural in these languages, so that the sentence around them is too. The others are said in the singular there, as "प्याज़" and "हरी मिर्च" are
+MANY = {
+    "hi-IN": {"Sambar onions", "Tomatoes", "Potatoes", "Beans", "Mushrooms", "Mixed vegetables", "Cashews", "Almonds", "Puffed rice", "Noodles", "Instant noodles", "Buns", "Soya chunks", "Eggs", "Herbs"},
+    "mr-IN": {"Onions", "Sambar onions", "Tomatoes", "Potatoes", "Green chillies", "Dry red chillies", "Coriander seeds", "Fenugreek seeds", "Sesame seeds", "Green peas", "Brinjal", "Mushrooms",
+              "Mixed vegetables", "Bananas", "Cashews", "Almonds", "Raisins", "Peanuts", "Pistachios", "Chickpeas", RAW, "Puffed rice", "Poha", "Vermicelli", "Noodles", "Instant noodles", "Buns",
+              "Soya chunks", "Eggs", "Fish", "Herbs"},
+    "pa-IN": {"Onions", "Sambar onions", "Spring onions", "Tomatoes", "Potatoes", "Green chillies", "Dry red chillies", "Carrots", "Beans", "Green peas", "Mushrooms", "Mixed vegetables", "Bananas",
+              "Cashews", "Almonds", "Makhana", "Chickpeas", "Rajma", "Rice", RAW, "Puffed rice", "Vermicelli", "Noodles", "Instant noodles", "Buns", "Soya chunks", "Eggs", "Herbs"},
+}
+
+
+def spoken(recipe: dict, i: str, name: str, line: int) -> str:
+    """The name to translate."""
+    return RAW if i == "rice" and not re.search(r"\b(cooked|leftover|steamed|boiled)\b", recipe["ingredients"][line].lower()) else name

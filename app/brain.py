@@ -89,7 +89,8 @@ def tr_many(texts: list[str], lang: str) -> list[str]:
 
 def localise(recipe: dict, lang: str) -> dict:
     ingredients, missing, steps, adds = recipe["ingredients"], recipe.get("missing", []), recipe["steps"], foods.adds(recipe)
-    called = list(dict.fromkeys(name for step in adds for _, name, _, _ in step))
+    adds = [[(i, foods.spoken(recipe, i, name, line) if lang != "en-IN" else name, line) for i, name, _, line in step] for step in adds]
+    called = list(dict.fromkeys(name for step in adds for _, name, _ in step))
     texts = [recipe["name"], recipe.get("before", ""), *ingredients, *missing, *[s["do"] for s in steps], *[s["look_for"] for s in steps],
              *called, DANGER, *[warning(s) for s in steps if s.get("warn_if")]]  # not returned: a pan warning must not wait for translation
     done = iter(tr_many(texts, lang))
@@ -102,7 +103,7 @@ def localise(recipe: dict, lang: str) -> dict:
     return {"id": recipe["id"], "name": name, "serves": recipe.get("serves"), "ahead": recipe.get("ahead", 0), "before": before,  # only our own recipes have these three
             "ingredients": ing, "missing": miss, "partial": partial,
             "steps": [{**s, "say": say[n], "cue": cue[n], "rises": foods.rises(recipe, s),
-                       "adds": [{"id": i, "name": called[name], "line": line} for i, name, _, line in adds[n]]} for n, s in enumerate(steps)]}
+                       "adds": [{"id": i, "name": called[name], "line": line, **({"many": True} if name in foods.MANY.get(lang, ()) else {})} for i, name, line in adds[n]]} for n, s in enumerate(steps)]}
 
 
 PLAN = """You turn a recipe or task text into JSON. Write every value in simple English. Reply with JSON only:
@@ -423,7 +424,7 @@ ELSEWHERE = ["A service did not respond. Please try again.", "This was used a lo
 def fixed_texts() -> list[str]:
     """Every English line the app can show or say that is known in advance."""
     strings = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"]
-    out = [VIEW_OK, DANGER, *strings.values(), *product_names(), *(name for name, *_ in foods.FOODS.values()), *ELSEWHERE]
+    out = [VIEW_OK, DANGER, *strings.values(), *product_names(), *(name for name, *_ in foods.FOODS.values()), foods.RAW, *ELSEWHERE]
     for r in [*store.RECIPES, *store.files()]:
         out += [r["name"], r.get("before", ""), *r["ingredients"]]
         for s in r["steps"]:
