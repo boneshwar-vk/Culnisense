@@ -9,6 +9,8 @@
 - `static/xr/kitchen.glb`: the pan, spoon and ingredients of the mixed reality page, exported from these shapes with the pan's
   radius as 1; its materials are set in `static/xr/stage.js`.
 - `pbm_tea.py`: the steel saucepan for tea and its four steps (`state(i)`, 0 to 96).
+- `tea_pans.py`: the four liquids of tea for its dish page (boiling water, black tea, froth, finished tea), rendered with `bpy` alone;
+  `tea_sheets.py` puts them into the copper pan and writes the picture sheets of `static/landing/tea/`.
 
 Put the scripts on Blender's `sys.path` (or in its temporary folder), open the file, then in the Python console:
 

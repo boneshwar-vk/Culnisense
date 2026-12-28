@@ -7,7 +7,7 @@ from html import escape
 from . import config
 
 HERE = config.ROOT / "static" / "landing"
-FILM = ("id", "parts", "again", "stages", "drain", "wet", "tone")      # what dish.js needs
+FILM = ("id", "parts", "again", "stages", "drain", "wet", "tone", "serve")      # what dish.js needs
 
 
 @lru_cache(maxsize=1)

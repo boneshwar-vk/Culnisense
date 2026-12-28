@@ -175,7 +175,7 @@ translated while you wait. Speakers are welcome to correct a line there.
 
 Plain HTML, CSS and JavaScript, no build step. `static/app.js` holds cooking and voice; `home.js`,
 `new.js`, `left.js`, `side.js`, `explore.js` (search), `pantry.js`, `reviews.js` and `credits.js` hold the pages and panels around it; `steer.js` opens them by voice; `records.js`
-keeps the history and `stock.js` the kitchen inventory in the browser. The home page and the six dish pages are in
+keeps the history and `stock.js` the kitchen inventory in the browser. The home page and the seven dish pages are in
 `static/landing/`; their words are in `dishes.json`.
 
 **Pictures and videos** are listed in `static/media.json`, by dish id: `image`; `focus` (the point that must stay in the frame); `cutout` (a see-through picture); `round` (cut to

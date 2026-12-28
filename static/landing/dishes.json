@@ -188,5 +188,28 @@
     "drain": "s2",
     "wet": 9,
     "tone": [0.7, 0.45, 0.15, 0.14]
+  },
+  "tea": {
+    "name": "Tea",
+    "description": "What goes into tea, and its four steps. Culnisense talks you through it, hands free.",
+    "parts": [
+      {"key": "water", "label": "Water", "amount": "1 cup", "step": 0, "pour": "waterfall"},
+      {"key": "tealeaves", "label": "Tea leaves", "amount": "2 tsp", "step": 1},
+      {"key": "milk", "label": "Milk", "amount": "half cup", "step": 2, "pour": "milkfall"},
+      {"key": "sugar", "label": "Sugar", "amount": "2 tsp", "step": 1}
+    ],
+    "ar": true,
+    "rest": "",
+    "steps": [
+      {"title": "Boil the water", "text": "Wait for a rolling boil.", "minutes": 3},
+      {"title": "Add tea leaves and sugar", "text": "The water turns deep brown.", "minutes": 2},
+      {"title": "Add milk and watch closely", "text": "The tea rises with froth. Do not let it reach the rim.", "minutes": 3},
+      {"title": "Simmer, turn off and strain", "text": "Lower the flame first. The tea is an even light brown.", "minutes": 2}
+    ],
+    "stages": ["s1", "s2", "s3", "bowl"],
+    "drain": "bowl",
+    "wet": 9,
+    "tone": [0.68, 0.43, 0.25, 0.3],
+    "serve": "glass"
   }
 }
