@@ -784,7 +784,7 @@ async function heard(wav, whileSpeaking) {
   if (offs !== S.offs && !['stop', 'wait'].includes(out.intent)) return;      // the voice was switched off meanwhile
   // The app fell silent when somebody began to speak. "Okay", "hmm" and its own echo change nothing: it goes on where it was (barge.js). Anything else ends its sentence.
   if (whileSpeaking && turn < S.applied && !['stop', 'wait'].includes(out.intent)) return Voice.resume();      // something said after it is being answered already
-  const verdict = whileSpeaking || late ? Barge.verdict(out.heard || '', { intent: out.intent, open: Added.asked(), saying: S.saying }) : 'stop';
+  const verdict = whileSpeaking || late ? Barge.verdict(out.heard || '', { intent: out.intent, quick: out.quick, open: Added.asked(), saying: S.saying }) : 'stop';
   if (verdict === 'echo' || (whileSpeaking && verdict === 'keep')) return void (whileSpeaking && Voice.resume());
   // A warning is heard out, unless they say stop or ask something
   if (whileSpeaking) { if (S.alarm && !['stop', 'wait', 'question', 'look'].includes(out.intent)) Voice.resume(); else Voice.stop(); }

@@ -53,6 +53,10 @@ class ArTalk(unittest.TestCase):
         self.assertEqual(sum(x == "It is rising. Lower the flame now." for x in t["rising"]), 1)
         self.assertEqual((t["stop"][1], t["still"]), (True, 0))
 
+    def test_only_a_no_takes_something_out(self):
+        w = self.out["words"]
+        self.assertEqual({t: v for t, v in w.items() if v != "water"}, {"ନା": "", "this is hot oil now": "", "I added the oil and the butter": "oil,butter"})
+
     def test_the_page_loads_the_shared_rules_first(self):
         page = (config.ROOT / "static" / "xr" / "index.html").read_text(encoding="utf-8")
         order = [page.index(f"/static/{name}") for name in ("audio.js", "chef.js", "barge.js", "xr/xr.js")]
