@@ -24,7 +24,7 @@
 .rev-form fieldset{margin:0;padding:0;border:0}
 .rev-form legend{padding:0;font-weight:var(--wb);font-size:calc(22px*var(--k));line-height:var(--lh)}
 .rev-pick{display:flex;margin-inline-start:-8px}
-.rev-pick label{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:12px;cursor:pointer}
+.rev-pick label{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:var(--r-btn);cursor:pointer}
 .rev-pick svg{width:34px;height:34px;stroke-width:1.4}
 .rev-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .rev-pick .on svg{fill:currentColor}

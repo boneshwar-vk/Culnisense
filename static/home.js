@@ -30,21 +30,22 @@ const Home = (() => {
   // On the home page itself only a dish with a photograph is named, except the first dishes to learn and one that is half cooked.
   // where: which place on the page this is, so that the same picture is used again and does not blink when the page is redrawn.
   const kept = {}, shot = id => { const m = (typeof Media === 'object' && Media || {})[id]; return m?.image && !m.cutout ? m : null; };
-  function picture(id, where) {
-    const key = where + id, m = shot(id);
-    if (!m || kept[key]) return m && vegMark(id, kept[key]);
+  // bare: without the mark, when several pictures have one mark together.
+  function picture(id, where, bare) {
+    const key = where + id, m = shot(id), mark = ph => bare ? ph : vegMark(id, ph);
+    if (!m || kept[key]) return m && mark(kept[key]);
     const ph = kept[key] = el('span', 'photo'), img = new Image();
     img.alt = ''; img.loading = 'lazy'; img.width = 800; img.height = 600; img.style.objectPosition = m.focus || '';
     img.onerror = () => ph.classList.add('lost'); img.sizes = '(min-width: 900px) 30vw, 46vw';
     if (/^\/static\/dishes\/[^/]+$/.test(m.image)) img.srcset = `${m.image.replace('dishes/', 'dishes/small/')} 720w, ${m.image} 1200w`;      // scripts/small_pictures.py
-    img.src = m.image; ph.append(img); return vegMark(id, ph);
+    img.src = m.image; ph.append(img); return mark(ph);
   }
   function ink(id) {                                          // a pen drawing from index.html
     const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
     s.setAttribute('class', 'ink ' + id); s.setAttribute('viewBox', $(id).getAttribute('viewBox')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); s.append(u);
     return s;
   }
-  const mins = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
+  const mins = takes;
   const facts = (...parts) => parts.filter(Boolean).join(', ');
   const steps = r => r.steps > 0 ? `${r.steps} ${S.t.steps}` : '';
 
@@ -110,21 +111,24 @@ const Home = (() => {
     row.append(words, leave('soft primary', S.t.resume, () => resumeChat(c.id), 'resume'));
     return row;
   }
+  const heard = () => Voice.ready && Voice.listening;         // nobody is asked to speak while nothing listens
   function how() {
-    const s = section(S.t.howit, list('steps', [S.t.how1, S.t.how2, S.t.how3].map(t => el('span', '', t))));
+    const s = section(S.t.howit, list('steps', [heard() ? S.t.how1 : S.t.tapdish, S.t.how2, S.t.how3].map(t => el('span', '', t))));
     s.className = 'how-to';
     if (demo) s.append(leave('link', S.t.trydemo, startDemo, 'demo'));
     return s;
   }
-  const time = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
-  function easy() {
-    const all = EASY.filter(shot).map(dish).filter(r => r && !r.ahead), large = all.length - all.length % 4;         // whole rows only
-    if (all.length < SMALL) all.push(...[dish('rava-kesari')].filter(Boolean));                         // its kitchen is not shown on a small page
+  const time = takes;
+  // Whole rows only, however many dishes there are: four in a row on a large page, two on a small one. Fewer than one row stand in the middle.
+  function easy(most = EASY.length, where = 'easy-') {
+    const all = EASY.filter(shot).map(dish).filter(r => r && !r.ahead).slice(0, most), rows = (n, top) => n < top ? n : n - n % top;
+    const large = rows(all.length, 4), small = Math.min(SMALL, rows(all.length, 2));
     if (!all.length) return;
-    const s = section(S.t.goodfirst, list('', all.map(r => {
-      const b = cook('withphoto', r, 'easy-'); b.replaceChildren(...[picture(r.id, 'easy-'), el('span', 'what', r.name), el('span', 'mist', time(r))].filter(Boolean)); return b;
+    const s = section(S.t.goodfirst, list('', all.slice(0, Math.max(large, small)).map(r => {
+      const b = cook('withphoto', r, where); b.replaceChildren(...[picture(r.id, where), el('span', 'what', r.name), el('span', 'mist', time(r))].filter(Boolean)); return b;
     })));
-    s.className = 'first'; [...s.lastChild.children].forEach((li, i) => { if (i >= SMALL) li.className = 'large'; else if (i >= large && large) li.className = 'small'; }); return s;
+    s.className = 'first'; s.lastChild.style.cssText = `--four:${Math.min(4, large)};--two:${Math.min(2, small)}`;
+    [...s.lastChild.children].forEach((li, i) => { li.className = i >= small ? 'large' : i >= large ? 'small' : ''; }); return s;
   }
   function ways() {                                            // the lists without a photograph above
     const own = Records.recipes().length, rest = FRONT.slice(SMALL);
@@ -156,16 +160,21 @@ const Home = (() => {
     }
     return section(S.t.plans, today, list('plans', Object.entries(PLANS).map(([k, ids]) => {
       const b = button('plan', '', () => view('plan', k), 'plan-' + k), week = el('span', 'week7'), words = el('span');
-      if (ids.every(shot)) { week.append(...ids.map(id => picture(id, k + '-'))); b.append(week); }      // the whole week in pictures, or none
+      if (ids.every(shot)) { week.append(...ids.map(id => picture(id, k + '-', true)), ...dietOf(ids)); b.append(week); }      // the whole week in pictures, or none
       b.append(words);
       words.append(el('span', 'name', S.t[k]), el('span', 'mist', inshort(ids)));
       return b;
     })));
   }
 
+  function dietOf(ids) {                                       // one mark for the whole week, like vegMark for one dish. None if a dish is not known
+    const diets = ids.map(id => dish(id)?.diet), veg = diets.every(d => d === 'vegetarian' || d === 'vegan');
+    if (!veg && !diets.some(d => d && d !== 'vegetarian' && d !== 'vegan')) return [];
+    const m = el('span', 'vm' + (veg ? '' : ' non')); m.setAttribute('role', 'img'); m.setAttribute('aria-label', `${S.t[veg ? 'weekveg' : 'weeknon'] || ''}. `); return [m];
+  }
   function inshort(ids) {                                      // how many dinners, and the shortest and the longest time on the stove
     const all = ids.map(dish).filter(Boolean), m = all.map(r => r.minutes).filter(n => n > 0), a = Math.min(...m), b = Math.max(...m);
-    return facts(`${all.length} ${S.t.dinners}`, m.length && `${a === b ? a : `${a}–${b}`} ${S.t.min}`);
+    return facts(`${all.length} ${S.t.dinners}`, m.length && `${a === b ? a : `${a}\u2060–\u2060${b}`}\u00a0${S.t.min}`);
   }
 
   // ---- own recipes: opened from the browser's copy if the server has forgotten them (see fetchRecipe) ----
@@ -185,10 +194,15 @@ const Home = (() => {
     if (stars) { const s = el('span', 'given', stars); s.setAttribute('aria-label', `${S.t.revs || ''} ${stars}`); s.setAttribute('role', 'img'); row.append(s); }
     return row.childNodes.length && row;
   }
-  function saver(r) {
-    const on = Records.isSaved(r.id), b = button('keep', '', () => Records.toggleSave(r.id), 'save-' + r.id);
+  function saver(r, act = () => Records.toggleSave(r.id)) {
+    const on = Records.isSaved(r.id), b = button('keep', '', act, 'save-' + r.id);
     b.append(symbol('i-save')); b.setAttribute('aria-pressed', on); b.title = on ? S.t.saved : S.t.save; b.setAttribute('aria-label', `${b.title}, ${r.name}`);
     return b;
+  }
+  function entry(r, where, here, act) {                        // one dish in a list: its photograph, its name and what to know about it, the bookmark
+    const words = el('div');
+    words.append(...[cook('name', r, 'open-'), el('p', 'mist', about(r)), under(r, here)].filter(Boolean));
+    return [picture(r.id, where), words, saver(r, act)];
   }
   function group() {
     if (S.arg === 'yourrecipes') return own();
@@ -202,11 +216,7 @@ const Home = (() => {
       words.append(...[el('h2', '', first.name), el('p', 'mist', about(first)), under(first, here), acts].filter(Boolean));
       lead = el('section', 'cover'); lead.append(...[picture(first.id, 'cover-'), words].filter(Boolean));
     }
-    fill($('v-group'), back(), el('h1', '', label(key)), note && el('p', 'note', note), lead, all.length ? list('lines rows wide', rows.map(r => {
-      const words = el('div');
-      words.append(...[cook('name', r, 'open-'), el('p', 'mist', about(r)), under(r, here)].filter(Boolean));
-      return [picture(r.id, 'row-'), words, saver(r)];
-    })) : el('p', 'mist', S.t.nogroup));
+    fill($('v-group'), back(), el('h1', '', label(key)), note && el('p', 'note', note), lead, all.length ? list('lines rows wide', rows.map(r => entry(r, 'row-', here))) : el('p', 'mist', S.t.nogroup));
   }
 
   // ---- one plan and its shopping list ----
@@ -221,7 +231,7 @@ const Home = (() => {
     list7.setAttribute('aria-expanded', open); acts.append(use, list7);
     fill($('v-plan'), back(), el('h1', '', S.t[key]), el('p', 'mist', S.t.planabout), list('lines week', ids.map((_, n) => {
       const r = dish(ids[(first + n) % 7]);
-      return r && [el('span', 'mist', n ? weekday(n) : `${S.t.today}, ${weekday(0)}`), cook('name', r, 'day-'), el('span', 'mist time', r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '')];
+      return r && [el('span', 'mist', n ? weekday(n) : `${S.t.today}, ${weekday(0)}`), cook('name', r, 'day-'), el('span', 'mist time', takes(r))];
     }).filter(Boolean)), acts, open && basket(ids.map((_, n) => ids[(first + n) % 7])));
   }
   async function shopping(key) {
@@ -254,9 +264,9 @@ const Home = (() => {
   for (const v of ['browse', 'group', 'plan']) $('v-' + v).classList.add('book');
   const DRAW = { browse, group, plan };
   function draw() { if (S.t && S.items && DRAW[S.view]) DRAW[S.view](); }
-  for (const e of ['c-items', 'c-view', 'c-language', 'c-record', 'c-screen', 'c-reviews']) addEventListener(e, () => {
+  for (const e of ['c-items', 'c-view', 'c-language', 'c-record', 'c-screen', 'c-reviews', 'c-ears']) addEventListener(e, () => {
     if (S.screen && S.screen !== 'home') return;               // nobody sees it while cooking; "c-screen" draws it on the way back
     draw();
   });
-  return { draw, GROUPS, label, eggs, date };
+  return { draw, GROUPS, label, eggs, date, entry, about, starters: () => easy(4, 'start-') };
 })();

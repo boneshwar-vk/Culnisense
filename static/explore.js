@@ -33,7 +33,7 @@ const Explore = (() => {
       used.add(clip.src); beside++; return film(clip);
     });
   }
-  const seen = r => !!r && !!sight(r.id), mins = r => r.minutes > 0 ? `${r.minutes} ${S.t.min}` : '';
+  const seen = r => !!r && !!sight(r.id), mins = takes;
   const protein = (r, key = 'expgprotein') => data.protein[r.id] > 0 ? `${data.protein[r.id]} ${S.t[key]}` : '';
   const shelf = key => data.shelves.find(s => s.key === key), ids = s => s.ids.map(dish).filter(Boolean);
   const label = key => shelf(key) ? S.t[shelf(key).title] : Home.label(key);
@@ -234,13 +234,15 @@ const Explore = (() => {
       n > 0 && section(S.t.dishes, plain(first), found.some(seen) && grid(found.filter(seen), new Set()), plain([...found.filter(r => !seen(r)), ...own])),
       chats.length > 0 && section(S.t.pastchats, put(el('div', 'x-lines'), chats.slice(0, 20).map(({ c, line }) => button('soft x-line x-chat', () => { keep(); view('chat', c.id); }, el('span', '', Records.dishName(c.dish, c.name)),
         el('span', 'mist', line ? cut(line.text, words[0]) : Home.date({ day: 'numeric', month: 'long' }, new Date(c.updated))))))),
-      !any && put(el('div', 'x-none'), el('p', '', S.t.nofind), button('soft primary', () => { keep(true); show('add'); }, S.t.add)), !any && data.shelves[0] && section(S.t[data.shelves[0].title], row(ids(data.shelves[0]).filter(seen), new Set()))
+      !any && put(el('div', 'x-none'), el('p', 'x-nofind', nofind()), button('soft primary', () => { keep(true); show('add'); }, S.t.add)), !any && data.shelves[0] && section(S.t[data.shelves[0].title], row(ids(data.shelves[0]).filter(seen), new Set()))
     ];
   }
   function cut(text, word) {                                  // a long line, cut at a space a little before the word
     const at = low(text).indexOf(word), from = at > 60 ? text.lastIndexOf(' ', at - 30) + 1 : 0, rest = text.slice(from);
     return (from ? '…' : '') + (rest.length > 160 ? rest.slice(0, rest.lastIndexOf(' ', 160)) + '…' : rest);
   }
+  const nofind = () => S.t[Voice.ready && Voice.listening ? 'nofind' : 'nofindtap'];                      // "or say the dish" only while somebody listens
+  addEventListener('c-ears', () => { const p = body.querySelector('.x-nofind'); if (p) p.textContent = nofind(); });
 
   // ---- the field, and what was searched for before ----
   const field = Object.assign(el('input', 'well'), { type: 'search', autocomplete: 'off', enterKeyHint: 'search', spellcheck: false, maxLength: 60 }), heading = el('h1', 'sr');
@@ -314,7 +316,7 @@ const Explore = (() => {
     const b = button('soft x-save', () => Records.toggleSave(id), icon('i-save'), el('span')); b.dataset.save = id; mark(b); return b;
   }
   function mark(b) { const on = Records.isSaved(b.dataset.save); b.setAttribute('aria-pressed', on); b.lastChild.textContent = S.t[on ? 'saved' : 'save'] || ''; }
-  const about = r => [r.minutes > 0 && `${r.minutes} ${S.t.min}`, protein(r, 'expserving'), Home.eggs(r)].filter(Boolean).join(', ');
+  const about = r => [mins(r), protein(r, 'expserving'), Home.eggs(r)].filter(Boolean).join(', ');
   function like(id) {                                        // dishes that share the most lists with this one
     const lists = [...data.shelves.map(s => s.ids), ...['breakfast', 'rice', 'curries', 'teatime', ...Kitchens.LIST.map(k => k.key)].map(k => members(k).map(r => r.id))].filter(l => l.includes(id));
     const near = r => lists.filter(l => l.includes(r.id)).length;
@@ -353,7 +355,16 @@ const Explore = (() => {
     const r = dish(clip.id), frame = put(el('div', 'x-frame'), image(clip.poster, '', 720, 1280)), s = name(el('section', 'x-reel'), r.name); s.tabIndex = -1; s.clip = clip;
     const tap = name(button('x-tap', () => { const v = frame.querySelector('video'); if (v) v.paused ? v.play().catch(() => {}) : v.pause(); }, icon('i-play')), S.t.exppause);
     vegMark(clip.id, put(frame, tap)); s.frame = frame; s.tap = tap;
-    return put(s, frame, put(el('div', 'x-words'), el('h2', '', r.name), el('p', '', [mins(r), protein(r)].filter(Boolean).join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(r.id), S.t.start), save(r.id))));
+    const words = put(el('div', 'x-words'), el('h2', '', r.name), el('p', '', [mins(r), protein(r)].filter(Boolean).join(', ')), put(el('div', 'x-acts'), button('soft primary', () => openRecipe(r.id), S.t.start), save(r.id)));
+    put(s, frame, words); edges.observe(s); edges.observe(words); frame.querySelector('img').addEventListener('load', () => corner(s)); return s;
+  }
+  // The film is seen whole, so it rarely fills its frame, and on a small screen the words lie over its lower end. The mark stands in the corner of what is seen.
+  const edges = new ResizeObserver(all => new Set(all.map(e => e.target.closest('.x-reel'))).forEach(s => s && corner(s)));
+  function corner(s) {
+    const f = s.frame, v = f.querySelector('video'), img = f.querySelector('img'), [w, h] = v?.videoWidth ? [v.videoWidth, v.videoHeight] : [img.naturalWidth, img.naturalHeight], W = f.clientWidth, H = f.clientHeight;
+    if (!w || !W) return;
+    const k = Math.min(W / w, H / h), words = s.querySelector('.x-words'), end = v?.classList.contains('wide') ? (H + h * k) / 2 : h * k, seen = getComputedStyle(words).position === 'absolute' ? Math.min(end, words.offsetTop) : end;
+    f.style.setProperty('--known', 1); f.style.setProperty('--right', (W - w * k) / 2 + 12 + 'px'); f.style.setProperty('--bottom', H - seen + 12 + 'px');
   }
   function here(s) {                                         // this one plays, the next is made ready, the rest let go of theirs
     if (strip.now === s) return; const had = strip.now; strip.now = s; const all = [...strip.children], at = all.indexOf(s);
@@ -362,7 +373,7 @@ const Explore = (() => {
       if (i !== at && (i !== at + 1 || saving())) return v && empty(v);
       if (!v) {
         v = moving(x.clip); x.frame.querySelector('img').after(v); if (i !== at) v.preload = 'auto';
-        v.onloadedmetadata = () => v.classList.toggle('wide', v.videoWidth > v.videoHeight);
+        v.onloadedmetadata = () => { v.classList.toggle('wide', v.videoWidth > v.videoHeight); corner(x); };
         v.onplaying = () => { v.classList.add('on'); x.tap.classList.remove('off'); name(x.tap, S.t.exppause); }; v.onpause = () => { x.tap.classList.add('off'); name(x.tap, S.t.expplay); };
       }
       if (i === at) { v.currentTime = 0; v.play().catch(() => x.tap.classList.add('off')); } else v.pause();
@@ -388,7 +399,7 @@ const Explore = (() => {
     [...strip.children].forEach(x => centre.observe(x)); return true;
   }
   function closeReels() {
-    centre.disconnect(); strip.querySelectorAll('video').forEach(empty); strip.now = null; strip.replaceChildren(); reel.close(); play();
+    centre.disconnect(); edges.disconnect(); strip.querySelectorAll('video').forEach(empty); strip.now = null; strip.replaceChildren(); reel.close(); play();
   }
 
   // ---- when to draw ----

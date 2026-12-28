@@ -164,7 +164,7 @@ const Pantry = (() => {
   const BAYS = 3;
   function cupboard(kind, ...inside) {
     const example = Stock.isExample() && put(el('div', 'pt-example'), el('p', '', S.t.invexample), button('link', 'clear', () => {
-      Stock.clear(); tellCook(arg(), () => S.t.invcleared, () => Stock.example()); draw(); atTop();
+      const was = Stock.clear(); tellCook(arg(), () => S.t.invcleared, () => Stock.unclear(was)); draw(); atTop();
     }, S.t.invclear));
     return put(el('div', 'cup-room'), put(el('div', 'cup ' + kind), put(el('div', 'cup-top' + (example ? ' says' : '')), example), put(el('div', 'cup-case'), ...inside), el('i', 'cup-foot')));
   }
@@ -251,24 +251,24 @@ const Pantry = (() => {
   function lasting(item) {
     const l = Stock.lasts(item); return l && l.sure && l.days != null && !Stock.state(item).out ? fill('invabout', long(l.days)) : '';
   }
-  function thing(item) {                                        // one product on its board, with its label on the edge
+  function thing(item, brief) {                                 // brief: only its name and until when, on the page about dates                                        // one product on its board, with its label on the edge
     const s = Stock.state(item), p = nearest(item), warn = ending(item), left = s.out ? start(S.t.invout) : `${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}`;
     const until = s.out ? '' : s.days != null ? `${S.t.invuseby} ${date(ahead(s.days)).replace(/ /g, '\u00a0')}` : p?.added ? fill('invboughton', date(p.added)) : '';
     const more = !warn && !s.out && s.low && start(S.t.invlow), b = button('thing-open', 'open-' + item.id, () => open('item:' + item.id),
       put(el('span', 'thing-pic'), Jars.of(item, share(item))),
-      put(el('span', 'plate' + (warn ? ' warned' : '')), put(word('b', 'pt-name', nameOf(item)), brands(item) && word('span', 'thing-brand', brands(item))), put(el('span', 'thing-is'), el('span', '', left), until && el('span', '', until)),
-        warn && sign(warn.kind), (warn || more) && el('b', 'thing-warn', warn ? warn.text : more)));
+      put(el('span', 'plate'), put(el('span', 'thing-name'), warn && [sign(warn.kind), '\u00a0'], word('b', 'pt-name', nameOf(item)), !brief && brands(item) && word('span', 'thing-brand', brands(item))),
+        !brief && put(el('span', 'thing-is'), el('span', '', left), !warn && until && el('span', '', until)), (warn || more) && el('b', 'thing-warn', warn ? warn.text : more)));
     b.setAttribute('aria-label', [warn?.text, nameOf(item), brands(item), left, until, more].filter(Boolean).join(', '));
     const li = put(el('div', 'thing' + (s.out ? ' out' : '')), b); li.setAttribute('role', 'listitem'); return li;
   }
   // Three things on every board, two on a phone, filled from the left: they stand under each other from board to board, as the nine compartments do. What is not filled stays free.
   const across = () => box.clientWidth - 40 < 520 ? 2 : 3;
   let per = 0;
-  function boards(items, none, least = BAYS, all = el('div', 'cup-in things')) {
+  function boards(items, none, least = BAYS, all = el('div', 'cup-in things'), brief = false) {
     per = across();
     const n = items.length; if (n) all.setAttribute('role', 'list');
     for (let i = 0; i < Math.max(least, Math.ceil(n / per)); i++) {
-      const line = put(el('div', 'shelf-row'), items.slice(i * per, (i + 1) * per).map((item, at) => { const t = thing(item); t.style.gridColumn = at + 1; return t; }), !n && i === 0 && put(el('div', 'bare-in'), none), el('i', 'board'));
+      const line = put(el('div', 'shelf-row'), items.slice(i * per, (i + 1) * per).map((item, at) => { const t = thing(item, brief); t.style.gridColumn = at + 1; return t; }), !n && i === 0 && put(el('div', 'bare-in'), none), el('i', 'board'));
       line.style.setProperty('--n', per); if (n) line.setAttribute('role', 'none');
       put(all, line);
     }
@@ -278,7 +278,7 @@ const Pantry = (() => {
   function firstPage() {
     const items = sorted(Stock.all().filter(wants)), rows = list => Math.ceil(list.length / across()), of = kind => items.filter(i => ending(i).kind === kind), past = of('past'), soon = of('soon'), top = () => head(title(S.t.invwatch), '', '', back());
     if (!items.length) return [top(), toldLine(), cupboard('one', boards([], el('p', 'bare-say', S.t.invcalm)))];
-    const part = (kind, name, say, list, least) => list.length > 0 && put(el('section', 'part'), put(el('div', 'rail'), put(el('h2'), sign(kind), el('span', '', name)), say && el('p', '', say)), boards(list, '', least, el('div', 'things')));
+    const part = (kind, name, say, list, least) => list.length > 0 && put(el('section', 'part'), put(el('div', 'rail'), put(el('h2'), sign(kind), el('span', '', name)), say && el('p', '', say)), boards(list, '', least, el('div', 'things'), true));
     return [top(), toldLine(), cupboard('one', put(el('div', 'cup-in'), part('past', start(S.t.invpast), S.t.invpastwhat, past, soon.length ? 1 : BAYS), part('soon', S.t.invfirst, '', soon, Math.max(1, BAYS - rows(past)))))];
   }
   function shelfPage(key) {
@@ -388,6 +388,7 @@ const Pantry = (() => {
     input.onchange = () => choose(input.files); return put(el('label', 'file ' + cls), input, el('span', '', S.t.invphoto));
   }
   function scanPage() {
+    if (scan.out) { const mine = scan; queueMicrotask(() => { if (mine === scan && here() && arg() === 'scan') answer(mine, mine.out); }); }      // after the page has been opened, not in the middle of it
     const n = scan.pics.length, hand = () => button('link', 'hand', () => { form = blank(); form.pics = scan.pics; scan = fresh(); open('add'); }, S.t.invhand);
     const top = [back(), title(S.t.invscan)];
     if (scan.reading) {
@@ -403,7 +404,12 @@ const Pantry = (() => {
     const mine = scan; mine.reading = true; draw(); atTop(); document.querySelector('main').scrollTop = 0;
     let out = null;
     try { out = await api('/api/inventory/scan', { wait: 60000, json: { images: mine.pics, lang: S.lang } }); } catch (_) {}      // no key, no credits, no network: by hand
-    if (mine !== scan || !here() || arg() !== 'scan') return;
+    if (mine !== scan) return;
+    mine.reading = false;
+    if (here() && arg() === 'scan') return answer(mine, out);
+    mine.out = out;                                            // the cook went to another page meanwhile: it waits there. Without an answer the photos and the button do
+  }
+  function answer(mine, out) {
     form = blank(); form.pics = mine.pics;
     const got = out && ['name', 'brand', 'size', 'made', 'expires', 'nutrition'].some(k => out[k]);
     form.note = !out ? 'invnoread' : got ? 'invcheckit' : 'invnothing';

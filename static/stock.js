@@ -778,6 +778,7 @@ const Stock = (() => {
 
     isExample: () => data().items.some(i => i.sample),
     // Takes away the example and keeps what the cook added. If there is no example, or with true, everything goes.
+    // What it gives back is for unclear().
     clear(everything) {
       const d = data();
       if (everything || !this.isExample()) {
@@ -786,7 +787,13 @@ const Stock = (() => {
         try { localStorage.removeItem(KEY); } catch (_) {}
         return changed();
       }
-      d.items = d.items.filter(i => !i.sample); save();
+      const was = d.items; d.items = was.filter(i => !i.sample); save();
+      return was;
+    },
+    // Brings back what clear() took away, as it was and where it stood, not a new example. What the cook has added or removed since stays so.
+    unclear(was) {
+      const d = data(), now = new Map(d.items.map(i => [i.id, i])), had = new Set(was.map(i => i.id)), later = d.items.filter(i => !had.has(i.id)), kinds = new Set(later.map(i => i.kind));
+      nowSeen(); d.items = [...was.filter(i => now.has(i.id) || (i.sample && !kinds.has(i.kind))).map(i => now.get(i.id) || i), ...later]; save();
     },
     example() {
       const d = data(), have = new Set(d.items.filter(i => !i.sample).map(i => i.kind));

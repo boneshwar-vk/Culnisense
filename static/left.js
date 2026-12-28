@@ -47,7 +47,6 @@ function chatLines(chat) {
   const clock = at => Local.clock(new Date(at));
   const running = chat => !!S.recipe && Records.current === chat;
   const stepOf = chat => `${S.t.step} ${Math.min(chat.step + 1, chat.steps || chat.step + 1)} / ${chat.steps}`;
-  const factsOf = r => r ? [r.minutes > 0 && `${r.minutes} ${S.t.min}`, r.steps > 0 && `${r.steps} ${S.t.steps}`].filter(Boolean).join(', ') : '';
 
   // ---- lists whose rows can be taken away. For six seconds the row says so and can be brought back; nothing pops up. ----
   const gone = [];                                    // {kind, id, at: place in the list, back, timer}
@@ -66,8 +65,8 @@ function chatLines(chat) {
     drop(g); later.forEach(o => o.at++); g.back(); draw();
   }
   const forget = () => { gone.forEach(g => clearTimeout(g.timer)); gone.length = 0; };
-  // items: [{id, name, sub, on}]
-  function rows(box, kind, items, { open, remove }) {
+  // items: [{id, name, sub, on}]. look: draws what stands in a row; its buttons are named here, so that the focus finds them again
+  function rows(box, kind, items, { open, remove, look }) {
     const list = [...items];
     gone.filter(g => g.kind === kind).sort((a, b) => a.at - b.at).forEach(g => list.splice(Math.min(g.at, list.length), 0, { id: g.id, gone: g }));
     if (!fresh(box, list.map(r => [r.id, r.name, r.sub, r.on, !!r.gone]))) return;
@@ -78,6 +77,10 @@ function chatLines(chat) {
         const undo = button('link', () => bringBack(r.gone), el('span', '', S.t.undo));
         undo.dataset.key = 'undo ' + r.id; row.classList.add('gone');
         return put(row, put(el('span', 'mist'), S.t.removed), undo);
+      }
+      if (look) {
+        put(row, look(r, () => takeAway(kind, r.id, at, () => remove(r)))); row.className = '';
+        row.querySelector('.name').dataset.key = 'open ' + r.id; row.querySelector('.keep').dataset.key = 'gone ' + r.id; return row;
       }
       const main = button('l-open', b => open(r, b), el('span', 'l-name', r.name), r.sub && el('span', 'mist', r.sub));
       main.dataset.key = 'open ' + r.id; if (r.on) main.setAttribute('aria-current', 'true');
@@ -98,11 +101,12 @@ function chatLines(chat) {
     ['search', 'find', () => view('search')], ['profile', 'me', () => view('profile')], ['saved', 'save', () => view('saved')],
     ['byom', 'own', () => show('add')]
   ];
+  const NAME = { byom: 'yourrecipes' };                // what a cook looks for stands first, the short word for it below
   const fold = button('quiet sq l-fold', () => panel('left', phone() ? 'off' : strip() ? 'open' : 'strip'), icon('menu'), icon('x'));
   const brand = button('l-brand', b => leave(b, () => view('browse')), 'Culnisense');
   const nav = el('nav', 'l-nav'), links = {};
   for (const [key, pic, act] of NAV) {
-    const words = put(el('span', 'l-words'), word('span', key), key === 'byom' && word('small', 'byomsub', 'mist'));
+    const words = put(el('span', 'l-words'), word('span', NAME[key] || key), key === 'byom' && word('small', 'byom', 'mist'));
     nav.append(links[key] = button('l-link', b => leave(b, act), icon(pic), words));
   }
   links.home.classList.add('l-home');
@@ -129,7 +133,7 @@ function chatLines(chat) {
     const at = S.screen === 'add' ? 'byom' : S.screen === 'home' ? { browse: 'home', new: 'newchat' }[S.view] || S.view : '';
     for (const [key] of NAV) {
       if (key === at) links[key].setAttribute('aria-current', 'page'); else links[key].removeAttribute('aria-current');
-      if (strip()) links[key].title = S.t[key] || ''; else links[key].removeAttribute('title');
+      if (strip()) links[key].title = S.t[NAME[key] || key] || ''; else links[key].removeAttribute('title');
     }
     chatsIcon.title = S.t.yourdishes || ''; chatsIcon.setAttribute('aria-label', S.t.yourdishes || '');
     const name = S.t[phone() ? 'close' : strip() ? 'unfold' : 'fold'] || '';
@@ -153,16 +157,20 @@ function chatLines(chat) {
   }
 
   // ---- saved ----
-  const savedList = el('ul', 'l-rows'), savedNone = word('p', 'nosaved', 'mist l-empty'), savedPlan = el('section', 'l-part');
-  put($('v-saved'), word('h1', 'saved'), savedNone, savedList, savedPlan);
+  const savedList = el('ul', 'lines rows wide'), savedNone = el('div', 'l-nothing'), savedSome = el('div'), savedPlan = el('section', 'l-part');
+  $('v-saved').classList.add('book');                  // the rows are those of a category, see home.js and home.css
+  put(savedNone, word('p', 'nosaved', 'mist l-empty'), button('soft primary', b => leave(b, () => view('search')), icon('find'), word('span', 'expfind')));
+  put($('v-saved'), word('h1', 'saved'), savedNone, savedSome, savedList, savedPlan);
   function savedPage() {
-    const items = Records.saved().map(id => ({ id, name: nameOf(id), sub: factsOf(S.items.find(r => r.id === id)) })).filter(r => r.name);
-    rows(savedList, 'saved', items, { open: (r, b) => leave(b, () => openRecipe(r.id)), remove: r => { Records.toggleSave(r.id); return () => Records.isSaved(r.id) || Records.toggleSave(r.id); } });
+    const items = Records.saved().map(id => S.items.find(r => r.id === id) || { id, name: nameOf(id), minutes: 0 }).filter(r => r.name).map(r => ({ ...r, sub: Home.about(r) }));
+    rows(savedList, 'saved', items, { look: (r, away) => Home.entry(r, 'saved-', '', away),
+      remove: r => { Records.toggleSave(r.id); return () => Records.isSaved(r.id) || Records.toggleSave(r.id); } });
     const plan = Records.plan(), name = plan && S.t[plan.key];
     savedPlan.hidden = !name;
     if (name && fresh(savedPlan, name, plan.from)) savedPlan.replaceChildren(el('h2', '', S.t.savedplan), put(el('ul', 'l-rows'), put(el('li', 'l-row'),
       button('l-open', b => leave(b, () => view('plan', plan.key)), el('span', 'l-name', name), el('span', 'mist', `${S.t.started}: ${day(new Date(plan.from + 'T00:00').getTime())}`)))));
     savedNone.hidden = !!name || !!savedList.children.length || !S.items.length;
+    if (fresh(savedSome, savedNone.hidden, S.items.map(r => r.name))) savedSome.replaceChildren(...[!savedNone.hidden && Home.starters()].filter(Boolean));
   }
 
   // ---- profile ----
@@ -199,15 +207,16 @@ function chatLines(chat) {
   };
   const code = Object.assign(word('a', 'srccode', 'link'), { href: 'https://github.com/boneshwar-vk/Culnisense', target: '_blank', rel: 'noopener', style: 'display:inline-flex;align-items:center' });
   const nameTitle = word('label', 'yourname'); nameTitle.htmlFor = 'myname';
+  const how1 = el('span');                             // while nothing listens nobody is asked to speak
   const who = el('p', 'l-big'), mail = el('p', 'mist'), way = button('soft', () => !Account.me || Account.me.guest ? Account.ask() : Account.leave(), el('span'));
   put($('v-profile'), word('h1', 'profile'), part('account', who, mail, way),
     put(el('section', 'l-part l-pair'), put(el('h2'), nameTitle), put(el('div'), nameField, word('p', 'namewhere', 'mist'))),
     part('mylang', heardLast, word('p', 'langfollows', 'mist')), part('cooked', cookedNone, cooked), looks,
-    part('howit', put(el('div', 'how'), word('span', 'how1'), word('span', 'how2'), word('span', 'how3'))),
+    part('howit', put(el('div', 'how'), how1, word('span', 'how2'), word('span', 'how3'))),
     part('hood', word('p', 'hoodline', 'mist'), button('link', () => hoodOpen(), word('span', 'openit')), put(el('p'), code)),
     part('ondevice', word('p', 'delwhat', 'mist'), erase, erased));
   function profilePage() {
-    const a = Account.me, guest = !a || a.guest;
+    const a = Account.me, guest = !a || a.guest; how1.textContent = S.t[Voice.ready && Voice.listening ? 'how1' : 'tapdish'];
     who.textContent = guest ? S.t.signedout : a.name || a.email; mail.textContent = guest ? '' : a.email; mail.hidden = guest; way.firstChild.textContent = guest ? S.t.signin : S.t.signout;
     if (document.activeElement !== nameField) nameField.value = Records.name();
     heardLast.textContent = (S.cfg?.languages || {})[S.lang] || new Intl.DisplayNames([Local.tag()], { type: 'language' }).of(Local.tag().slice(0, 2));
@@ -228,36 +237,18 @@ function chatLines(chat) {
   const text = Object.assign(el('textarea', 'well'), { id: 'text', rows: 6 }), dictate = word('button', 'dictate', 'soft'), make = word('button', 'make', 'soft primary');
   const langs = el('select', 'well'), dubgo = word('button', 'dub', 'soft'), dubstate = el('p', 'mist'), own = el('ul', 'l-rows');
   const file = input('file', 'file', { accept: '.txt,.md,.srt,.vtt,.pdf,.png,.jpg,.jpeg' }), dubfile = input('dubfile', 'file', { accept: 'video/*' }), rights = input('rights', 'checkbox');
+  const models = el('dl', 'l-models');
   dictate.id = 'dictate'; make.id = 'make'; langs.id = 'dublang'; dubgo.id = 'dubgo'; dubstate.id = 'dubstate'; dubstate.setAttribute('role', 'status');
-  const mine = put(el('section', 'l-part'), word('h2', 'yourrecipes'), word('p', 'ownwhere', 'mist'), own);
-  const recipePane = put(el('div', 'l-pane'),
+  const mine = put(el('section', 'l-part'), word('h2', 'dishes'), word('p', 'ownwhere', 'mist'), own);
+  // One page: first what a cook comes for, adding a recipe. What only a few look for is folded up below, the model last.
+  put($('add'), word('h1', 'yourrecipes'),
     put(el('div', 'l-field'), label('text', 'custom'), text, dictate),
     put(el('div', 'l-field'), label('file', 'file'), chooser(file)), make, mine,
     put(el('details', 'l-dub'), word('summary', 'dub'), word('p', 'dubnote', 'mist'),
       put(el('div', 'l-field'), label('dubfile', 'choosevideo'), chooser(dubfile)),
       put(el('div', 'l-field'), label('dublang', 'mylang'), langs),
-      put(el('label', 'l-opt'), rights, word('span', 'rights')), dubgo, dubstate));
-  const models = el('dl', 'l-models');
-  const modelPane = put(el('div', 'l-pane'), put(el('section'), word('h2', 'modeltoday'), models), put(el('section', 'l-part'), word('h2', 'ownmodel'), word('p', 'ownmodelno')));
-  const tabs = el('div', 'l-tabs'), panes = { recipes: recipePane, model: modelPane };
-  tabs.setAttribute('role', 'tablist');
-  function tab(key, focus) {
-    for (const k in panes) {
-      const b = $('l-tab-' + k), on = k === key;
-      b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; panes[k].hidden = !on;
-      if (on && focus) b.focus();
-    }
-  }
-  for (const k in panes) {
-    const b = word('button', k); b.id = 'l-tab-' + k; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'l-pane-' + k);
-    b.onclick = () => tab(k);
-    b.onkeydown = e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); tab(k === 'recipes' ? 'model' : 'recipes', true); } };
-    panes[k].id = 'l-pane-' + k; panes[k].setAttribute('role', 'tabpanel'); panes[k].setAttribute('aria-labelledby', b.id);
-    tabs.append(b);
-  }
-  put($('add'), word('h1', 'byomsub'), tabs, recipePane, modelPane);
-  tab('recipes');
-
+      put(el('label', 'l-opt'), rights, word('span', 'rights')), dubgo, dubstate),
+    put(el('details', 'l-dub'), put(el('summary'), word('span', 'ownmodel'), word('small', 'byom', 'mist')), word('p', 'ownmodelno'), put(el('section'), word('h3', 'modeltoday'), models)));
   function ownPage() {
     rows(own, 'own', Records.recipes().map(r => ({ id: r.id, name: nameOf(r.id, r.name), sub: Array.isArray(r.steps) && r.steps.length ? `${r.steps.length} ${S.t.steps}` : '' })), {
       open: (r, b) => leave(b, () => openRecipe(r.id)),
@@ -325,7 +316,7 @@ function chatLines(chat) {
     for (const [id, key] of [['left', 'menu'], ['trace', 'hood']]) $(id).setAttribute('aria-label', S.t[key] || '');
     calm(); modelPage(); draw();
   });
-  for (const e of ['c-view', 'c-record', 'c-items', 'c-account']) addEventListener(e, draw);
+  for (const e of ['c-view', 'c-record', 'c-items', 'c-account', 'c-ears', 'c-reviews']) addEventListener(e, draw);
   addEventListener('c-view', () => { calm(); erased.textContent = ''; });
   addEventListener('c-screen', () => {
     if (S.screen !== 'add' && Voice.capturing) endDictation();        // otherwise the microphone stays with the recipe, and "stop" is not heard

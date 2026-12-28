@@ -381,6 +381,8 @@ async function fetchRecipe(id, lang, wait) {
     return get();
   }
 }
+// How long a dish takes, for the lists of dishes: also when to begin soaking or boiling, so that nobody plans a dish of five hours for tonight.
+const takes = r => [r.minutes > 0 && `${r.minutes} ${S.t.min}`, r.ahead > 0 && (S.t[r.ahead < 90 ? 'aheadmin' : 'aheadhours'] || '').replace(/\p{Nd}+/u, r.ahead < 90 ? r.ahead : Math.round(r.ahead / 60))].filter(Boolean).join(', ');
 const minutes = steps => Math.round(steps.reduce((n, s) => n + (s.minutes || 0), 0));
 function renderRecipe() {
   $('cname').textContent = S.recipe.name;
