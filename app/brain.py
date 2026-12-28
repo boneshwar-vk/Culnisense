@@ -397,12 +397,16 @@ def find_pan(frame: str) -> dict:
     return {"box": [v / 1000 for v in box] if box else None}
 
 
+DISSOLVED = ("sugar", "sweet", "salt")  # no camera can see these once they are in: they count when shown or named
+
+
 def see_added(frame: str, items: dict[str, str]) -> dict:
     """What the cook holds up and what already lies in the pan, out of what the step still needs."""
     out = sv.see(load("eyes", "eyes_added"), "List: " + "; ".join(f"{k} = {v}" for k, v in items.items()), [frame])
     held = str(out.get("held") or "")[:80]
     which = out.get("held_id") if held and out.get("held_id") in items else "other" if held and out.get("held_id") == "other" else ""
     inside = [i for i in dict.fromkeys(v for v in out["in_pan"] if isinstance(v, str)) if i in items] if isinstance(out.get("in_pan"), list) else []
+    inside = [i for i in inside if i not in DISSOLVED]
     sure = out.get("sure") if out.get("sure") in ("high", "medium") else "low"
     if sure == "low":  # a guess is worse than asking
         which, inside = "other" if held else "", []

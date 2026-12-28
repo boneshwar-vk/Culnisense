@@ -206,7 +206,7 @@ async function spot() {                                                    // wh
     X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add'; const now = of(out.held_id);
     if (now !== undefined && !put.has(now)) {                              // known: say so once, and let it lead
       odd = 0; if (X.asking) X.asking = null; X.shown = now; if (!shownAt.has(now)) { shownAt.set(now, T()); Sound.good(); say(`That is the ${nameOf(now)}. Put it in.`); }
-    } else if (out.held_id === 'other') { if (++odd >= 2 && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
+    } else if (out.held_id === 'other') { if (++odd >= (out.sure === 'low' ? 3 : 2) && T() - lastAsk > 15) { odd = 0; lastAsk = T(); X.shown = -1; X.asking = { at: T(), held: out.held }; say(out.sure === 'high' ? `I see ${out.held}. This step does not need it. If I am wrong, tell me what it is.` : 'I cannot tell what that is. What are you adding?'); } }
     else {
       odd = 0; if (X.shown >= 0 && T() - shownAt.get(X.shown) > 1) mark(X.shown);      // it was shown over the pan and now the hand is empty
     }
@@ -483,7 +483,7 @@ async function watch() {
     under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + out.warning : ''}`, performance.now() - sentAt, frame);
     if (at !== X.beat && !out.warning) return;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
-    if (out.warning) { ready = 0; if (!X.warn || X.warn.stir || Date.now() - X.warn.at > 15000) { X.warn = { text: out.say || 'Something looks wrong. Turn off the flame.', low: 'Turn the flame off first', at: Date.now() }; say(out.say, { urgent: true, english: out.say_lang === 'en-IN' && X.lang !== 'en-IN' }); } return; }
+    if (out.warning) { ready = b.rise && out.listed && out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && X.warn && Date.now() - X.warn.at > 5000) { X.good = T(); return enter(X.beat + 1); } if (!X.warn || X.warn.stir || Date.now() - X.warn.at > 15000) { X.warn = { text: out.say || 'Something looks wrong. Turn off the flame.', low: 'Turn the flame off first', at: Date.now() }; say(out.say, { urgent: true, english: out.say_lang === 'en-IN' && X.lang !== 'en-IN' }); } return; }
     ready = b.look && out.status === 'ready' ? ready + 1 : 0;              // two sure looks in a row, as in the app
     if (ready >= 2) { X.good = T(); Sound.good(); enter(X.beat + 1); }
   } catch (e) { ready = 0; X.watching = e.status === 402 ? 'Not watching: no credit left. Watch it yourself.' : 'Not watching: no connection. Watch it yourself.'; }
