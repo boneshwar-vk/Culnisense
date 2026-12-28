@@ -81,6 +81,7 @@ const Voice = (() => {
         if (mine !== generation) return;
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
         const buffer = await ctx.decodeAudioData(bytes.buffer);
+        if (mine !== generation) return;               // "stop" came while the clip was unpacked
         await new Promise(done => {
           const s = ctx.createBufferSource(); s.buffer = buffer; s.connect(ctx.destination);
           s.onended = () => { if (playing === s) playing = null; tellMeter(); done(); };

@@ -3,7 +3,7 @@ const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', rec
   frames: [], first: null, hits: 0, misses: 0, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, offs: 0, turn: 0, applied: 0, alerted: 0, unseen: 0, refound: 0, alarm: null, opening: null,
   shots: [], eyes: null, talk: [], lines: {}, ready: null, clip: null, settle: 0,
   view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, swap: false, kept: {},
-  stepStart: 0, timedUp: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
+  stepStart: 0, cooked: 0, tick: 0, timedUp: false, over: 0, eased: 0, nocam: false, refused: false, stream: null, fileVideo: false, warned: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const atStove = () => S.screen === 'cooking' && !S.finished;       // only there an error is also about the pan
@@ -79,9 +79,9 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
     if (urgent) { S.alarm = clip; clip.then(() => { if (S.alarm === clip) S.alarm = null; }); }
     return true;
   } catch (e) {
-    if (!(S.screen === 'cooking' && S.sight && S.sight.lost)) notice(e.message);       // the headline says it already
+    if (!(S.screen === 'cooking' && S.sight && S.sight.lost)) notice(e.status >= 500 ? S.t.mute : e.message);       // the headline says it already
     if (run !== S.run) return;
-    if (urgent) return void (S.paused || Voice.alarm());                     // a warning is heard even when speech fails
+    if (urgent) return void (S.paused || Voice.alarm());                     // a warning is heard even when speech fails: beeps again
     const clip = S.kept[text] || S.kept[spare];                // rather in another language than not at all
     if (clip && stops === S.stops) { Records.line('app', text); S.clip = Voice.play(clip); }
   }
@@ -249,6 +249,7 @@ function layout() {
   if (!phone && w < 1000 && left === 'open' && right === 'open') right = 'strip';      // both would squeeze the middle
   if (phone) for (const side of ['left', 'right']) if (document.body.dataset[side] === 'open' && { left, right }[side] !== 'open') giveBack($(side), $('open' + side));
   Object.assign(document.body.dataset, { size, left, right, dish: about ? 'yes' : 'no' });
+  document.querySelector('main').inert = phone && (left === 'open' || right === 'open');      // it lies under the drawer
   if (was !== [left, right, size].join()) tell('panel');
 }
 function panel(side, state) {
@@ -258,6 +259,7 @@ function panel(side, state) {
   if (phone && state === 'open') closeTalk();
   if (room() < 1000 && state === 'open') pick[side === 'left' ? 'right' : 'left'] = phone ? 'off' : 'strip';      // both would squeeze the middle
   pick[side] = state; layout();
+  if (phone && state === 'open') setTimeout(() => { if (document.body.dataset[side] === 'open') [...$(side).querySelectorAll('button,a[href],input')].find(b => b.offsetParent)?.focus({ preventScroll: true }); }, 60);      // it has to be seen before it can take the focus
 }
 function shut() {                                    // closes what lies over the page
   if (document.body.dataset.size === 'phone') { pick.left = pick.right = 'off'; layout(); }
@@ -349,7 +351,7 @@ async function loadLanguage(code) {
   S.lang = code; S.t = strings; document.documentElement.lang = code.slice(0, 2).replace('od', 'or');       // Odia is "od" for the voice, "or" for a browser
   $('tip').textContent = ''; notice(''); painted = ''; showHeard(); setMic(); showSight();
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
-  if (S.recipe) { S.recipe = recipe; renderRecipe(); if (S.screen === 'cooking') renderStep(); prepare(S.step); prepare(S.step + 1); keepClips(); }
+  if (S.recipe) { S.recipe = recipe; renderRecipe(); if (S.screen === 'cooking') { renderStep(); if (S.timedUp) showJust(); } prepare(S.step); prepare(S.step + 1); keepClips(); }
   showLast(); tell('language');
   loadList();                           // not waited for, so an answer is never held up by the recipe list
 }
@@ -413,20 +415,27 @@ $('savedish').onclick = () => { Records.toggleSave(S.recipe.id); showSaved(); };
 function moreBelow() { const w = $('words'); w.classList.toggle('more', S.screen === 'confirm' && w.scrollHeight - w.scrollTop - w.clientHeight > 12); }
 $('words').addEventListener('scroll', moreBelow, { passive: true });
 { const o = new ResizeObserver(moreBelow); o.observe($('words')); o.observe($('confirm')); }
-async function openRecipe(id, loading, { chat = null, stay = false, interrupt = true, demo = false } = {}) {       // stay: on the recipe page, although the dish was begun
-  const lang = S.lang, mine = S.opening = {};
+// What was tapped last breathes while its dish is on the way, so nobody taps twice.
+let tapped = null; document.addEventListener('click', e => { tapped = e.target.closest?.('button,a') || null; }, true);
+function working() {
+  const b = tapped; tapped = null; const t = setTimeout(() => { b?.classList.add('coming'); b?.setAttribute('aria-busy', true); }, 120);
+  return () => { clearTimeout(t); b?.classList.remove('coming'); b?.removeAttribute('aria-busy'); };
+}
+async function openRecipe(id, loading, { chat = null, stay = false, interrupt = true, demo = false, after = null } = {}) {       // stay: on the recipe page, although the dish was begun. after: what is said before the ingredients
+  const lang = S.lang, mine = S.opening = {}, there = working();
   try {
     const recipe = await (loading || fetchRecipe(id, lang));
     if (mine !== S.opening) return;                 // another dish was picked meanwhile
-    if (lang !== S.lang) return openRecipe(id, null, { chat, stay, interrupt, demo });     // the language changed while this was loading
+    if (lang !== S.lang) return openRecipe(id, null, { chat, stay, interrupt, demo, after });     // the language changed while this was loading
     if (S.demo && !demo) stopCamera();               // a real dish is never judged by the sample video
     S.recipe = recipe; S.step = S.from = chat ? Math.min(chat.step, recipe.steps.length - 1) : 0; S.finished = false; S.snaps = []; S.swap = false; lostPhoto = '';
     Object.assign(S, { said: null }); showHeard();
     if (chat) Records.open(chat.id); else Records.begin({ dish: id, name: recipe.name, lang, steps: recipe.steps.length });
   } catch (e) { return mine === S.opening && notice(e.status === 404 ? S.t.notfound : e.message); }
+  finally { there(); }
   renderRecipe(); prepare(S.from);
   if (chat && !stay) return goCamera();                       // carry on where it was left
-  show('confirm');
+  show('confirm'); await after; if (mine !== S.opening || S.screen !== 'confirm') return;
   say(`${S.recipe.name}. ${S.t.ingredients}: ${S.recipe.ingredients.join(', ')}. ${S.recipe.steps.length} ${S.t.steps}. ${S.t.saystart}`, { interrupt });
 }
 function resumeChat(id) { const chat = Records.get(id); if (chat) openRecipe(chat.dish, null, { chat }); }
@@ -439,10 +448,16 @@ async function startCamera(quiet) {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
     if (S.stream || S.fileVideo || (run !== S.run && !['camera', 'cooking'].includes(S.screen))) return stream.getTracks().forEach(t => t.stop());     // no longer needed
-    S.stream = stream; $('video').srcObject = stream; await $('video').play();
-  } catch (e) { if (!quiet) sayKey('noview'); }
-  finally { S.starting = false; }
+    S.nocam = S.refused = false; S.stream = stream; $('video').srcObject = stream; await $('video').play();
+  } catch (e) {
+    S.refused = ['NotAllowedError', 'SecurityError'].includes(e.name); S.nocam = S.refused || e.name === 'NotFoundError' || !navigator.mediaDevices;
+    if (!quiet) { S.unseen = Date.now(); sayKey(S.nocam ? 'nocam' : 'noview'); }
+  } finally { S.starting = false; showCam(); }
 }
+// Without a camera one still cooks: the step stays large, and a button asks for the camera once more.
+function showCam() { document.body.classList.toggle('nocam', S.nocam); $('camon').hidden = !S.nocam; painted = ''; setMic(); }
+$('camon').onclick = () => S.screen === 'camera' ? goCamera() : startCamera();
+navigator.permissions?.query({ name: 'camera' }).then(p => { p.onchange = () => { if (p.state === 'granted') { S.refused = false; if (['camera', 'cooking'].includes(S.screen)) startCamera(true); } }; }, () => {});      // allowed later, in the browser's own settings
 function stopCamera() {
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
   S.stream = null; S.fileVideo = false; S.demo = null; S.demoPart = null; $('video').srcObject = null; $('video').removeAttribute('src');
@@ -517,7 +532,7 @@ function showSight(out = S.sight) {
   if (S.paused && S.screen === 'cooking' && !S.finished) out = { held: true };
   const kind = !out ? 'watch' : out.held || out.lost ? 'unsure' : out.off ? 'unsure' : out.warning ? 'warn' : out.status === 'not_yet' ? 'not_yet' : out.status === 'ready' ? 'ready'
     : out.view === 'ok' ? 'watch' : 'unsure';
-  const text = out && out.held ? S.t.notwatching : out && out.lost ? out.lost : out && out.off ? S.t.noview : { watch: S.t.watch, warn: S.t.watch, not_yet: S.t.no, ready: S.t.ready, unsure: S.t.cant }[kind];
+  const text = out && out.held ? S.t.notwatching : out && out.lost ? out.lost : out && out.off ? S.nocam ? S.t.nocam : S.t.noview : { watch: S.t.watch, warn: S.t.watch, not_yet: S.t.no, ready: S.t.ready, unsure: S.t.cant }[kind];
   const seen = out && out.seen && S.lang === 'en-IN' ? out.seen : '';
   // When nobody watches the pan, that is the headline, and the step becomes the small print.
   const blind = out && !S.finished && (out.held || out.lost || out.off);
@@ -526,12 +541,29 @@ function showSight(out = S.sight) {
   const words = kind === 'warn' && seen ? seen : text || '';
   $('sees').replaceChildren(...['not_yet', 'ready'].includes(kind) ? [el('b', '', text), ...(kind === 'not_yet' && seen ? [el('span', '', seen)] : [])] : words ? [el('span', '', words)] : []);
 }
+let shown;
+// The line above the step: that the camera moved on by itself, for a few seconds, or that the time is up, until the next step.
+function showJust(text = '') {
+  clearTimeout(shown); const up = !text && S.timedUp && !S.finished;
+  $('just').textContent = text || (up ? S.t.timeup : ''); $('just').hidden = !(text || up); $('just').classList.toggle('up', up);
+  if (text) shown = setTimeout(showJust, 6000);
+}
+// The step as large as its place allows, so that it is read from a metre away: the words shrink before they have to be scrolled.
+const FITS = [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1, .92, .85];
+function fit() {
+  const box = $('words'), mid = $('mid'); if (S.screen !== 'cooking' || !box.clientHeight) return;
+  for (const [n, f] of FITS.entries()) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', n > 5); if (box.scrollHeight <= box.clientHeight + 1) return; }
+}
+let fitting; const refit = () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fit); };
+new MutationObserver(refit).observe($('words'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+{ let was = ''; new ResizeObserver(() => { const now = $('mid').clientWidth + '|' + $('mid').clientHeight; if (now !== was) { was = now; refit(); } }).observe($('mid')); }
+addEventListener('c-screen', refit); document.fonts?.addEventListener?.('loadingdone', refit);
 function renderStep() {
   tell('step');
   $('bar').replaceChildren(...S.recipe.steps.map((_, i) => el('i', S.finished || i < S.step ? 'done' : i === S.step ? 'now' : '', '')));
-  $('now').classList.toggle('long', !S.finished && S.recipe.steps[S.step].say.length > 58);
   if (S.finished) { $('now').textContent = S.t.done; return; }
-  $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
+  const mins = Math.round(S.recipe.steps[S.step].minutes || 0);
+  $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`; $('stepmin').textContent = mins ? (S.t.about || '').replace(/\p{Nd}+/u, mins) : '';
   $('now').textContent = S.recipe.steps[S.step].say;
   $('warnstep').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('cuetext').textContent = S.recipe.steps[S.step].cue || ''; $('cue').hidden = !S.recipe.steps[S.step].cue;
@@ -556,7 +588,7 @@ async function startDemo() {
   try {
     const demo = await (await fetch('/static/demo/tea.json')).json();
     if (mine !== S.opening) return;                  // something else was opened meanwhile
-    stopCamera(); S.fileVideo = true; S.demo = demo;
+    stopCamera(); S.fileVideo = true; S.demo = demo; S.nocam = false; showCam();
     const v = $('video'); v.loop = false; v.src = demo.video;
     demoPart(demo.check);
     await openRecipe(demo.recipe, null, { demo: true });
@@ -578,8 +610,8 @@ function startStep(i, words = '') {
   shut(); S.opening = null;                          // a dish that is still loading must not replace this one
   if (S.demo) demoPart(S.demo.steps[Math.min(i, S.demo.steps.length - 1)]);
   S.run++; S.step = i; S.frames = []; S.first = null; S.eyes = null; S.ready = null; S.hits = 0; S.misses = 0; S.paused = false;
-  S.stepStart = Date.now(); S.timedUp = false; S.warned = 0; S.alerted = 0; S.finished = false;
-  $('unsure').hidden = true; $('warn').hidden = true; $('just').hidden = true;
+  S.stepStart = S.tick = Date.now(); S.cooked = 0; S.timedUp = false; S.warned = 0; S.alerted = 0; S.finished = false;
+  $('unsure').hidden = true; $('warn').hidden = true; showJust();
   show('cooking'); if (document.activeElement !== document.body && !document.activeElement.offsetParent) $('stop').focus({ preventScroll: true });
   renderStep(); showSight(null); Voice.stop(); Records.step(i);
   // The food can look done before the cook has even heard the step, so "ready" counts only a little after it was spoken.
@@ -589,7 +621,6 @@ function startStep(i, words = '') {
 }
 // During a warning, "repeat" means the warning.
 function again() { return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(line(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
-let shown;
 function nextStep(words = '', seen = false) {
   if (!S.recipe || S.finished) return;
   const from = S.step, last = S.frames[S.frames.length - 1];
@@ -597,29 +628,32 @@ function nextStep(words = '', seen = false) {
   if (S.step + 1 < S.recipe.steps.length) {
     startStep(S.step + 1, words);
     if (seen) {                                      // the camera moved on by itself, so say on screen why the step changed
-      $('just').textContent = `${S.t.step} ${from + 1}: ${S.t.ready}`; $('just').hidden = false;
-      clearTimeout(shown); shown = setTimeout(() => $('just').hidden = true, 6000);
+      showJust(`${S.t.step} ${from + 1}: ${S.t.ready}`);
     }
     return;
   }
-  learn(S.recipe.id); Records.finish(); closeTalk();
+  learn(S.recipe.id); Records.finish(); closeTalk(); stopCamera(); S.over = Date.now();
   S.run++; S.paused = true; S.finished = true; $('cue').hidden = true; $('unsure').hidden = true; $('warn').hidden = true; $('just').hidden = true;
   notice(''); renderStep(); setMic(); sayKey('done', { interrupt: true });
   if (document.activeElement !== document.body && !document.activeElement.offsetParent) $('again').focus({ preventScroll: true });
 }
 
 async function watch() {                             // one check at a time, so delays never pile up
-  if (S.screen !== 'cooking' || S.paused || S.finished || S.busy || !S.recipe) return;
+  const now = Date.now(), cooking = S.screen === 'cooking' && !S.paused && !S.finished && !!S.recipe;
+  if (cooking) S.cooked += now - S.tick;             // a pause does not count
+  S.tick = now;
+  if (!cooking) return;
   const step = S.recipe.steps[S.step], run = S.run, lang = S.lang;
-  if (step.minutes && !S.timedUp && Date.now() - S.stepStart > step.minutes * 60000 * (step.look_for ? 1.5 : 1)) {
-    S.timedUp = true; sayKey('timeup');
+  if (step.minutes && !S.timedUp && S.cooked > step.minutes * 60000 * (step.look_for ? 1.5 : 1)) {
+    S.timedUp = true; showJust(); sayKey('timeup');
   }
+  if (S.busy || now < S.eased) return;
   const frame = grab();
   if (!frame) {
     showSight({ off: true }); S.misses = 0; $('unsure').hidden = true;
-    if (!armed) notice($('warn').hidden ? '' : S.t.noview);
-    if (Date.now() - S.unseen > 30000) { S.unseen = Date.now(); sayKey('noview'); }
-    startCamera(true);                               // it may be back
+    if (!armed) notice($('warn').hidden ? '' : S.nocam ? S.t.nocam : S.t.noview);
+    if (Date.now() - S.unseen > (S.nocam && S.unseen ? Infinity : 30000)) { S.unseen = Date.now(); sayKey(S.nocam ? 'nocam' : 'noview'); }
+    if (!S.refused) startCamera(true);               // it may be back. Whoever said no is not asked again; a button on the page does that
     return;
   }
   S.unseen = 0;
@@ -633,11 +667,13 @@ async function watch() {                             // one check at a time, so 
     if (!armed) notice('');
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
-    $('warn').hidden = !out.warning; if (out.warning) { $('warntext').textContent = out.say; S.warnLang = out.say_lang; }
+    // A warning goes when the pan is seen clearly and the danger is over. A cloud of steam or a hand before the camera does not take it away.
+    if (out.warning || out.view === 'ok') $('warn').hidden = !out.warning;
+    if (out.warning) { $('warntext').textContent = out.say; S.warnLang = out.say_lang; }
     if (out.warning) { clearWay(); tell('warning'); document.querySelector('main').scrollTop = 0; }       // nothing may cover a warning
     let warned = null;
     if (out.warning && Date.now() - S.alerted > 15000) {
-      S.alerted = Date.now();
+      S.alerted = Date.now(); Voice.alarm();         // the beeps need no network, so they are heard at once; the words follow as soon as they are there
       warned = say(out.say, { interrupt: true, urgent: true, lang: out.say_lang }).then(ok => { if (!ok) S.alerted = 0; });   // not heard: warn again
     }
     // Tea is done just as it threatens to boil over, so the danger a step is known for does not undo "ready".
@@ -661,9 +697,10 @@ async function watch() {                             // one check at a time, so 
     }
     if (run !== S.run || S.paused) return;
     S.misses = 0; $('unsure').hidden = true;
-    const why = e.status === 402 ? S.t.nocredit : S.t.watchself;
+    if (e.status === 429) S.eased = Date.now() + 12000;           // many cooks at once: look less often, and say so
+    const why = e.status === 402 ? S.t.nocredit : e.status === 429 ? S.t.seldom : S.t.watchself;
     showSight({ lost: why }); if (!armed) notice($('warn').hidden ? '' : why);      // a warning stays until a check says otherwise
-    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); sayKey(e.status === 402 ? 'nocredit' : 'offline'); }
+    if (Date.now() - S.warned > 30000) { S.warned = Date.now(); sayKey(e.status === 402 ? 'nocredit' : e.status === 429 ? 'seldom' : 'offline'); }
   } finally { S.busy = false; }
 }
 
@@ -722,6 +759,8 @@ async function heard(wav, whileSpeaking) {
   if (i === 'resume' && S.finished && S.screen === 'cooking') return;
   if (i === 'resume') { S.paused = false; S.alerted = 0; }              // watch the pan again at once
   if (i === 'open') return Steer.open(out.place, ready, turn, out.asks ? out.heard : '');
+  if (i === 'next' && S.screen === 'confirm') return goCamera();            // on from the recipe, and on from the view of the pan
+  if (i === 'next' && S.screen === 'camera') return startStep(S.from);
   if (S.screen !== 'cooking' && (i === 'previous' || i === 'next')) return Steer.turn(i);
   if (S.screen === 'home' && (i === 'start' || i === 'resume')) return Steer.start(i);
   if (S.finished && S.screen === 'cooking') {        // the dish is done: the step before is the last one, and "start" cooks it again
@@ -761,9 +800,9 @@ async function heard(wav, whileSpeaking) {
   let reply = out.reply;
   if (i === 'look') {
     const frame = await closeUp();
-    if (!frame) { if (['camera', 'cooking'].includes(S.screen)) await startCamera(); return sayKey('noview'); }      // elsewhere nobody would see that the camera is on
+    if (!frame) { if (['camera', 'cooking'].includes(S.screen) && !S.finished) await startCamera(); return sayKey(S.nocam ? 'nocam' : 'noview'); }      // elsewhere nobody would see that the camera is on
     try { reply = (await api('/api/look', { json: { lang, question: out.heard, frames: [frame], recipe_id: S.recipe ? S.recipe.id : '', step: S.step } })).reply; }
-    catch (e) { return notice(e.message); }
+    catch (e) { notice(e.message); return void say(e.message, { interrupt: true, spare: '#offline' }); }      // they asked aloud, so they are answered aloud
     if (stops !== S.stops || turn < S.applied || left()) return;
   }
   if (reply) { Records.line('app', reply); say(reply, { interrupt: true, lang, turn, logged: true }); }
@@ -792,7 +831,7 @@ function hoodOpen() { shut(); hood(true); $('closehood').focus(); }
 $('closehood').onclick = () => hood(false);
 
 // ---- buttons ----
-document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (Date.now() - S.over > 1200) show(b.dataset.go); });      // the second of two quick taps on Next must not close the finished dish
 $('back').onclick = () => go($('back'), () => Way.back());
 $('toback').onclick = () => Way.back();
 document.querySelector('.top').addEventListener('click', e => { if (S.screen === 'home' && e.target.closest('#back')) { e.stopImmediatePropagation(); Way.back(); } }, true);      // before any page has its own idea of Back
@@ -807,7 +846,7 @@ document.querySelector('main').addEventListener('scroll', e => {      // on a ph
 }, { passive: true });
 $('mid').addEventListener('click', e => {             // a tap beside an open drawer only closes it
   const d = document.body.dataset;
-  if (d.size === 'phone' && (d.left === 'open' || d.right === 'open') && e.target.closest('main, .top')) { e.stopPropagation(); e.preventDefault(); shut(); }
+  if (d.size === 'phone' && (d.left === 'open' || d.right === 'open') && (e.target === $('mid') || e.target.closest('main, .top'))) { e.stopPropagation(); e.preventDefault(); shut(); }
 }, true);
 new ResizeObserver(() => {                           // how far up the drawers must stop, so that Stop stays in reach
   const page = document.querySelector('main').getBoundingClientRect().bottom;
@@ -827,12 +866,12 @@ $('no').onclick = () => { S.misses = 0; $('unsure').hidden = true; };
 $('repeat').onclick = again;
 $('sample').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
-  stopCamera(); S.fileVideo = true;
+  stopCamera(); S.fileVideo = true; S.nocam = false; showCam();
   $('video').src = URL.createObjectURL(file); $('video').loop = true; await $('video').play();
 };
 $('begin').onclick = async () => {
   if (S.begun) return; S.begun = true;
-  const open = () => { $('begin').hidden = true; };
+  const open = () => { $('begin').hidden = true; $('app').inert = !$('signin').hidden; arrive(); };
   if (S.t.what) open(); else booted.then(open);
   Voice.wake(meter).catch(() => {}); const deaf = await Ears.start();
   const awake = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
@@ -841,11 +880,12 @@ $('begin').onclick = async () => {
   const link = new URLSearchParams(location.search), asked = decodeURIComponent(location.pathname.split('/')[2] || '') || link.get('dish'), page = link.get('open');      // a shared link opens its dish; the menu of the home page opens a page
   const was = Way.resume();                          // after a reload: where the cook was
   if (!was && ['search', 'saved', 'inventory', 'profile'].includes(page)) view(page);
-  if (!was && asked) Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]).then(() => { if (S.screen === 'home' && !S.opening) openRecipe(asked, null, { interrupt: false }); });
+  if (!was && asked) openRecipe(asked, null, { interrupt: false, after: Promise.race([sayKey('safety', { logged: true }), new Promise(r => setTimeout(r, 4000))]) });
   else if (!Voice.listening) say(`${S.t.chef} ${S.t.chefhow}`, { logged: true }).then(() => S.screen === 'home' && !S.opening && !Voice.listening && sayKey('safety', { logged: true }));      // by touch: the chef says hello, and asks for nothing
   else sayKey('safety', { logged: true }).then(() => S.screen === 'home' && !S.opening && sayKey('say', { logged: true }));
 };
 
+$('app').inert = !$('begin').hidden;                   // behind the start page nothing can be reached
 const booted = (async () => {
   const pause = () => { $('begin').querySelector('.lead').textContent = 'Waiting for the server…'; return new Promise(r => setTimeout(r, 3000)); };
   while (!S.cfg) await api('/api/config', { wait: 60000 }).then(c => { S.cfg = c; }, pause);      // a free server needs a moment to wake up
@@ -854,6 +894,7 @@ const booted = (async () => {
   layout(); setView('browse');
   // The language of the last visit, so that a dish on the stove goes on in it after a reload. The next words can change it as always.
   let tongue; try { tongue = localStorage.getItem('culnisense.lang'); } catch {}
+  tongue ||= (navigator.language || '').slice(0, 2).toLowerCase().replace(/^or$/, 'od') + '-IN';      // the first visit: the language of the phone
   if (/^(hi|mr|ta|te|kn|ml|bn|gu|pa|od)-IN$/.test(tongue)) S.lang = tongue;
   while (!S.t.what) { await setLanguage(S.lang); if (!S.t.what) await pause(); }
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');

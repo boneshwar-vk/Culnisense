@@ -72,8 +72,9 @@ const Steer = (() => {
     if (name === 'inventory' && asks && arg !== 'scan') {
       if (ready) { await Promise.race([ready, new Promise(r => setTimeout(r, MAX_WAIT))]); if (mine !== turn) return; }      // the products are looked up by their names in this language
       const { items, none } = Stock.asked(asks, arg && arg !== 'first' ? arg : '');
+      items.push(...Stock.asked(asks, '').items.filter(i => items.length && !items.includes(i)).slice(0, 4 - items.length));      // "milk and rice" stand on two shelves
       if (items.length === 1) place = 'inventory:' + (arg = 'item:' + items[0].id);
-      answer = [...(items.length > 1 ? items.map(i => Pantry.say('item:' + i.id)) : []), ...none.map(n => `${n}: ${S.t.invnot}.`)].join(' ');
+      answer = [...(items.length > 1 || none.length ? items.map(i => Pantry.say('item:' + i.id)) : []), ...none.map(n => `${n}: ${S.t.invnot}.`)].join(' ');
     }
     if (name === 'inventory') {
       if (arg && arg !== 'scan' && !(S.screen === 'home' && S.view === 'inventory')) {      // from another page: first the whole cupboard opens, then the shelf that was asked for

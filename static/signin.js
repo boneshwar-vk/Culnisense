@@ -6,7 +6,7 @@ const Account = (() => {
   const page = $('signin'); let me = read();
   const keep = a => { me = a; try { a ? localStorage.setItem(KEY, JSON.stringify(a)) : localStorage.removeItem(KEY); } catch (_) {} };
   const say = key => { $('signsay').textContent = key ? S.t[key] : ''; };
-  const show = on => { page.hidden = !on; $('app').inert = $('begin').inert = on; };
+  const show = on => { page.hidden = !on; $('begin').inert = on; $('app').inert = on || !$('begin').hidden; };
 
   function enter(a) {
     keep(a); if (a.name && !Records.name()) Records.setName(a.name.slice(0, 60));
