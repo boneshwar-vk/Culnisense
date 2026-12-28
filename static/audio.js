@@ -113,7 +113,7 @@ const Voice = (() => {
   function goOnIn(wait) { clearTimeout(timer); timer = setTimeout(goOn, wait); }
   function sent(wav, during) {
     const mine = generation; open++; goOnIn(PATIENCE);      // no connection, or a page that forgets
-    const end = () => { open--; if (mine === generation && !open) goOn(); };
+    const end = () => { if (mine === generation && !--open) goOn(); };
     Promise.resolve(onSpeech(wav, during)).then(end, end);
   }
   function resume() { if (open < 2) goOn(); }          // with two sentences open, the second one decides
@@ -125,7 +125,7 @@ const Voice = (() => {
   function hearing() { if (mic) mic.getAudioTracks().forEach(t => { t.enabled = on || capture !== null; }); }
 
   function stop() {
-    generation++; clearTimeout(timer); const s = playing, c = clip; playing = clip = null; queue = Promise.resolve();
+    generation++; open = 0; clearTimeout(timer); const s = playing, c = clip; playing = clip = null; queue = Promise.resolve();
     if (s) try { s.stop(); } catch (_) {}
     if (c) { tellMeter(); c.done(); }
   }
