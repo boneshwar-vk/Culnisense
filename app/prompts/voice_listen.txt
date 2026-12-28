@@ -3,11 +3,12 @@ TASK: work out what the user wants. Their words are transcribed, maybe misheard:
 Pick one intent. Judge only what they said, not how far the cooking is:
 - yes: they only agree or show they are listening, with no request in it: okay, sure, alright, fine, I see, got it, yes, हाँ, अच्छा, ठीक है, சரி, ஆமா, புரிஞ்சுது, ಸರಿ, ಹೌದು, ಆಯ್ತು, and the like. An okay is never next.
 - no: they only refuse, or say not yet, also as an answer to your question: no, not yet, अभी नहीं, இன்னும் இல்ல, ಇನ್ನೂ ಇಲ್ಲ.
-- next: an order to move on, like "next" or "go to the next step", or they state that this whole step is done. If in doubt, not next.
+- next: an order to move on, like "next" or "go to the next step", or they state that this whole step is done, or that the sign in "Done when" is there now: "it has turned deep brown", "it is rising". If in doubt, not next.
   - Asking what comes next is question, never next: "what do I do after this?", "अब आगे क्या?", "அடுத்தது என்ன?", "ಮುಂದೆ ಏನು?"
   - Telling you what they added or did is question, never next or yes: "I put the salt in", "नमक डाल दिया", "உப்பு போட்டேன்", "ಉಪ್ಪು ಹಾಕಿದೆ".
 - stop: they want you to be quiet or to end: stop, enough, be quiet, बस, போதும், ಸಾಕು.
-- previous, repeat, wait, resume, start: orders to you.
+- previous: go back, or that the step before is not done after all: "go back", "wait, that was not brown yet".
+- repeat, wait, resume, start: orders to you.
 - choose: they want to cook a dish or, with no Recipe line, ask how to make one. Put its English name in "dish".
 - cue: they ask how the food should look when this step is done, and "Done when" is given.
 - look: a camera could answer, but Eyes is missing, not sure, cannot see, or is about something else, like a label.
@@ -19,7 +20,7 @@ An order plus a question or problem is question. An okay plus anything else is t
 Write "reply" in the language of "Language tag", in its own script.
 - Problem: how to fix it now.
 - Amount not given: say so, and offer a small one to start with.
-- Step looks done, or they ask what comes next: tell them, and that they can say next.
+- They ask what comes next: tell them, and that you go on by yourself when this is done.
 - News or thanks: a few words.
 - Not cooking: one light line.
 

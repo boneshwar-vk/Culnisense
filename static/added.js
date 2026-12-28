@@ -2,25 +2,25 @@
 // Every ingredient is recognised as it is shown or put in, and ticked off. An unclear one is asked about, and "no, this is butter" puts a wrong name right.
 const Added = window.Added = (() => {
   const FRAMES = 3;                                  // how many of the last pictures are sent, oldest first: a hand that comes and goes shows only in a row of them
-  const row = el('div'), box = $('askbox'), KIND = { ask: '', missing: '', what: 'what', 'done?': 'step', notyet: 'step' };
+  const row = el('div'), box = $('askbox'), KIND = { ask: '', what: 'what' };
   row.id = 'adding'; row.hidden = true; $('cooking').append(row);
   const split = s => s.toLowerCase().split(/[\s.,!?;:()"'“”‘’।-]+/).filter(Boolean);
   let chef = null, risen = null, peeking = false, calm = '', want = 0, gap = 0, label = '', timed = false, wet = 0, wetAt = 0, painted = '', line = '', wentIn = new Map();     // want: the step whose "next" waits for a look. label: the last ingredient that was named. calm: the dish in which it was said that it may rise
 
   const step = () => S.recipe && S.recipe.steps[S.step] || {}, adds = () => step().adds || [], here = () => chef && atStove();
   const nameOf = id => (adds().find(a => a.id === id) || S.recipe.steps.flatMap(s => s.adds || []).find(a => a.id === id) || { name: id }).name;
-  function begin() {                                 // a step starts
+  function begin(again = 0) {                        // a step starts, or goes on after they came back to it (again: how long it had been cooking)
     const later = S.recipe.steps.slice(S.step + 1).flatMap(s => s.adds || []).filter(a => !adds().some(n => n.id === a.id));
     const plain = a => ({ id: a.id, name: S.lang === 'en-IN' ? a.name : a.id });
-    chef = Chef.step({ items: adds(), later: later.map(plain), before: S.recipe.steps.slice(0, S.step).flatMap(s => s.adds || []).map(plain), look: !!step().look_for && !S.nocam, minutes: step().minutes || 0, rises: !!step().rises, calm: calm === S.recipe.id && S.step > 0, now: Date.now() });      // the camera says what it sees in English
-    want = 0; label = ''; timed = false; wet = 0; wentIn = new Map();
+    chef = Chef.step({ items: adds(), later: later.map(plain), before: S.recipe.steps.slice(0, S.step).flatMap(s => s.adds || []).map(plain), look: !!step().look_for, blind: !!S.nocam, again, minutes: step().minutes || 0, rises: !!step().rises, calm: calm === S.recipe.id && S.step > 0, now: Date.now() });      // the camera says what it sees in English
+    want = 0; label = ''; timed = false; wet = 0; wentIn = new Map(); draw();
   }
 
   // ---- what is said ----
   function sentence(a) {
-    if (a.say === 'done?') {
+    if (a.say === 'longer' || a.say === 'tell') {
       const n = Math.round(step().minutes || 0), over = n && !timed && S.cooked >= step().minutes * 60000; if (over) timed = true;       // "2 minutes are over." is said once
-      return [over && (n === 1 ? S.t.saytime1 : S.t.saytime.replace('{n}', n)), S.t.saydone].filter(Boolean).join(' ');
+      return [over && (n === 1 ? S.t.saytime1 : S.t.saytime.replace('{n}', n)), a.say === 'tell' ? S.t.saytell : S.t.saylonger].filter(Boolean).join(' ');
     }
     const text = S.t[{ held: 'sayheld', ask: 'sayask', in: 'sayin', what: 'saywhat', later: 'saylater', missing: 'saymissing', notyet: 'saynotyet', soon: 'saysoon', rising: 'sayrising' }[a.say]] || '', name = a.ids ? list(a.ids) : a.id ? nameOf(a.id) : '';
     const inside = S.lang === 'en-IN' && !text.startsWith('{x}') && !/^.[A-Z]/.test(name) ? name.slice(0, 1).toLowerCase() + name.slice(1) : name;      // "Is it sugar?", but "Sugar added."
@@ -37,13 +37,13 @@ const Added = window.Added = (() => {
   }
   // While the next thing is already in the hand, or was put in just now, what went in before is not told yet: "Oil and butter are in." instead of two sentences
   const more = age => !!chef && chef.left().length > 0 && age < 9000 && (!!chef.state(Date.now()).hand || Date.now() - Math.max(0, ...wentIn.values()) < 2500);
-  const KEEP = { in: 15000, ask: 20000, what: 20000, missing: 60000, 'done?': 60000, notyet: 20000, soon: 15000, later: 4000 };
+  const KEEP = { in: 15000, ask: 20000, what: 20000, missing: 12000, longer: 12000, tell: 60000, notyet: 20000, soon: 15000, later: 4000 };
   // Does what the rules say. reply: it answers something the cook has just said or pressed, so it does not wait
   function act(acts, reply = false) {
     if (!acts) return;
     const mine = chef, says = acts.filter(a => a.say).map(a => ({ ...a, text: sentence(a) })), next = acts.find(a => a.next), asks = says.find(a => a.say in KIND);
     for (const a of acts) { if (a.id) label = a.id; if (a.put) wentIn.set(a.put, Date.now()); }
-    const climb = says.find(a => a.say === 'rising' || a.say === 'soon'); if (climb) showJust(climb.text, 'rise');      // on the picture too: the voice can fail
+    const climb = says.find(a => ['rising', 'soon', 'longer', 'tell', 'missing'].includes(a.say)); if (climb && (Date.now() >= S.risen || ['rising', 'soon'].includes(climb.say))) showJust(climb.text, 'rise');      // on the picture too: the voice can fail
     if (asks) line = asks.text; if (says.some(a => a.say === 'soon')) calm = S.recipe.id; draw();
     if (next) {
       const lead = went(says.filter(a => a.say === 'in').map(a => a.id)), go = () => { if (mine !== chef || !here()) return; if (S.paused) setTimeout(go, 400); else nextStep({ lead, seen: next.seen && !reply }); };      // stopped just now: it goes on when they do
@@ -52,18 +52,18 @@ const Added = window.Added = (() => {
     if (reply) return says.length && say([went(says.filter(a => a.say === 'in').map(a => a.id)), ...says.filter(a => a.say !== 'in').map(a => a.text)].filter(Boolean).join('\n'), { interrupt: true, still: () => mine === chef, begins: () => says.forEach(a => mine.aloud(a.say, Date.now())) });
     const now = says.find(a => a.say === 'rising'); if (now) risen = mine; if (now && !S.alarm) say(now.text, { interrupt: true, urgent: true, still: () => mine === chef });      // seconds count: it does not wait for the end of a sentence
     for (const a of says) if (a !== now) tellCook(a.text, { begins: () => mine.aloud(a.say, Date.now()), keep: KEEP[a.say] || 6000, ...(a.say === 'in' ? { put: a.id, rest: more } : {}),
-      still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : a.say === 'soon' ? risen !== mine : !(a.say in KIND) || open() === a.say) });
+      still: () => mine === chef && (a.say === 'held' ? chef.state(Date.now()).hand === a.id : a.say === 'soon' ? risen !== mine : !(a.say in KIND) || open() === a.say) && !(a.say === 'longer' && chef.state(Date.now()).ready) });
   }
 
   // ---- what stands on the screen: the row, and the question for as long as it waits for its answer ----
-  const open = () => here() && !S.paused ? chef.state(Date.now()).open : '';
-  const asked = () => open() && (chef.state(Date.now()).asked || !S.loud) ? open() : '';      // a question that is still waiting to be spoken is not what "okay" answers
+  const waits = () => here() && !S.paused ? chef.state(Date.now()).open : '', open = () => waits() in KIND ? waits() : '';      // what was not seen to go in is no question, but "yes, I put it in" is understood
+  const asked = () => waits() && (chef.state(Date.now()).asked || !S.loud) ? waits() : '';      // a question that is still waiting to be spoken is not what "okay" answers
   function draw() {
     const t = Date.now(), items = here() ? adds() : [], s = chef ? chef.state(t) : { put: [] }, o = open(), fresh = id => t - wentIn.get(id) < 3000;
     const now = JSON.stringify([S.run, S.lang, items, s.put, s.put.filter(fresh), s.hand, o, o && line]); if (now === painted) return; painted = now;
     const at = window.document?.activeElement, nth = at ? [...row.children].indexOf(at) : -1;
     box.dataset.kind = KIND[o] || ''; box.hidden = !o;
-    if (o) { $('askline').textContent = line; $('askyes').textContent = S.t.aye; $('askno').textContent = o === 'ask' ? S.t.nay : S.t.no; $('askyes').hidden = $('askno').hidden = o === 'what'; }
+    if (o) { $('askline').textContent = line; $('askyes').textContent = S.t.aye; $('askno').textContent = S.t.nay; $('askyes').hidden = $('askno').hidden = o === 'what'; }
     if (S.timedUp && ($('just').hidden || $('just').classList.contains('up'))) showJust();
     row.hidden = !items.length;
     row.replaceChildren(...items.map(i => {
@@ -99,11 +99,11 @@ const Added = window.Added = (() => {
   }
 
   // ---- what the cook says ----
-  async function next() {                            // "next": first a look at the pan, at most four seconds, or the one that was just made
+  async function next(plain) {                       // plain: "next", and nothing else: it goes on at once. Else ("it has turned brown") first a look at the pan, at most four seconds, or the one that was just made
     if (!here()) return; const t = Date.now(), run = S.run;
     if (S.paused) { S.paused = false; S.alerted = 0; setMic(); }      // whoever says next goes on
     if (S.nocam) return nextStep();                  // nobody but the cook can know
-    if (['done?', 'notyet', 'missing'].includes(open())) return act(chef.next(null, t), true);
+    if (plain) return act(chef.next(null, t), true);
     if (want === run) return;
     const fresh = () => S.pan && S.pan.at > t - 3000 ? S.pan.out : null;
     if (!fresh() && t > S.eased) {
@@ -128,7 +128,8 @@ const Added = window.Added = (() => {
     const done = () => { Records.line('you', text); remember('Cook', text); return true; };
     const yet = split(S.t.no).join() === said.join() || /^not yet/i.test(text);       // "not yet" is about the step, never about an ingredient
     const denies = !yet && Barge.no(text, { intent: i, items, last: label, open: o });
-    if ((yet || denies) && ['done?', 'notyet', 'missing'].includes(o)) { done(); act(chef.no(t), true); return true; }
+    if ((yet || (i === 'no' && !o && !denies)) && goBack()) return done();      // the step before was not done after all
+    if ((yet || denies) && o === 'missing') { done(); act(chef.no(t), true); return true; }
     if (denies) {
       const other = hits.filter(h => h.id !== label), was = chef.state(t).put.includes(label), acts = chef.no(t); if (!acts) return i === 'no';
       done(); Voice.stop(); const right = other.length === 1 ? other[0].id : said.length > 2 ? await which(text, items.filter(h => h.id !== label)) : ''; if (mine !== chef) return true;
@@ -148,5 +149,5 @@ const Added = window.Added = (() => {
   for (const e of ['c-step', 'c-screen']) addEventListener(e, draw);
   addEventListener('c-language', () => { const o = open(); if (o) line = sentence({ say: o, ...chef.state(Date.now()).about }); draw(); });
   setInterval(look, 400);
-  return { begin, pan, time, next, heard, open, asked, question: () => asked() && line, cooked: () => here() ? chef.since(Date.now(), S.cooked) : S.cooked, went, gap: () => chef ? chef.gap(Date.now()) : 2500, put: () => here() ? chef.state(Date.now()).put : [], state: () => ({ ...(chef ? chef.state(Date.now()) : {}), want }) };
+  return { begin, pan, time, next, heard, open, asked, question: () => open() && line, keen: () => !!chef && chef.keen(Date.now()), cooked: () => here() ? chef.since(Date.now(), S.cooked) : S.cooked, went, gap: () => chef ? chef.gap(Date.now()) : 2500, put: () => here() ? chef.state(Date.now()).put : [], state: () => ({ ...(chef ? chef.state(Date.now()) : {}), want }) };
 })();

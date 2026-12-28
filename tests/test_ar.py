@@ -41,10 +41,14 @@ class ArTalk(unittest.TestCase):
         self.assertEqual(t["ask"], ["Is it water?", "ask"])
         self.assertEqual(t["no"], ["What is it?", "what", 0])
         self.assertEqual(t["named"], ["Water added.", 1])
-        self.assertEqual(t["next"], ["It does not look done yet. Go on anyway?", 0])           # said next: a look first, and it stays in the step
+        self.assertEqual(t["next"], ["It does not look done yet. Say next again to go on anyway.", 0])           # said next: a look first, and it stays in the step
         self.assertEqual(t["quiet"], 0)
         self.assertEqual(sum("minutes are over" in x for x in t["time"]), 1)
-        self.assertTrue(t["yes"].startswith("Step 2."))
+        self.assertEqual((sum("needs a little longer" in x for x in t["time"]), t["nothing"]), (1, ""))      # it stays, and asks nothing
+        self.assertTrue(t["yes"].startswith("Step 2."))                                # it goes on by itself
+        self.assertEqual(t["back"], ["All right, a little longer on this step.", 0, 1])      # "go back": where it was, with the water in it
+        self.assertEqual((t["stays"], t["goes"]), (0, 1))                              # half a minute at least, then the pan counts again
+        self.assertEqual(t["notyet"], ["All right, a little longer on this step.", 0])
         self.assertEqual(t["after"], "Two teaspoons.")                                 # the step that was broken off is not said again
         self.assertTrue(t["warning"].startswith("Smoke!"))
         self.assertIn("Smoke! Turn off the flame.", t["warned"][-1])                   # a question does not cut a warning short

@@ -458,11 +458,17 @@ def reached(level: str, sign: str) -> bool:
     return bool(level in ("boiling", "climbing", "at the rim", "spilled") and BOILED.search(sign) or level in ("climbing", "at the rim", "spilled") and RISEN.search(sign))
 
 
+def nearly_over(step: dict, cooked: float | None) -> bool:
+    """The last part of a step's time and all that comes after it. chef.js (keen) looks more often then, and sends one picture more."""
+    whole = step["minutes"] * 60
+    return bool(whole) and cooked is not None and cooked >= whole - max(20, min(60, whole * .3))
+
+
 def judge(recipe: dict, step: int, frames: list[str], lang: str, cooked: float | None = None) -> dict:
     s = recipe["steps"][step]
     rises, time_line = foods.rises(recipe, s), timing(s, cooked)
     with sv.hurry(LOOK):
-        out = sv.see(load("eyes", "eyes_watch", *["eyes_rise"] * rises), f"Step: {s['do']}\nDone when: {s['look_for'] or 'cannot be judged by camera'}\n"
+        out = sv.see(load("eyes", "eyes_watch", *["eyes_rise"] * rises, *["eyes_keen"] * nearly_over(s, cooked)), f"Step: {s['do']}\nDone when: {s['look_for'] or 'cannot be judged by camera'}\n"
                      f"Watch for: {s['warn_if'] or 'none'}" + (f"\nTime: {time_line}" if time_line else ""), frames)
     level = out.get("level") if rises else ""       # foam that stands high is often called boiling, so a boil counts as "soon" too, unless the step only waits for it
     if rises and reached(level, s["look_for"]):
@@ -474,7 +480,8 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str, cooked: float |
     status = out.get("status") if out.get("status") in ("ready", "not_yet", "unsure") else "unsure"
     if view != "ok" or not s["look_for"] or (status == "ready" and sure != "high"):  # only a sure look moves the cook on
         status = "unsure"
-    result = {"status": status, "view": view, "sure": sure, "seen": str(out.get("seen", "")),
+    near = status != "ready" and view == "ok" and bool(s["look_for"]) and sure != "low" and out.get("status") != "not_yet" and out.get("missing") == ""  # as good as done: counts once the time is over
+    result = {"status": status, "near": near, "rose": bool(RISEN.search(s["look_for"]) and reached(level, s["look_for"])), "view": view, "sure": sure, "seen": str(out.get("seen", "")),
               "warning": out.get("warning") in ("listed", "other", True), "rising": level == "climbing" and not reached(level, s["look_for"]), "soon": level in ("climbing", "at the rim") or level == "boiling" and not reached(level, s["look_for"]), "prism": None}
     broke = None
     if status == "ready" and config.USE_PRISM and not rises:  # second opinion before speaking. What rises cannot wait for it

@@ -41,7 +41,7 @@ function page(recipe) {
   return { S, $, Added, world, sent, said, go, until, texts: (from = 0) => said.slice(from).map(s => s.text), last: () => said.at(-1), talking: () => !!now,
     keepClips: app.keepClips, begin: async (i = 0) => { app.startStep(i); await until(() => said.length && !now); },
     // during: the app is speaking, so it holds first (a fresh sentence of the cook takes half a second to say)
-    hear: async (text, intent, { during = !!now, reply = '' } = {}) => { world.listen = { heard: text, intent, reply }; if (during) Voice.hold(); app.heard({ size: 16000 }, during); await go(0.6); },
+    hear: async (text, intent, { during = !!now, reply = '', quick = false } = {}) => { world.listen = { heard: text, intent, reply, quick }; if (during) Voice.hold(); app.heard({ size: 16000 }, during); await go(0.6); },
     holds: (id, sure = true) => { world.added = () => id ? { held: id, held_id: id, guessed: !sure, sure: sure ? 'high' : 'medium' } : {}; }, step: () => S.step + 1, ask: () => $('askbox').hidden ? '' : $('askline').textContent };
 }
 
@@ -74,19 +74,23 @@ const SCENES = {
     { const q = page(recipes.tea); await q.begin(1); await q.hear('tell me about tea', 'question', { reply: Array(40).fill('word').join(' ') }); q.S.cooked = 1e7; await q.go(2); const waits = q.Added.open(); await q.hear('the lid is on the pot', 'yes'); await q.go(1); out.early = [waits, q.step()]; } await p.until(() => p.last() !== long); out.asks = [p.last().text, long.cut]; await p.go(0.5);
     await p.hear('okay', 'yes'); await p.go(1); out.now = [p.step(), p.last().text]; return out;
   },
-  async done() {                                     // the time is over: asked once, "not yet", asked once more, answered minutes later
+  async done() {                                     // the time is over: it says that it takes longer, asks nothing, and goes on by itself. "Go back" and "not yet" bring the step back
     const p = page(recipes.tea), out = {}; await p.begin(0); p.holds('water'); await p.go(4.2); p.holds(''); await p.go(6); let n = p.said.length;
-    await p.go(recipes.tea.steps[0].minutes * 60 + 8); const due = p.texts(n); out.asked = [due, p.ask()]; n = p.said.length; await p.hear('not yet', 'no'); await p.go(30); out.notyet = [p.step(), p.texts(n), p.ask()];
-    await p.go(100); out.again = p.texts(n); n = p.said.length; await p.go(300); out.waits = [p.texts(n), p.ask()]; await p.hear('yes', 'yes'); await p.go(1); out.yes = [p.step(), p.texts(n)]; return out;
+    await p.go(recipes.tea.steps[0].minutes * 60 + 8); const due = p.texts(n); out.over = [due, p.ask(), p.step()]; n = p.said.length; await p.go(75); out.again = [p.texts(n), p.ask()];
+    out.frames = [Math.max(...p.sent.filter(s => s.url === '/api/watch').slice(0, 8).map(s => s.j.frames.length)), p.sent.filter(s => s.url === '/api/watch').at(-1).j.frames.length];
+    n = p.said.length; p.world.watch = () => ({ status: 'ready' }); await p.until(() => p.step() === 2, 20); await p.go(4); out.on = [p.step(), p.texts(n)]; p.world.watch = () => ({}); n = p.said.length; await p.hear('go back', 'previous'); await p.go(4); out.back = [p.step(), p.texts(n), p.Added.put()];
+    p.world.watch = () => ({ status: 'ready' }); await p.go(15); out.stays = p.step(); await p.go(25); out.goes = p.step(); n = p.said.length; await p.hear('not yet', 'no'); await p.go(3); out.notyet = [p.step(), p.texts(n)];
+    p.world.watch = () => ({}); await p.hear('next', 'next', { quick: true }); await p.go(60); n = p.said.length; await p.hear('go back', 'previous'); await p.go(3); out.later = [p.step(), p.texts(n)]; return out;
   },
   async missing() {                                  // it looks done, and nobody saw the tea leaves and the sugar
-    const p = page(recipes.tea), out = {}; await p.begin(1); await p.go(110); let n = p.said.length; p.world.watch = () => ({ status: 'ready' }); await p.go(25); out.ask = [p.texts(n), p.ask(), p.step()];
-    n = p.said.length; await p.hear('no', 'no'); await p.go(10); out.no = [p.texts(n), p.step()]; await p.go(45); out.again = p.texts(n).filter(x => /^Did you/.test(x)).length; n = p.said.length; await p.hear('yes', 'yes'); await p.go(1); out.yes = [p.step(), p.texts(n)]; return out;
+    const p = page(recipes.tea), out = {}; await p.begin(1); await p.go(110); let n = p.said.length; p.world.watch = () => ({ status: 'ready' }); await p.go(12); out.ask = [p.texts(n), p.ask(), p.step()];
+    n = p.said.length; await p.hear('no', 'no'); await p.go(10); out.no = [p.texts(n), p.step()]; await p.go(45); out.again = p.texts(n).filter(x => /^I did not see/.test(x)).length; n = p.said.length; await p.hear('yes', 'yes'); await p.go(1); out.yes = [p.step(), p.texts(n)];
+    const q = page(recipes.tea); await q.begin(1); await q.go(110); q.world.watch = () => ({ status: 'ready' }); await q.go(45); out.alone = q.step(); return out;
   },
-  async next() {                                     // "next": a look at the pan, then a question, then on
+  async next() {                                     // "I think it is done": a look at the pan, then a word about it, then on
     const p = page(recipes.tea), out = {}; await p.begin(0); await p.until(() => p.S.pan && p.S.busy === false); p.S.pan = null; p.S.looked = 1e12; const n = p.said.length, m = p.sent.length;
     await p.hear('next', 'next'); await p.go(1.5); out.order = p.sent.slice(m).map(s => s.url).filter(u => /listen|watch|speak/.test(u)); out.ask = [p.step(), p.texts(n), p.ask()]; p.S.looked = 0;
-    await p.hear('yes', 'yes'); await p.go(1); out.yes = [p.step(), p.last().text]; await p.go(6); p.$('next').onclick(); p.$('next').onclick(); await p.go(1); out.pressed = [p.step(), p.last().text]; return out;
+    await p.hear('next', 'next', { quick: true }); await p.go(1); out.yes = [p.step(), p.last().text]; await p.go(6); p.$('next').onclick(); p.$('next').onclick(); await p.go(1); out.pressed = [p.step(), p.last().text]; return out;
   },
   async warning() {                                  // smoke: beeps and words, which only Stop ends; Resume says the step again
     const p = page(recipes.tea), out = {}, smoke = { warning: true, listed: false, say: 'Smoke! Turn off the flame at once and move the pan away.', say_lang: 'en-IN' }; await p.begin(0); await p.go(3);
@@ -116,7 +120,7 @@ const SCENES = {
     const p = page(recipes.tea); await p.begin(1); await p.go(5); p.world.slow = { '/api/added': 8000 }; const m = p.sent.length; await p.go(16); const l = p.sent.slice(m).map(s => s.url); return { watch: l.filter(u => u === '/api/watch').length, added: l.filter(u => u === '/api/added').length };
   },
   async own() {                                      // a recipe the cook brought along, without times or signs to look for
-    const p = page(recipes.own), out = {}; p.world.guide = 'Now peel two potatoes, please.'; await p.begin(0); await p.go(40); out.asked = p.texts(); const n = p.said.length; await p.hear('yes', 'yes'); await p.go(1); out.next = p.texts(n); await p.go(40); await p.hear('yes', 'yes'); await p.go(4); out.end = [p.S.finished, p.last().text];
+    const p = page(recipes.own), out = {}; p.world.guide = 'Now peel two potatoes, please.'; await p.begin(0); await p.go(40); out.asked = p.texts(); const n = p.said.length; await p.hear('next', 'next', { quick: true }); await p.go(1); out.next = p.texts(n); await p.go(40); await p.hear('next', 'next', { quick: true }); await p.go(4); out.end = [p.S.finished, p.last().text];
     const q = page(recipes.sign); q.world.watch = () => ({ status: 'unsure', view: 'unclear' }); await q.begin(0); await q.go(170); out.patient = q.texts().length; await q.go(30); out.sign = q.texts(1); return out;
   },
 };

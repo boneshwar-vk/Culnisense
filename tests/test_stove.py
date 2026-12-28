@@ -42,7 +42,7 @@ class StoveTests(unittest.TestCase):
     def test_the_sentences_have_a_place_for_the_name_in_every_language(self):
         keys = set(re.findall(r"'(say[a-z]+1?)'|S\.t\.(say[a-z]+1?)", ADDED))
         keys = {a or b for a, b in keys}
-        self.assertLessEqual({"sayin", "sayask", "saydone", "saysoon", "saynotyet", "saytime", "saytime1"}, keys)
+        self.assertLessEqual({"sayin", "sayask", "saylonger", "saytell", "saysoon", "saynotyet", "saytime", "saytime1"}, keys)
         for key in keys:
             en = STRINGS[key]
             for lang, lines in MADE.items():
@@ -52,7 +52,7 @@ class StoveTests(unittest.TestCase):
         """Then "hua" or "mudinjuthu" said into the question is told from the app hearing itself."""
         words = lambda s: set(re.findall(r"[^\s.,!?।]+", s.lower()))
         for lang, lines in {**MADE, "en-IN": {v: v for v in STRINGS.values()}}.items():
-            for key in ("saydone", "saynotyet", "sayask", "saymissing"):
+            for key in ("saynotyet", "sayask", "saymissing"):
                 self.assertFalse(words(lines[STRINGS["aye"]]) <= words(lines[STRINGS[key]]), (lang, key))
 
 
@@ -94,11 +94,35 @@ console.log(JSON.stringify(seen));"""
     def test_the_step_ends_when_it_is_seen_twice_and_everything_is_in(self):
         self.assertEqual(self.play(["added", "leaves"], ["added", "sugar"], ["wait", 60], ["pan", "ready"], ["pan", "not_yet"], ["pan", "ready"], ["pan", "ready"])[3:], ["", "", "", "next"])
         self.assertEqual(self.play(["added", "leaves"], ["wait", 60], ["pan", "ready"], ["pan", "ready"], ["yes"]), ["in leaves", "", "", "missing sugar", "next"])
+        self.assertEqual(self.play(["wait", 60], *[["pan", "ready"]] * 2, ["pan", "ready"], ["wait", 12], ["pan", "ready"], items=[self.TEA["items"][1]])[2:], ["missing sugar", "", "", "next"])      # told, not asked: a quarter of a minute later it goes on
 
-    def test_the_time_asks_once_and_moves_nothing(self):
-        out = self.play(["pan", "not_yet", 1.9], ["pan", "not_yet", 2], ["no"], ["pan", "not_yet", 2.2], ["wait", 60], ["pan", "not_yet", 2.9], ["wait", 60], ["pan", "not_yet", 3.1], ["yes"])
-        self.assertEqual(out[1:6], ["done?", "", "", "", ""])
-        self.assertEqual(sum("done?" in o for o in out), 2)
+    def test_when_the_time_is_over_nobody_is_asked(self):
+        out = self.play(["pan", "not_yet", 1.9], ["pan", "not_yet", 2], ["pan", "not_yet", 2.2], ["wait", 60], ["pan", "not_yet", 3.2], ["yes"], ["pan", "ready", 3.3], ["pan", "ready", 3.4], items=[])
+        self.assertEqual(out, ["", "longer", "", "", "longer", "", "", "next"])                # it stays, says so, and goes on by itself
+        self.assertFalse(re.search(r"done\?'|saydone", (STATIC / "chef.js").read_text(encoding="utf-8") + ADDED))
+
+    def test_as_good_as_done_counts_once_the_time_is_over(self):
+        near = lambda m: ["pan", "unsure", m, {"near": True}]
+        self.assertEqual(self.play(near(1.5), near(1.6), near(1.7), near(1.8), items=[]), [""] * 4)
+        self.assertEqual(self.play(near(2), near(2.1), near(2.2), items=[]), ["", "", "next"])
+
+    def test_froth_that_has_risen_does_not_wait(self):
+        up = lambda m: ["pan", "ready", m, {"rose": True, "listed": True}]
+        self.assertEqual(self.play(up(1.2), items=[], rises=True), ["next"])
+        self.assertEqual(self.play(up(.3), up(.4), items=[], rises=True), ["", "next"])         # much too early: a second look, not five
+        self.assertEqual(self.play(*[["pan", "ready", .3]] * 5, items=[]), ["", "", "", "", "next"])
+
+    def test_it_looks_harder_when_the_time_is_nearly_over(self):
+        code = (STATIC / "chef.js").read_text(encoding="utf-8") + "const c = Chef.step({ look: true, minutes: 10 }); console.log(JSON.stringify([5, 8.9, 9.1, 10.5, 13].map(m => { c.pan({ status: 'not_yet' }, m * 60000, m * 60000); return [c.keen(m * 60000), c.gap(m * 60000)]; })));"
+        self.assertEqual(json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=30).stdout), [[False, 2500], [False, 2500], [True, 1400], [True, 1400], [True, 2500]])
+
+    def test_a_step_they_came_back_to_gets_half_a_minute(self):
+        out = self.play(["pan", "ready", 2], ["pan", "ready", 2.1], ["pan", "not_yet", 2.2], ["wait", 30], ["pan", "not_yet", 2.8], ["pan", "ready", 2.9], ["pan", "ready", 3], again=110000)
+        self.assertEqual(out, ["", "", "", "", "longer", "", "next"])                           # and its ingredients are in
+
+    def test_what_no_camera_can_judge_is_theirs_to_say(self):
+        self.assertEqual(self.play(["pan", "unsure", 2], ["pan", "unsure", 2.1], ["next"], items=[], look=False), ["tell", "", "next"])
+        self.assertEqual(self.play(["pan", "unsure", 2], items=[], blind=True), ["tell"])
 
     def test_one_minute_begins_when_the_last_thing_went_in(self):
         looks = [["pan", "ready", 1]] * 4
@@ -118,26 +142,20 @@ console.log(JSON.stringify(seen));"""
 
     def test_not_yet_to_what_is_missing_is_given_time(self):
         out = self.play(["wait", 60], *[["pan", "ready"]] * 2, ["no"], ["wait", 15], ["pan", "not_yet"], ["wait", 40], ["pan", "not_yet"], minutes=1)
-        self.assertEqual((out[2], out[5], out[7]), ("missing leaves", "", "done?"))
+        self.assertEqual((out[2], out[5], out[7]), ("missing leaves", "", "longer"))
 
-    def test_is_it_done_waits_for_its_answer(self):
-        self.assertEqual(self.play(["pan", "not_yet", 3], ["wait", 200], ["yes"]), ["done?", "", "next"])
-        out = self.play(["pan", "not_yet", 3], ["guess", "sugar"], ["guess", "sugar"], ["yes"], ["empty"], ["empty"], ["wait", 200], ["pan", "not_yet", 6])
-        self.assertEqual((out[2], out[-1]), ("ask sugar", "done?"))                                                  # another question took its place: it is asked again
-
-    def test_a_step_without_minutes_asks_when_the_camera_cannot_tell(self):
-        self.assertEqual(self.play(["wait", 100], ["pan", "unsure"], ["wait", 100], ["pan", "unsure"], minutes=0, items=[]), ["", "", "", "done?"])
+    def test_a_step_without_minutes_says_when_the_camera_cannot_tell(self):
+        self.assertEqual(self.play(["wait", 100], ["pan", "unsure"], ["wait", 100], ["pan", "unsure"], minutes=0, items=[]), ["", "", "", "tell"])
         self.assertEqual(self.play(["wait", 100], ["pan", "not_yet"], ["wait", 100], ["pan", "unsure"], minutes=0, items=[]), ["", "", "", ""])
 
     def test_the_bottle_of_another_step_is_no_question(self):
         code = (STATIC / "chef.js").read_text(encoding="utf-8") + "const c = Chef.step({ items: [{ id: 'salt', name: 'Salt' }] }); console.log(JSON.stringify([1, 2, 3, 4].flatMap(n => c.seen({ held: 'a bottle', held_id: 'other', other: 'oil', sure: 'high' }, n * 3000))));"
         self.assertEqual(json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=30).stdout), [])
 
-    def test_next_asks_when_the_pan_says_no_and_moves_the_second_time(self):
+    def test_next_moves_on_and_says_once_when_the_pan_is_not_there(self):
         self.assertEqual(self.play(["next", "not_yet"], ["next"]), ["notyet", "next"])
-        self.assertEqual(self.play(["next"], ["yes"], items=[]), ["done?", "next"])
+        self.assertEqual(self.play(["next"], items=[]), ["next"])                                  # the bare word: at once
         self.assertEqual(self.play(["pan", "unsure", 1.6], ["next"], items=[], look=False), ["", "next"])          # the camera cannot judge it and the time is nearly over: their word is enough
-        self.assertEqual(self.play(["pan", "unsure", 0.4], ["next"], items=[], look=False), ["", "done?"])
         self.assertEqual(self.play(["next", "ready"], items=[]), ["next"])
 
     def test_what_can_boil_over_is_said_before_it_does_and_once(self):

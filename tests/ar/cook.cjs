@@ -20,7 +20,7 @@ function page(tea) {
   const app = new Function(...names, CODE + '\nvoiceOn = true; return { X, heard, next, enter, start, put, BEATS, SAY, STEPS, tap: n => n === "back" ? (yesNo() ? refuse() : back()) : next(), begin() { X.real = true; X.phase = "cook"; start(); }, at: () => ({ ...BEATS[X.beat], i: X.beat }), open: asks };')(...names.map(k => env[k]));
   const breathe = async () => { for (let i = 0; i < 12; i++) await null; };
   const run = async ms => { const end = t + ms; for (await breathe(); ;) { const [k, n] = [...timers].sort((a, b) => a[1].at - b[1].at)[0] || []; if (!n || n.at > end) break; t = Math.max(t, n.at); if (n.every) n.at = t + n.every; else timers.delete(k); n.f(); await breathe(); } t = end; };
-  return { ...app, world, said, run, hear: async (text, intent, during = false, reply = '') => { world.listen = { heard: text, intent, lang: 'en-IN', reply }; app.heard({}, during); await run(500); } };
+  return { ...app, world, said, run, hear: async (text, intent, during = false, reply = '', quick = false) => { world.listen = { heard: text, intent, lang: 'en-IN', reply, quick }; app.heard({}, during); await run(500); } };
 }
 
 async function cook(tea, recipe) {                                         // each thing is held for 3 s and put in; then the food takes its time, and is ready
@@ -39,8 +39,9 @@ const talk = async () => {                                                 // qu
   const p = page(true), out = {}, last = () => p.said.at(-1)?.[1]; p.X.recipe = recipes.tea; p.begin(); await p.run(3000); out.step = last();
   p.world.added = () => ({ held: 'clear liquid', held_id: 'water', guessed: true, sure: 'medium' }); await p.run(7000); out.ask = [last(), p.open()];
   await p.hear('no', 'no'); await p.run(1500); out.no = [last(), p.open(), p.put.size]; p.world.added = () => ({}); await p.hear('water', 'ignore'); await p.run(3000); out.named = [last(), p.put.size];
-  await p.hear('next', 'next'); await p.run(1500); out.next = [last(), p.at().s]; const n = p.said.length; await p.hear('no', 'no'); await p.run(4000); out.quiet = p.said.length - n;
-  p.X.cooked = recipes.tea.steps[0].minutes * 90000; await p.run(20000); out.time = p.said.slice(n).map(s => s[1]); await p.hear('yes', 'yes'); await p.run(300); out.yes = last();
+  await p.hear('next', 'next'); await p.run(1500); out.next = [last(), p.at().s]; const n = p.said.length; await p.hear('yes', 'yes'); await p.run(4000); out.quiet = p.said.length - n;
+  p.X.cooked = recipes.tea.steps[0].minutes * 90000; await p.run(20000); out.time = p.said.slice(n).map(s => s[1]); out.nothing = p.open(); p.world.watch = () => ({ status: 'ready' }); for (let k = 0; k < 12 && !p.at().s; k++) await p.run(1000); p.world.watch = () => ({}); await p.run(300); out.yes = last();
+  await p.hear('go back', 'previous'); await p.run(1500); out.back = [last(), p.at().s, p.put.size]; p.world.watch = () => ({ status: 'ready' }); await p.run(15000); out.stays = p.at().s; await p.run(25000); out.goes = p.at().s; await p.hear('not yet', 'no'); await p.run(1500); out.notyet = [last(), p.at().s]; p.world.watch = () => ({}); await p.hear('next', 'next', false, '', true); await p.run(1000);
   await p.hear('how much sugar', 'question', true, 'Two teaspoons.'); out.answer = last(); await p.run(8000); out.after = last();
   p.world.watch = () => ({ warning: true, listed: false, say: 'Smoke! Turn off the flame.', say_lang: 'en-IN' }); await p.run(5000); out.warning = last(); await p.hear('okay how much', 'question', true, 'Two.'); out.warned = p.said.slice(-2).map(s => s[1]); await p.run(6000); out.then = last();
   p.world.watch = () => ({}); await p.run(9000); p.tap('next'); await p.run(1000); out.pressed = [last(), p.at().s]; p.world.watch = () => ({ soon: true, rising: true }); await p.run(9000); out.rising = p.said.slice(-3).map(s => s[1]); p.world.watch = () => ({}); await p.run(3000); await p.hear('stop', 'stop'); await p.run(1000); out.stop = [last(), p.X.paused]; const m = p.said.length; await p.run(30000); out.still = p.said.length - m; return out;

@@ -413,7 +413,7 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
             return {"heard": "", "lang": lang, "detected": False, "intent": "ignore", "dish": "", "reply": ""}
         r = store.get(recipe_id) if recipe_id else None
         out = brain.converse(text, speech["tag"], speech["confidence"], lang, r, max(step, 0),
-                             brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-900:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "",
+                             brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-1800:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "",
                              brain.stove_line(r, step, min(max(cooked, 0), 360_000) if cooked is not None and cooked == cooked else None, put.split(",")[:40] if put is not None else None))
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)

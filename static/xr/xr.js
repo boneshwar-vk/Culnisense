@@ -89,7 +89,7 @@ function paintCard() {
     low = b.add ? (X.real ? (X.shown >= 0 ? `This looks like ${nameOf(X.shown)}. Put it in.` : X.got && T() - X.gotAt < 2.5 ? `${X.got} is in. Next: ${b.label}` : `Add ${b.label}. Show me each thing as you put it in.`) : 'Pinch it and drop it in') : b.stir ? 'Stir, and follow the light' : b.off ? (X.real ? 'Turn off the stove. Take the headset off to lift the pan and strain it.' : 'Strain it into glasses') : b.blend ? (X.real ? 'Take the headset off to lift and blend. Never blend it boiling hot.' : 'Cooling and blending') : step && step.cue ? 'Look for: ' + step.cue : '';
   }
   if (!X.near && !X.warn && !X.paused && !b.end) {                          // what the app has asked, and what may happen soon
-    const o = asks(), cue = step?.cue; if (o) { small = 'Tell me'; big = X.q.text; low = { ask: 'Say yes or no, or say its name', what: 'Say its name', missing: 'Say yes or not yet' }[o] || (cue ? `${SAY.look} ${cue}` : 'Say yes or not yet'); }
+    const o = asks(), cue = step?.cue; if (o) { small = 'Tell me'; big = X.q.text; low = { ask: 'Say yes or no, or say its name', what: 'Say its name', }[o] || (cue ? `${SAY.look} ${cue}` : ''); }
     else if (X.soon) { small = 'Stay close'; low = X.soon; color = '#FBF5E4'; } else if (X.slow && b.stir) { small = 'Stir now'; color = '#FBF5E4'; }
   }
   const status = X.real && !place && !b.end ? X.watching : '';
@@ -102,7 +102,7 @@ function paintCard() {
     if (status) { g.font = `500 34px ${FONT}`; g.fillStyle = '#C3CFD4'; g.fillText(status, 64, h - 74, w - 128); }
     if (!place) for (let i = 0; i < STEPS; i++) { round(g, 64 + i * 92, h - 48, 80, 10, 5); g.fillStyle = i <= b.s || b.end ? '#FBF5E4' : '#2F424D'; g.fill(); }
   });
-  paintButton(buttons[0], X.phase === 'sure' ? 'No' : X.phase === 'fit' ? 'Smaller' : yesNo() ? (asks() === 'ask' || asks() === 'notyet' ? 'No' : 'Not yet') : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.phase === 'fit' ? 'Bigger' : X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood(); paintButton(buttons[4], X.guide ? 'Hide' : 'How should it look?');
+  paintButton(buttons[0], X.phase === 'sure' ? 'No' : X.phase === 'fit' ? 'Smaller' : yesNo() ? 'No' : 'Back'); paintButton(buttons[2], 'Close'); paintButton(buttons[3], X.phase === 'fit' ? 'Bigger' : X.hood ? 'Hide this' : 'Under the hood'); if (X.hood) paintHood(); paintButton(buttons[4], X.guide ? 'Hide' : 'How should it look?');
   paintButton(buttons[1], X.phase === 'sure' ? 'Yes' : X.phase === 'fit' ? 'This is it' : X.warn ? (X.warn.rise ? 'Lower the flame' : 'It is fine now') : X.paused ? 'Resume' : b.end ? 'Again' : yesNo() ? 'Yes' : X.real ? 'Next step' : b.add ? 'Drop it in' : b.stir ? 'Stir for me' : 'Next', true);
 }
 
@@ -152,8 +152,8 @@ async function api(path, opts = {}) {
 let voiceOn = false, soundOn = false, saidLast = ['', {}]; const spokenBefore = new Map(), speaker = new Audio(), later = ms => new Promise(ok => setTimeout(ok, ms));
 // All that the app says with a real pan, in the words of the phone (say... in strings.json). {x}: an ingredient, {n}: a number
 const SAY = {
-  step: 'Step {n}.', held: 'I see {x}.', ask: 'Is it {x}?', what: 'What is it?', in: '{x} added.', ins: '{x} are in.', and: ' and ', later: 'Keep {x} for a later step.', missing: 'Did you add {x}?',
-  done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: 'One minute is over. Is this step done?', notyet: 'It does not look done yet. Go on anyway?', soon: 'It may rise soon. Stay close and be ready to lower the flame.', rising: 'It is rising. Lower the flame now.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
+  step: 'Step {n}.', held: 'I see {x}.', ask: 'Is it {x}?', what: 'What is it?', in: '{x} added.', ins: '{x} are in.', and: ' and ', later: 'Keep {x} for a later step.', missing: 'I did not see {x} go in. Add it now if it is not in yet.',
+  longer: 'It needs a little longer. I am watching it.', tell: 'Say next when it is done.', back: 'All right, a little longer on this step.', over: '{n} minutes are over.', over1: 'One minute is over.', notyet: 'It does not look done yet. Say next again to go on anyway.', soon: 'It may rise soon. Stay close and be ready to lower the flame.', rising: 'It is rising. Lower the flame now.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
   blend: 'Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.', off: 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.', end: `${DONE}. Please turn off the stove.`, near: 'Too close. Lean back from the pan.', blind: 'I cannot see your pan.'
 };
 const FOOD = { leaves: 'tea', sweet: 'sugar', powder: 'kashmiri', butter2: 'butter' };      // ids that the recipes on the server call otherwise
@@ -169,7 +169,7 @@ function say(text, opts = {}) {                                            // te
   if (step) toSay = toSay.filter(w => !w.step);
   if (urgent || (now && !talking?.urgent)) cut(); if (urgent || now) toSay.unshift(item); else toSay.push(item); speakUp();
 }
-const talk = [], remember = (who, text) => { talk.push(`${who}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`); talk.splice(0, talk.length - 6); };      // the last lines, so that "it" and "yes" are understood
+const talk = [], remember = (who, text) => { talk.push(`${who}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`); talk.splice(0, talk.length - 14); };      // the last lines, so that "it" and "yes" are understood
 async function speakUp() {
   const mine = turnOf; if (talking) return;
   while (mine === turnOf && (talking = toSay.shift() || null)) { if (talking.still()) await utter(talking, () => mine === turnOf); if (mine === turnOf) talking = null; }
@@ -208,9 +208,9 @@ async function heard(wav, during) {                                        // du
   if (i === 'ignore') return;
   if (out.detected) speakLanguage(out.lang);
   if (X.phase === 'sure' || X.phase === 'fit') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
-  if (cook ? i === 'next' : ['next', 'yes', 'start'].includes(i)) { if (at === X.beat || (cook && BEATS[at].s === BEATS[X.beat].s)) return cook ? saidNext() : next(); return; }
+  if (cook ? i === 'next' : ['next', 'yes', 'start'].includes(i)) { if (at === X.beat || (cook && BEATS[at].s === BEATS[X.beat].s)) return cook ? saidNext(out.quick) : next(); return; }
   if (i === 'start' && cook && BEATS[at].end) return start();
-  if (i === 'previous') return back(true);
+  if (i === 'previous') return goBack() || back(true);
   if (i === 'repeat') return speakBeat(true);
   if (i === 'cue') { const cue = X.recipe?.steps[BEATS[X.beat].s].cue; X.guide = X.real; return cue ? say([own('look'), [cue]], { now: true }) : speakBeat(true); }
   if (i === 'look') { const frame = grab(true); if (!frame) return say(words('blind'), { now: true }); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); if (l) { say([[l.reply]], { now: true }); under('look', l.reply, 0, frame); } return; }
@@ -228,27 +228,28 @@ const put = new Set(), nameOf = i => LOOKS[BEATS[i].add][0], stem = i => nameOf(
 const from = i => { while (i > 0 && BEATS[i - 1].s === BEATS[i].s && BEATS[i - 1].add) i--; return i; };
 // ---- a real pan: chef.js decides when the app speaks and when a step is over. What is seen, heard and pressed goes in; act() carries out what it answers ----
 let chef = null, shots3 = [], inSoon = 0; const wentIn = [], now = () => performance.now(), ix = id => id ? BEATS.findIndex(b => b.add === id && b.s === BEATS[X.beat].s) : -1, denied = new Map();      // denied: what the cook says it is not, for a while
+let again = 0;                                                             // they came back to this step: how long it had been cooking
 function newStep(s) {
   const step = X.recipe?.steps[s] || {}, of = f => BEATS.map((b, i) => i).filter(i => BEATS[i].add && f(BEATS[i].s));
-  X.rises = step.rises ?? TEA; X.cooked = 0; X.q = X.soon = X.timed = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
-  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), before: of(n => n < s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, calm: s > 0 && !!X.calm, now: now() });
+  X.rises = step.rises ?? TEA; X.cooked = again; X.q = X.soon = X.timed = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
+  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), before: of(n => n < s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: BEATS.some(b => b.s === s && b.look), blind: !stream?.active, again, minutes: step.minutes || 0, rises: X.rises, calm: s > 0 && !!X.calm, now: now() }); again = 0;
 }
-const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => ['ask', 'missing', 'done?', 'notyet'].includes(asks());
+const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => asks() === 'ask';
 function act(list, answer) {                                              // answer: the cook has just said something, and waits for this
   if (!list) return; const over = list.some(a => a.next), mine = chef;
   for (const a of list) {
     if (mine !== chef) return; const i = ix(a.put || a.unput || a.show || a.id);
-    if (a.put) mark(i, over); else if (a.unput) { put.delete(i); enter(Math.min(i, X.beat), true); } else if ('show' in a) { X.shown = i; if (i >= 0) Sound.tick(); } else if (a.say) tell(a, i, answer); else if (a.next) go();
+    if (a.put) mark(i, over); else if (a.unput) { put.delete(i); enter(Math.min(i, X.beat), true); } else if ('show' in a) { X.shown = i; if (i >= 0) Sound.tick(); } else if (a.say) tell(a, i, answer); else if (a.next) { const from = { s: BEATS[X.beat].s, beat: X.beat, cooked: X.cooked, at: T() }; go(); X.auto = a.seen && !answer && BEATS[X.beat].s !== from.s ? { ...from, beat: BEATS.findLastIndex(b => b.s === from.s && !b.blend && !b.off) } : null; }
   }
 }
 function tell({ say: what, id, ids }, i, answer) {
-  const name = ids?.length > 1 ? ids.map(d => nameOf(ix(d))).join(', ').replace(/, ([^,]*)$/, ' and $1') : i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = what === 'done?' && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
+  const name = ids?.length > 1 ? ids.map(d => nameOf(ix(d))).join(', ').replace(/, ([^,]*)$/, ' and $1') : i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = ['longer', 'tell'].includes(what) && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
   if (id && i >= 0) X.last = id;
   if (what === 'rising') { X.soon = SAY.rising; buzz(1, 250); say([own('rising')], { now: true, loud: true, still: () => c === chef && T() - at < 6 }); return; }      // seconds from the rim: it breaks in, but not into a warning
   if (what === 'in') { wentIn.push({ i, at }); clearTimeout(inSoon); if (answer) sayIn(true); else inSoon = setTimeout(sayIn, 300); return; }
-  const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 && !(what === 'soon' && X.soon === SAY.rising) : chef.state(now()).open === what);
-  const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what, name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
-  if (what === 'soon') { X.soon = text[0]; X.calm = true; } say([text], { still, q, now: answer });
+  const still = () => c === chef && (what === 'held' ? X.shown === i : ['soon', 'later', 'longer', 'notyet', 'missing', 'tell'].includes(what) ? T() - at < (what === 'tell' ? 60 : 12) && !(what === 'soon' && X.soon === SAY.rising) && !(what === 'longer' && chef.state(now()).ready) : chef.state(now()).open === what);
+  const text = own(what, name), q = ['ask', 'what'].includes(what) ? X.q = { say: what, text: text[0] } : null;
+  if (what === 'soon') X.calm = true; if (what === 'soon' || what === 'longer' || what === 'tell' || what === 'missing') X.soon = text[0]; say(late ? [own(min === 1 ? 'over1' : 'over', '', min), text] : [text], { still, q, now: answer });
 }
 // What went in is named in one sentence: once nothing more is on its way into the pan, or 9 s after the first. At once when nothing is left to add.
 function sayIn(answer) {
@@ -261,9 +262,9 @@ function go() {                                                            // on
   for (; BEATS[k].s === s && !BEATS[k].off && !BEATS[k].end; k++) { const b = BEATS[k]; if (b.then && !b.blend && !b.did && !put.has(k)) stage.happen(b.then); if (b.add) put.add(k); if (b.rise) stage.happen('fall'); }
   enter(k);
 }
-async function saidNext() {                                                // the cook says next: a fresh look at the pan first, unless the app has just asked
+async function saidNext(plain) {                                           // the cook wants to go on. plain: "next" and nothing else. Otherwise a fresh look at the pan first
   if (X.warn) return next(); X.paused = false; const b = BEATS[X.beat], c = chef; if (b.end) return; if (b.blend || b.off) return go();
-  const out = ['notyet', 'done?', 'missing'].includes(chef.state(now()).open) ? null : await lookAtPan(); if (c === chef && X.phase === 'cook') act(chef.next(out, now()), true);
+  const out = plain ? null : await lookAtPan(); if (c === chef && X.phase === 'cook') act(chef.next(out, now()), true);
 }
 function mark(i, quiet) {                                                  // it is in the pan: it leaves the air and goes to the side
   if (i < 0 || put.has(i) || X.phase !== 'cook') return; put.add(i); stage.happen(BEATS[i].then); if (!quiet) { Sound.good(); buzz(); } X.shown = -1; X.got = `${nameOf(i)[0].toUpperCase()}${nameOf(i).slice(1)}`; X.gotAt = T();
@@ -294,7 +295,8 @@ async function about(text, i) {
   const hits = Barge.named(text, pending().map(thing), put || asked), own = X.last && (hits.length || few < 7) && hits.every(h => h.id === X.last), no = Barge.no(text, { intent: i, items: BEATS.map((b, k) => k).filter(k => BEATS[k].add && BEATS[k].s === BEATS[X.beat].s).map(thing), last: X.last, open });
   if (put && own && !no && ['ask', 'missing'].includes(open)) { const acts = chef.yes(now()); act([...acts, ...chef.named(X.last, now(), false)], true); return true; }      // "yes, I put it in"
   if ((i === 'yes' && !(put && hits.length)) || (open && Barge.yes(text))) { act(chef.yes(now()), true); return true; }
-  if (no && /^not yet/i.test(text) && !['done?', 'notyet', 'missing'].includes(open)) return true;      // about the step, never about an ingredient
+  if ((/^not yet/i.test(text) || (i === 'no' && !open && !hits.length)) && goBack()) return true;      // the step before was not done after all
+  if (no && /^not yet/i.test(text) && open !== 'missing') return true;      // about the step, never about an ingredient
   if (no && !['next', 'previous', 'repeat'].includes(i)) return refuse(text) || i === 'no';
   if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || Barge.not(text) || !(asked || put || (!question && hits.length && chef.state(now()).hand) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
   const ids = put && hits.length && !hits.unsure ? hits.map(h => h.id) : [await which(text)]; if (!ids[0] || c !== chef) return false; act(ids.flatMap(id => chef.named(id, now(), put ? false : undefined)), true); return true;
@@ -312,13 +314,13 @@ function setFloating() {                                                  // eve
 }
 function enter(i, quick) {
   const same = BEATS[X.beat].s; X.beat = clamp(i, 0, BEATS.length - 1); while (put.has(X.beat) && X.beat < BEATS.length - 1) X.beat++; const b = BEATS[X.beat]; if (b.s !== same) X.guide = false; X.shown = -1; X.slow = false;
-  b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); handAngle = null; first = before = lastFrame = null;
+  b.did = b.told = false; X.turned = 0; X.warn = null; auto = false; held = null; falling = null; beatAt = lastStir = T(); handAngle = null; if (b.s !== same || spoken < 0) { first = lastFrame = null; trail = []; }
   setFloating(); if (b.blend || b.end || b.off) stage.happen(b.then);
   if (!X.real) {
     Sound.fry(TEA ? (X.beat > 1 && !b.end && !b.off ? 0.004 : 0) : b.s === 2 || b.end ? 0 : X.beat < 2 ? 0 : 0.012);
   }
   if (b.end) { Sound.good(); }
-  taking = null; if (X.real && b.s !== spoken) { newStep(b.s); return speakBeat(true); } if (X.real && b.stir) buzz(0.3, 80);
+  taking = null; if (X.real && b.s !== spoken) { const back = again; newStep(b.s); if (!back) return speakBeat(true); spoken = b.s; return say([own('back')], { step: true, now: true }); } if (X.real && b.stir) buzz(0.3, 80);
   if (!quick || b.end || b.off) speakBeat();
 }
 function speakBeat(again) {                                                // the step with its number, and the end. In the demonstration the rest stands below as text
@@ -348,7 +350,13 @@ function back(whole) {                                                     // wi
   stage.reset(); for (let k = 0; k < i; k++) if (BEATS[k].then) stage.happen(BEATS[k].then, { quick: true });
   spoken = -1; X.paused = false; enter(Math.max(0, i));
 }
-function start() { put.clear(); stage.reset(); floating.forEach(f => f.g.removeFromParent()); floating = []; spoken = -1; X.paused = false; enter(0); }
+// "Go back", or "not yet", just after the camera has moved on: the step before goes on where it was, with everything in it
+function goBack() {
+  const a = X.auto; if (!a || !X.real || BEATS[X.beat].s === a.s || T() - a.at > 45) return false; X.auto = null; let i = a.beat;
+  put.forEach(k => { if (BEATS[k].s > a.s) put.delete(k); }); stage.reset(); for (let k = 0; k < i; k++) if (BEATS[k].then) stage.happen(BEATS[k].then, { quick: true });
+  again = Math.max(a.cooked, 1); X.paused = false; spoken = -1; enter(i); return true;
+}
+function start() { X.auto = null; put.clear(); stage.reset(); floating.forEach(f => f.g.removeFromParent()); floating = []; spoken = -1; X.paused = false; enter(0); }
 function letGo() { if (!active || falling) return; falling = active; falling.t = 0; falling.from = active.g.position.clone(); held = null; Sound.tick(); buzz(); }
 
 // Over the pan: only what this step still needs. Everything for later stands on the counter at the right, the next step nearest, and comes over when its step does.
@@ -567,7 +575,7 @@ function grab(any) {                                                       // th
 async function lookAtPan() {                                               // one look at the food. Null: it could not be seen
   for (let n = 0; busy && n < 60; n++) await later(100);
   const b = BEATS[X.beat], c = chef, frame = grab(); if (!frame) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say next when it is done.' : 'Not watching: look at the pan'; return null; }
-  busy = true; const same = lastFrame === frame, sentAt = performance.now(), frames = [...new Set([first || frame, before || lastFrame || frame, frame])]; first = first || frame; lastFrame = frame; before = null;      // the first of this step, one second ago, now. same: the picture stands still, so it proves nothing new
+  busy = true; const same = lastFrame === frame, sentAt = performance.now(), past = trail.filter(p => p.at < sentAt - 700).slice(chef.keen(sentAt) ? -2 : -1).map(p => p.url), frames = [...new Set([first || frame, ...(past.length ? past : [lastFrame || frame]), frame])]; first = first || frame; lastFrame = frame;      // the first of this step, one second ago, now, and when it is about to end two seconds ago too. same: the picture stands still, so it proves nothing new
   try {
     const out = await api('/api/watch', { wait: 15000, json: { lang: X.lang, recipe_id: RECIPE, step: b.s, cooked: Math.round(X.cooked / 1000), frames } });
     under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + (out.say || '') : ''}`, performance.now() - sentAt, frame);
@@ -591,12 +599,13 @@ async function watch() {
   if (wetSeen >= 2 && chef.state(now()).hand !== 'water') act(chef.tap('water', now()));      // it was in the pan from the start
   act(chef.pan({ ...out, listed: out.listed && X.rises }, now(), X.cooked));                 // milk is done just as it threatens to boil over. Smoke is never a sign of "done"
 }
-let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, before = null, lastFrame = null;
+let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, trail = [], lastFrame = null;
 setInterval(() => {
   const b = BEATS[X.beat], t = now(); if (X.real && X.phase === 'cook' && !X.paused) X.cooked += Math.min(5000, t - tickAt); tickAt = t;
   const due = t - watchedAt > (chef ? chef.gap(t) : 2500) - 100;
   if (X.real && X.phase === 'cook' && !X.paused && !spying && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) spot();      // also while a warning stands, once it has been heard
-  if (busy) return; if (due) { watchedAt = t; watch(); } else if (X.real && X.phase === 'cook') before = grab();
+  if (X.real && X.phase === 'cook' && !X.paused) { const url = grab(); if (url) trail = [...trail.slice(-3), { at: t, url }]; }
+  if (!busy && due) { watchedAt = t; watch(); }
 }, 1000);
 
 // ---- hands, controllers and the mouse all do the same thing: point and press ----

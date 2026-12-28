@@ -70,33 +70,37 @@ class PhoneTalk(unittest.TestCase):
 
     def test_okay_does_not_interrupt_and_answers_only_what_was_heard(self):
         t = self.out["okay"]
-        self.assertEqual(t["waits"], ["done?", True])                                    # the question stands on the screen and waits for the end of the answer
+        self.assertEqual(t["waits"], ["", True])                                         # nothing is asked, and the answer is not cut off
         self.assertEqual(t["okay"], [2, False, 1])                                       # held for a moment, not cut, and still in the step
         self.assertTrue(t["on"])
-        self.assertEqual(t["early"], ["done?", 2])                                       # nor does anything else that sounds like a yes
-        self.assertEqual(t["asks"], ["2 minutes are over. Is this step done?", False])
-        self.assertEqual(t["now"][0], 3)                                                 # the same word after the question is an answer
-        self.assertStep(t["now"][1], "tea", 3)
+        self.assertEqual(t["early"], ["", 2])                                       # nor does anything else that sounds like a yes
+        self.assertEqual(t["asks"], ["It needs a little longer. I am watching it.", False])
+        self.assertEqual(t["now"][0], 2)                                                 # and an okay never moves a step on
 
     def test_the_time_is_over(self):
         t = self.out["done"]
-        self.assertEqual(t["asked"], [["It may rise soon. Stay close and be ready to lower the flame.", "3 minutes are over. Is this step done?"], "3 minutes are over. Is this step done?"])
-        self.assertEqual(t["notyet"], [1, [], ""])
-        self.assertEqual(t["again"], ["Is this step done?"])                              # once more, much later, and the minutes are not told again
-        self.assertEqual(t["waits"], [[], "Is this step done?"])                         # five minutes without an answer: silent, and still there
-        self.assertEqual((t["yes"][0], len(t["yes"][1])), (2, 1))
-        self.assertStep(t["yes"][1][0], "tea", 2)
+        self.assertEqual(t["over"], [["It may rise soon. Stay close and be ready to lower the flame.", "3 minutes are over. It needs a little longer. I am watching it."], "", 1])
+        self.assertEqual(t["again"], [["It needs a little longer. I am watching it."], ""])   # a minute later, and the minutes are not told again
+        self.assertEqual(t["frames"], [3, 4])                                            # one picture more when the step is about to end
+        self.assertEqual((t["on"][0], len(t["on"][1])), (2, 1))                          # nobody was asked
+        self.assertStep(t["on"][1][0], "tea", 2)
+        self.assertEqual(t["back"], [1, ["All right, a little longer on this step."], ["water"]])
+        self.assertEqual((t["stays"], t["goes"]), (1, 2))                                # half a minute at least, then the pan counts again
+        self.assertEqual(t["notyet"], [1, ["All right, a little longer on this step."]])
+        self.assertEqual(t["later"][0], 1)                                               # much later it is read out again
+        self.assertStep(t["later"][1][0], "tea", 1)
 
-    def test_what_nobody_saw_is_asked_about_in_one_question(self):
+    def test_what_nobody_saw_is_told_in_one_sentence(self):
         t = self.out["missing"]
-        self.assertEqual(t["ask"], [["Did you add tea leaves and sugar?"], "Did you add tea leaves and sugar?", 2])
+        self.assertEqual(t["ask"], [["I did not see tea leaves and sugar go in. Add it now if it is not in yet."], "", 2])
         self.assertEqual((t["no"][1], t["again"]), (2, 1))                               # "no": it waits, and asks again later
         self.assertEqual((t["yes"][0], len(t["yes"][1])), (3, 1))
+        self.assertGreaterEqual(t["alone"], 3)                                                  # without a word from them it goes on too
 
     def test_next_looks_at_the_pan_first(self):
         t = self.out["next"]
         self.assertEqual(t["order"], ["/api/listen", "/api/watch", "/api/speak"])
-        self.assertEqual(t["ask"], [1, ["It does not look done yet. Go on anyway?"], "It does not look done yet. Go on anyway?"])
+        self.assertEqual(t["ask"], [1, ["It does not look done yet. Say next again to go on anyway."], ""])
         self.assertEqual(t["yes"][0], 2)
         self.assertEqual(t["pressed"][0], 3)                                             # the button moves at once, and two quick taps are one
 
@@ -115,7 +119,7 @@ class PhoneTalk(unittest.TestCase):
     def test_a_lost_connection_is_said_once(self):
         t = self.out["lost"]
         self.assertEqual((t["once"], t["flicker"], t["later"]), ([self.t["offline"]], 1, 2))
-        self.assertEqual(t["passed"], ["offline", []])                                   # back before it could be said: not worth a word
+        self.assertEqual(t["passed"], ["", []])                                   # back before it could be said: not worth a word
         self.assertEqual(t["back"], ["Water added.", True])                              # and then it goes on as before
 
     def test_milk_that_rises(self):
@@ -140,10 +144,10 @@ class PhoneTalk(unittest.TestCase):
 
     def test_an_own_recipe_without_minutes(self):
         t = self.out["own"]
-        self.assertEqual(t["asked"], ["Step 1. Wash the potatoes.", "Is this step done?"])
+        self.assertEqual(t["asked"], ["Step 1. Wash the potatoes.", "Say next when it is done."])
         self.assertEqual(t["next"], ["Step 2. Now peel two potatoes, please."])            # its words are made while the step before is cooking
         self.assertEqual(t["end"], [True, self.t["done"]])
-        self.assertEqual((t["patient"], t["sign"]), (1, ["Is this step done?"]))           # there is a sign to look for: three minutes
+        self.assertEqual((t["patient"], t["sign"]), (1, ["Say next when it is done."]))           # there is a sign to look for: three minutes
 
 
 if __name__ == "__main__":

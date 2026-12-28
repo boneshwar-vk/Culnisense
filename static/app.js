@@ -3,7 +3,7 @@ const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', rec
   frames: [], ring: [], first: null, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, offs: 0, turn: 0, applied: 0, alerted: 0, refound: 0, alarm: null, opening: null,
   shots: [], eyes: null, pan: null, talk: [], lines: {}, loud: 0, hushed: 0, saying: '', danger: null,
   view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, kept: {},
-  stepStart: 0, cooked: 0, tick: 0, looked: 0, timedUp: false, over: 0, eased: 0, unread: false, nocam: false, refused: false, risen: 0, stream: null, fileVideo: false, lost: '', told: {}, blank: 0, mic: 'micoff', sight: null };
+  stepStart: 0, cooked: 0, tick: 0, looked: 0, timedUp: false, fails: 0, auto: null, over: 0, eased: 0, unread: false, nocam: false, refused: false, risen: 0, stream: null, fileVideo: false, lost: '', told: {}, blank: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const atStove = () => S.screen === 'cooking' && !S.finished;       // only there an error is also about the pan
@@ -121,7 +121,7 @@ function keepClips() {
   }
 }
 // The last few lines of the conversation, so "how much of that?" makes sense to the voice model.
-function remember(who, text) { S.talk = [...S.talk, `${who}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`].slice(-6); }
+function remember(who, text) { S.talk = [...S.talk, `${who}: ${text.replace(/\s+/g, ' ').slice(0, 200)}`].slice(-14); }
 const sayKey = (key, opts) => say(S.t[key], { spare: '#' + key, ...opts });
 const sayPaused = () => { if (S.screen === 'cooking' && !S.finished) sayKey('stopped', { still: () => S.paused }); };
 
@@ -677,29 +677,35 @@ $('video').addEventListener('timeupdate', () => {
 });
 
 // lead: what is said in the same breath before it, such as "Sugar added." seen: the step before was seen to be done, so nobody pressed or said anything
-function startStep(i, { lead = '', seen = false } = {}) {
+// again: they came back to it, because it was not done after all. It had been cooking for so many ms, and all is in the pan
+function startStep(i, { lead = '', seen = false, again = 0 } = {}) {
   shut(); S.opening = null;                          // a dish that is still loading must not replace this one
   if (S.demo) demoPart(S.demo.steps[Math.min(i, S.demo.steps.length - 1)]);
   const before = [joined(waiting.filter(w => w.put && w.good())), lead].filter(Boolean); waiting = waiting.filter(w => w.spare);
   S.run++; S.step = i; S.frames = []; S.ring = []; S.first = null; S.eyes = null; S.pan = null; S.paused = false;
-  S.stepStart = S.tick = Date.now(); S.looked = 0; S.cooked = 0; S.timedUp = false; S.alerted = 0; S.finished = false;
-  $('warn').hidden = true; S.risen = 0; showJust(); Added.begin();
+  S.stepStart = S.tick = Date.now(); S.looked = 0; S.cooked = again; S.timedUp = false; S.alerted = 0; S.finished = false;
+  $('warn').hidden = true; S.risen = 0; showJust(); Added.begin(again);
   show('cooking'); if (document.activeElement !== document.body && !document.activeElement.offsetParent) $('stop').focus({ preventScroll: true });
   renderStep(); showSight(null); Records.step(i);
-  const text = [...before, stepWords(i)].join('\n');
+  const text = again ? S.t.sayback : [...before, stepWords(i)].join('\n');
   if (seen) tellCook(text, { keep: 30000 }); else { Voice.stop(); say(text); }        // an answer is not cut off because the pan is ready
   prepare(i + 1);
 }
 // The food can look done before the cook has even heard the step, so "ready" counts only a little after it was spoken.
 const settled = at => at > S.stepStart + 20000 || (!S.loud && !waiting.length && S.hushed > S.stepStart && at > S.hushed + 2500);
+// "Go back", or "not yet", just after the camera has moved on: the step before goes on where it was. Later "go back" reads the step before again.
+function goBack() {
+  const a = S.auto; if (!a || S.screen !== 'cooking' || a.run !== S.run || Date.now() - a.at > 45000) return false;
+  S.auto = null; startStep(a.step, { again: Math.max(a.cooked, 1) }); return true;
+}
 // During a warning, "repeat" means the warning.
 function again() { unfold(); return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(Added.question() || stepWords(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
 function nextStep({ lead = '', seen = false } = {}) {
   if (!S.recipe || S.finished) return;
-  const from = S.step, last = S.frames[S.frames.length - 1];
+  const from = S.step, last = S.frames[S.frames.length - 1], auto = { step: from, cooked: S.cooked, at: Date.now() };
   if (last) S.snaps = [...S.snaps.filter(p => p.step !== from), { step: from, url: last }];     // kept on this page only
   if (S.step + 1 < S.recipe.steps.length) {
-    startStep(S.step + 1, { lead, seen });
+    startStep(S.step + 1, { lead, seen }); S.auto = seen ? { ...auto, run: S.run } : null;
     if (seen) showJust(`${S.t.step} ${from + 1}: ${S.t.ready}`);      // the camera moved on by itself, so say on screen why the step changed
     return;
   }
@@ -732,14 +738,14 @@ const check = frame => checking = lookAtPan(frame).finally(() => { checking = nu
 async function lookAtPan(frame) {
   const run = S.run, lang = S.lang, at = S.looked = Date.now();
   S.blank = 0; S.first = S.first || frame; S.frames = [...S.frames.slice(-1), frame];
-  const taken = (S.shots.find(s => s.url === frame) || { at }).at, before = (S.ring.findLast(s => s.at < taken - 700) || {}).url;
+  const taken = (S.shots.find(s => s.url === frame) || { at }).at, past = S.ring.filter(s => s.at < taken - 700).slice(Added.keen() ? -2 : -1).map(s => s.url);
   S.busy = true;
   try {
     const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step, cooked: Math.round(Added.cooked() / 1000),
-      frames: [...new Set([S.first, before || frame, frame])] } });          // how it began, a second ago, and now
+      frames: [...new Set([S.first, ...past, frame])] } });          // how it began, a second ago, and now. When the step is about to end also two seconds ago
     if (run !== S.run || S.paused) return;
     out.same = frame === S.frames.at(-2);            // a picture that stands still proves nothing new (chef.js)
-    sightNote(''); S.lost = '';
+    sightNote(''); S.lost = ''; S.fails = 0;
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
     // A warning goes when the pan is seen clearly and the danger is over. A cloud of steam or a hand before the camera does not take it away.
@@ -763,7 +769,7 @@ async function lookAtPan(frame) {
     if (many) S.eased = Date.now() + (resting ? 300000 : 12000);
     const why = e.status === 402 ? S.t.nocredit : resting ? `${e.message} ${S.t.offline.replace(/^[^.।]*[.।]\s*/, '')}` : many ? S.t.seldom : S.t.watchself;
     showSight({ lost: why }); sightNote($('warn').hidden ? '' : why);      // a warning stays until a check says otherwise
-    many ? lost(resting ? 'resting' : 'seldom', why) : lost(e.status === 402 ? 'nocredit' : 'offline');
+    many ? lost(resting ? 'resting' : 'seldom', why) : e.status === 402 ? lost('nocredit') : ++S.fails > 2 && lost('offline');      // one slow answer is no lost connection
   } finally { S.busy = false; }
 }
 
@@ -846,9 +852,9 @@ async function heard(wav, whileSpeaking) {
     S.paused = false; return;
   }
   if (S.screen === 'cooking') {
-    if (i === 'next') return Added.next();           // a look at the pan first
+    if (i === 'next') return Added.next(out.quick);  // more than the bare word: a look at the pan first
     if (i === 'yes' || i === 'no') return;           // nothing was asked (added.js): a bare "okay" only means they heard, and must not skip a step
-    if (i === 'previous') return startStep(Math.max(S.step - 1, 0));
+    if (i === 'previous') return goBack() || startStep(Math.max(S.step - 1, 0));
     if (i === 'repeat') return again();
     if (i === 'cue') { const c = S.recipe.steps[S.step].cue; return say(c ? `${S.t.lookfor} ${c}` : line(S.step), { interrupt: true }); }
   }
