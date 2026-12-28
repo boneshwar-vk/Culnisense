@@ -3,14 +3,16 @@ const Local = (() => {
   // Chrome has no Odia, and for Punjabi only "M12 28". So these two are written out here; the words are those of the Unicode tables.
   const OWN = {
     pa: { months: 'ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ', on: (d, m, y) => `${d} ${m}${y && ' ' + y}`, near: { '-1': 'ਬੀਤਿਆ ਕੱਲ੍ਹ', 0: 'ਅੱਜ', 1: 'ਭਲਕੇ' }, ago: n => `${n} ਪਹਿਲਾਂ`, ahead: n => `${n} ਵਿੱਚ`,
-      gram: ['ਗ੍ਰਾਮ'], kilogram: ['ਕਿਲੋਗ੍ਰਾਮ'], milliliter: ['ਮਿ.ਲਿ.'], liter: ['ਲਿਟਰ'], day1: ['ਦਿਨ', 'ਦਿਨ', 'ਦਿਨਾਂ'], week1: ['ਹਫ਼ਤਾ', 'ਹਫ਼ਤੇ', 'ਹਫ਼ਤਿਆਂ'], month1: ['ਮਹੀਨਾ', 'ਮਹੀਨੇ', 'ਮਹੀਨਿਆਂ'], year1: ['ਸਾਲ', 'ਸਾਲ', 'ਸਾਲਾਂ'] },
+      day1: ['ਦਿਨ', 'ਦਿਨ', 'ਦਿਨਾਂ'], week1: ['ਹਫ਼ਤਾ', 'ਹਫ਼ਤੇ', 'ਹਫ਼ਤਿਆਂ'], month1: ['ਮਹੀਨਾ', 'ਮਹੀਨੇ', 'ਮਹੀਨਿਆਂ'], year1: ['ਸਾਲ', 'ਸਾਲ', 'ਸਾਲਾਂ'] },
     od: { months: 'ଜାନୁଆରୀ ଫେବୃଆରୀ ମାର୍ଚ୍ଚ ଅପ୍ରେଲ ମଇ ଜୁନ ଜୁଲାଇ ଅଗଷ୍ଟ ସେପ୍ଟେମ୍ବର ଅକ୍ଟୋବର ନଭେମ୍ବର ଡିସେମ୍ବର', on: (d, m, y) => `${m} ${d}${y && ', ' + y}`, near: { '-1': 'ଗତକାଲି', 0: 'ଆଜି', 1: 'ଆସନ୍ତାକାଲି' }, ago: n => `${n} ପୂର୍ବେ`, ahead: n => `${n}ରେ`,
-      gram: ['ଗ୍ରାମ'], kilogram: ['କିଲୋଗ୍ରାମ'], milliliter: ['ମିଲି'], liter: ['ଲିଟର'], day1: ['ଦିନ'], week1: ['ସପ୍ତାହ'], month1: ['ମାସ'], year1: ['ବର୍ଷ'] }
+      day1: ['ଦିନ'], week1: ['ସପ୍ତାହ'], month1: ['ମାସ'], year1: ['ବର୍ଷ'] }
   };
   const tag = () => S.lang.replace('od-', 'or-') + '-u-nu-latn', own = () => OWN[S.lang.slice(0, 2)];      // browsers know Odia as "or"
   const number = n => new Intl.NumberFormat(own() ? 'en-IN' : tag(), { maximumFractionDigits: 2 }).format(n);
+  // Amounts have the same short word here as in the forms and the recipes. The browser's own are "ग्रा॰" and, in Bengali, "mL".
+  const AMOUNTS = { gram: 'invg', kilogram: 'invkg', milliliter: 'invml', liter: 'invlitre' };
   function unit(n, name, how = 'long') {                      // 250 g, 2 litres, 3 days
-    const o = own(), word = o && (o[name] || o[name + '1']);
+    const o = own(), said = S.lang !== 'en-IN' && S.t?.[AMOUNTS[name]], word = said ? [said] : o && o[name + '1'];
     return word ? `${number(n)} ${(n !== 1 && word[1]) || word[0]}` : new Intl.NumberFormat(tag(), { style: 'unit', unit: name, unitDisplay: how, maximumFractionDigits: 2 }).format(n);
   }
   function near(n, name = 'day') {                            // today, tomorrow, in 3 days, 2 months ago
