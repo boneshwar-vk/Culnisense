@@ -493,6 +493,8 @@ async function watch() {
     under('watch', `${out.view === 'ok' ? { ready: 'Ready', not_yet: 'Not yet', unsure: 'Not sure' }[out.status] || out.status : 'No clear view'}${out.sure === false ? ', unsure' : ''}. ${out.seen || ''}${out.warning ? ' WARNING: ' + out.warning : ''}`, performance.now() - sentAt, frame);
     if (at !== X.beat && !out.warning) return;
     X.eyes = out.seen || ''; X.eyesAt = Date.now(); X.watching = out.view === 'ok' ? 'Watching: ' + (out.seen || 'the pan') : 'Not a clear view of the pan';
+    if (out.warning) calm = 0; else if (X.warn && !X.warn.stir && ++calm >= 2) { X.warn = null; calm = 0; }      // two quiet looks in a row: the danger is over, nobody has to press anything
+    const wet = pending().find(i => BEATS[i].add === 'water'); if (wet !== undefined && out.view === 'ok' && /\bwater\b/i.test(out.seen) && !/\b(no|without|not any) (visible )?water\b|\bempty\b/i.test(out.seen)) { if (++wetSeen >= 2) { wetSeen = 0; return mark(wet); } } else wetSeen = 0;
     if (out.warning) { ready = b.rise && out.listed && out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && X.warn && Date.now() - X.warn.at > 5000) { X.good = T(); return enter(X.beat + 1); } if (!X.warn || X.warn.stir || Date.now() - X.warn.at > 15000) { X.warn = { text: out.say || 'Something looks wrong. Turn off the flame.', low: 'Turn the flame off first', at: Date.now() }; say(out.say, { urgent: true, english: out.say_lang === 'en-IN' && X.lang !== 'en-IN' }); } return; }
     ready = out.status === 'ready' ? ready + 1 : 0; if (ready >= 2 && !b.look) return finished();
                   // two sure looks in a row, as in the app
@@ -500,7 +502,7 @@ async function watch() {
   } catch (e) { ready = 0; X.watching = e.status === 402 ? 'Not watching: no credit left. Watch it yourself.' : 'Not watching: no connection. Watch it yourself.'; }
   finally { busy = false; }
 }
-let watchedAt = -9, spots = 0;                                              // while things go in, two looks at what is added for every look at the food itself
+let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0;                                              // while things go in, two looks at what is added for every look at the food itself
 setInterval(() => {
   const b = BEATS[X.beat]; if (busy) return; if (X.real && X.phase === 'cook' && !X.paused && !X.warn && b.add && stream?.active && spots++ % 3 !== 2) return spot();
   if (T() - watchedAt > 2.4) { watchedAt = T(); watch(); }
