@@ -11,6 +11,7 @@
 var Chef = (() => {
   const HIDDEN = /^(sugar|salt|sweet|jaggery|hing|water)/;          // once in the pan no camera can see these
   const ANSWER = 25000, AGAIN = 60000;                               // how long a question waits for its answer, and when the same one may be asked again
+  const called = (i, what) => what.includes(i.name.toLowerCase()) || what.replace(/[^a-z0-9]/g, '').includes(i.id);      // the eyes answer in English, and an id is the English name
   // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long the recipe says it takes.
   // rises: something in it can boil over, such as milk
   function step({ items = [], later = [], look = true, minutes = 0, rises = false, now = 0 } = {}) {
@@ -27,7 +28,7 @@ var Chef = (() => {
     }
     // A look at the hands and into the pan. out: { held, held_id: an id | 'other' | '', guessed, sure, added: [ids], in_pan: [ids] }
     function seen(out, t) {
-      if (s.over) return []; const acts = [], what = String(out.held || '').toLowerCase(), old = out.held_id === 'other' && items.some(i => put.has(i.id) && what.includes(i.name.toLowerCase()));      // old: the bottle of what is already in
+      if (s.over) return []; const acts = [], what = String(out.held || '').toLowerCase(), old = out.held_id === 'other' && items.some(i => put.has(i.id) && called(i, what));      // old: the bottle of what is already in
       const id = old ? '' : out.held_id || '', known = has(id) && !put.has(id) && !not(id, t);
       for (const i of out.added || []) if (!put.has(i) && !not(i, t)) acts.push(...goesIn(i, t));
       if (acts.length) return acts;
@@ -40,7 +41,7 @@ var Chef = (() => {
           else if (!waits(t) && may('ask:' + id, t)) { last = { id, t }; acts.push(ask('ask', t, id)); }
         }
       } else if (id === 'other' && !(hand && hand.yes)) {
-        if (++odd >= 3 && !waits(t)) { odd = 0; const l = later.find(i => String(out.held || '').toLowerCase().includes(i.name.toLowerCase())); if (l ? may('later:' + l.id, t) : left().length && out.sure !== 'low' && may('what', t)) acts.push(l ? { say: 'later', id: l.id } : ask('what', t)); }
+        if (++odd >= 3 && !waits(t)) { odd = 0; const l = later.find(i => called(i, what)); if (l ? may('later:' + l.id, t) : left().length && out.sure !== 'low' && may('what', t)) acts.push(l ? { say: 'later', id: l.id } : ask('what', t)); }
       } else if (!id) {
         odd = 0; if (hand && hand.gone && (hand.sure || hand.yes || hand.n >= 2) && out.gone !== 'back') return [...acts, ...goesIn(hand.id, t)];      // it was held over the pan, and now the hand is empty
         if (hand) hand.gone = true;                                  // one look without it can be a hand in the way
