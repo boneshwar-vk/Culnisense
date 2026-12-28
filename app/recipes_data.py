@@ -6,8 +6,45 @@ Hand-check the cues on your own stove before demoing a dish.
 """
 
 
+# How many people a recipe feeds, as part of a meal.
+SERVES = {
+    "tea": 2, "masala-chai": 2, "upma": 3, "poha": 3, "omelette": 1, "bhindi-fry": 3, "semiya-payasam": 4, "egg-bhurji": 2, "aloo-gobi": 4,
+    "paneer-butter-masala": 3, "paneer-bhurji": 3, "rava-kesari": 4, "cabbage-poriyal": 3, "besan-chilla": 2, "vegetable-maggi": 2, "filter-coffee": 2,
+    "sweet-pongal": 4, "sev-tameta": 4, "veg-thukpa": 3, "begun-bhaja": 4, "makhana-kheer": 4, "laban-bun": 2, "lazy-momos": 3, "soya-chunk-masala": 4,
+    "palak-paneer": 3}
+# The same for a dish that needs something soaked, boiled or fermented before its first step, then how many minutes that takes (a night is 8 hours)
+# and what to do. The minutes of the steps do not count it, so the app shows it apart.
+BEFORE = {
+    "tomato-rice": (3, 40, "First cook 1 cup of rice and let it cool, about 40 minutes."),
+    "onion-sambar": (4, 30, "First cook half a cup of toor dal until very soft, about 30 minutes. Soak the tamarind meanwhile."),
+    "lemon-rice": (2, 40, "First cook the rice and let it cool, about 40 minutes."),
+    "jeera-rice": (3, 20, "First soak the rice for 20 minutes."),
+    "plain-dosa": (3, 780, "Use ready batter, or start the day before: soak rice and urad dal for 5 hours, grind them and leave the batter overnight."),
+    "aloo-jeera": (3, 45, "First boil 3 potatoes and let them cool, about 45 minutes."),
+    "dal-tadka": (3, 30, "First cook three quarters cup of toor dal until soft, about 30 minutes."),
+    "vegetable-pulao": (3, 20, "First soak the rice for 20 minutes."),
+    "rasam": (4, 30, "First cook a little toor dal until soft, about 30 minutes. Soak the tamarind meanwhile."),
+    "khichdi": (3, 30, "First soak the rice and moong dal together for 30 minutes."),
+    "chana-masala": (3, 520, "The night before: soak three quarters cup of chickpeas in plenty of water. Then cook them in the pressure cooker until soft, about 40 minutes."),
+    "curd-rice": (2, 30, "First cook soft rice, and boil the milk and let it cool, about 30 minutes."),
+    "veg-biryani": (4, 30, "First soak the rice for 30 minutes."),
+    "misal-pav": (4, 1920, "Use ready sprouts, or start two days before: soak the matki overnight, then keep it in a damp cloth for a day until it sprouts."),
+    "pav-bhaji": (4, 30, "First boil 3 potatoes, the cauliflower and the peas until soft, about 30 minutes."),
+    "aloo-chaat": (4, 45, "First boil 4 potatoes until just tender and let them cool, about 45 minutes."),
+    "alur-dom": (4, 30, "First boil the small potatoes until just done and peel them, about 30 minutes."),
+    "cholar-dal": (4, 120, "First soak the chana dal for two hours."),
+    "vrat-aloo": (4, 30, "First boil 4 potatoes until soft and peel them, about 30 minutes."),
+    "sabudana-khichdi": (3, 300, "The night before, or 5 hours before: rinse the sabudana and soak it in three quarters cup of water."),
+    "jhalmuri": (3, 40, "First boil 1 potato and let it cool, about 40 minutes."),
+    "peri-peri-aloo-paratha": (2, 45, "First boil 3 potatoes and let them cool, about 45 minutes."),
+    "rajma-masala": (4, 480, "The night before: soak the rajma in plenty of water."),
+    "moong-dal-chilla": (3, 240, "First soak the moong dal for 4 hours."),
+}
+
+
 def R(rid, name, region, ingredients, steps, diet="vegetarian"):
-    return {"id": rid, "name": name, "region": region, "diet": diet, "ingredients": ingredients,
+    serves, ahead, before = BEFORE.get(rid) or (SERVES[rid], 0, "")
+    return {"id": rid, "name": name, "region": region, "diet": diet, "serves": serves, "ahead": ahead, "before": before, "ingredients": ingredients,
             "steps": [{"do": d, "look_for": l, "warn_if": w, "minutes": m} for d, l, w, m in steps]}
 
 
@@ -40,8 +77,9 @@ RECIPES = [
     R("lemon-rice", "Lemon rice", "South", ["2 cups cooked rice, freshly made and cooled", "1 lemon", "2 tbsp oil", "quarter cup peanuts", "1 tsp mustard seeds", "1 tsp urad dal", "1 tsp chana dal", "2 green chillies, slit", "10 curry leaves", "half tsp turmeric", "a pinch of hing", "half tsp salt"], [
         ("Heat the oil on medium flame and add the mustard seeds.", "mustard seeds popping", SMOKE, 2),
         ("Lower the flame and fry the peanuts for two minutes. Add the urad dal and chana dal, and when they turn golden add the chillies and curry leaves. Stand back, the leaves splutter.", "peanuts and dal golden", SMOKE, 4),
-        ("Turn off the stove. Stir in the turmeric, hing, salt and lemon juice.", "bright yellow oil around the peanuts", SMOKE, 1),
-        ("Add the rice and mix gently. Cover it for five minutes so the rice takes in the taste.", "", SMOKE, 5)]),
+        ("Turn off the stove and wait one minute, until the oil is no longer very hot. Stir in the turmeric, hing and salt.", "bright yellow oil around the peanuts", SMOKE, 2),
+        ("Add the rice and mix gently. Then squeeze the lemon over it and mix once more.", "rice evenly yellow, with peanuts through it", "", 2),
+        ("Cover it for five minutes, so that the rice takes in the taste.", "", "", 5)]),
     R("jeera-rice", "Jeera rice", "North", ["1 cup basmati rice, soaked for 20 minutes and drained", "2 cups water", "2 tsp cumin", "2 tbsp ghee", "1 tsp salt"], [
         ("Heat the ghee on a medium flame and add the cumin.", "cumin darkened a shade and sizzling", SMOKE, 1),
         ("Add the drained rice and stir gently for one minute. Add the water and salt and bring it to a boil.", "water boiling around the rice", BOILOVER, 6),

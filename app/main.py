@@ -263,12 +263,13 @@ def recipes(lang: str = "en-IN", q: str = "", own: Annotated[str, Query(max_leng
     if own:
         mine = [r for rid in own.split(",") if rid.startswith("custom-") and (r := store.get(rid))]
         return [{"id": r["id"], "name": name} for r, name in zip(mine, brain.tr_many([r["name"] for r in mine], lang_ok(lang)))]
-    found = store.search(q, 60)
-    names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
     with store.db() as con:
         full = {rid: json.loads(body) for rid, body in con.execute("SELECT id, body FROM recipes WHERE builtin=1")}
+    found = store.search(q, 60)
+    names = brain.tr_many([r["name"] for r in found], lang_ok(lang))
     facts = lambda r: {"region": r.get("region", ""), "diet": r.get("diet", ""),  # in English, as fixed words the page can sort by
                        "minutes": round(sum(s["minutes"] for s in r["steps"])), "steps": len(r["steps"]),
+                       "ahead": r.get("ahead", 0), "serves": r.get("serves"),  # ahead: minutes of soaking or boiling before the first step
                        "with": sorted(set(re.findall(r"[a-z]{3,}", " ".join(r.get("ingredients", [])).lower())) - NOT_FOOD)}  # so that the search finds "egg"
     # "en" is the English name, so that the search finds a dish by both
     return [{"id": r["id"], "name": name, "en": r["name"], **facts(full[r["id"]])} for r, name in zip(found, names)]

@@ -43,6 +43,16 @@ class Translations(unittest.TestCase):
                     if text in lines:
                         self.assertEqual(digits(lines[text]), digits(text), (lang, key, lines[text]))
 
+    def test_one_word_for_each_unit(self):
+        """250 g is written the same way in the recipes, the forms and the cupboard, and never with a Latin letter in another script."""
+        for lang, lines in MADE.items():
+            for unit in ("g", "kg", "ml", "litre"):
+                self.assertTrue(lines[unit] and not re.search("[A-Za-z]", lines[unit]), (lang, unit))
+            for text, value in lines.items():
+                self.assertNotRegex(value, r"(?<![A-Za-z])(g|kg|ml|mL|cm)(?![A-Za-z])", (lang, text))
+                if re.search(r"\d g\b", text):
+                    self.assertIn(lines["g"][:3], value, (lang, text))
+
     def test_no_danger_is_lost(self):
         for lang, lines in MADE.items():
             self.assertTrue(lines[brain.DANGER].strip())

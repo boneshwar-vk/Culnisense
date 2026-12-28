@@ -40,7 +40,7 @@
   "rights": "I have the right to dub this video",
   "nokey": "The server has no Sarvam API key yet. See the README.",
   "mylang": "Language",
-  "noview": "I cannot see the camera. Please check it.",
+  "noview": "The camera shows me nothing. Is it covered, or used by another app?",
   "offline": "I have lost the connection. Keep an eye on the pan.",
   "ready": "This step looks done.",
   "timeup": "Time is up for this step. Please check the pan.",

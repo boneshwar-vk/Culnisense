@@ -112,7 +112,7 @@ class ExploreTests(unittest.TestCase):
 
     def test_the_shelves_keep_their_word(self):
         for rid in self.shelves["quick"]:
-            self.assertLessEqual(sum(s["minutes"] for s in DISHES[rid]["steps"]), 15, rid)
+            self.assertLessEqual(DISHES[rid]["ahead"] + sum(s["minutes"] for s in DISHES[rid]["steps"]), 15, rid)
         for rid in self.shelves["plain"]:
             self.assertIsNone(re.search(r"\b(onions?|garlic)\b", text(rid), re.I), rid)
 
@@ -121,6 +121,45 @@ class ExploreTests(unittest.TestCase):
         self.assertIn("soaked", DISHES["rajma-masala"]["ingredients"][0])
         for words in ("fresh water", "pressure cooker", "twenty minutes", "no hard middle"):
             self.assertIn(words, do)
+
+
+class BeforeTests(unittest.TestCase):
+    """What must be soaked, boiled or fermented before the first step, and for how many people a dish is."""
+    READY = re.compile(r"\b(soaked (for|overnight)|overnight|boiled|cooked|sprouted|batter)\b")
+
+    def test_a_dish_says_what_must_be_done_first(self):
+        for r in RECIPES:
+            self.assertEqual(bool(r["before"]), r["ahead"] > 0, r["id"])
+            self.assertIs(type(r["ahead"]), int, r["id"])
+            hidden = any(self.READY.search(line) for line in r["ingredients"] if "boiled or thawed" not in line)      # peas from the freezer need no time
+            self.assertEqual(hidden, r["ahead"] > 0, r["id"])
+
+    def test_the_sentence_and_the_number_agree(self):
+        for r in RECIPES:
+            for n, unit in re.findall(r"(\d+|two) (minutes|hours)", r["before"]):
+                minutes = (2 if n == "two" else int(n)) * (60 if unit == "hours" else 1)
+                self.assertLessEqual(minutes, r["ahead"], r["id"])
+                if "ight" not in r["before"]:
+                    self.assertEqual(minutes, r["ahead"], r["id"])
+            if "night" in r["before"] and "or 5 hours" not in r["before"]:
+                self.assertGreaterEqual(r["ahead"], 8 * 60, r["id"])
+
+    def test_it_is_ready_in_every_language(self):
+        made = json.loads((config.ROOT / "app" / "translations.json").read_text(encoding="utf-8"))
+        for lang, lines in made.items():
+            for r in RECIPES:
+                if r["before"]:
+                    self.assertTrue(lines.get(r["before"]), (lang, r["id"]))
+                    self.assertEqual(re.findall(r"\d+", lines[r["before"]]), re.findall(r"\d+", r["before"]), (lang, r["id"]))
+
+    def test_how_many_it_feeds(self):
+        for r in RECIPES:
+            self.assertIn(r["serves"], range(1, 7), r["id"])
+
+    def test_no_wet_thing_goes_into_very_hot_oil(self):
+        steps = [s["do"] for s in DISHES["lemon-rice"]["steps"]]
+        off, rice, lemon = (next(i for i, do in enumerate(steps) if word in do) for word in ("Turn off the stove and wait", "Add the rice", "squeeze the lemon"))
+        self.assertTrue(off < rice <= lemon and steps[rice].index("Add the rice") < steps[rice].index("lemon"))
 
 
 if __name__ == "__main__":
