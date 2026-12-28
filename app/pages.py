@@ -7,7 +7,7 @@ from html import escape
 from . import config
 
 HERE = config.ROOT / "static" / "landing"
-FILM = ("id", "parts", "again", "stages", "drain", "wet", "tone", "serve")      # what dish.js needs
+FILM = ("id", "parts", "again", "stages", "drain", "wet", "tone", "serve", "vessel")      # what dish.js needs
 
 
 @lru_cache(maxsize=1)
@@ -24,6 +24,7 @@ def dish_page(dish: str) -> str:
     fill = {"id": escape(dish), "name": escape(d["name"]), "description": escape(d["description"]),
             "rest": f'<p class="say rest" data-scene="dish">{escape(d["rest"])}</p>' if d["rest"] else "",
             "ar": f'<a class="ar" href="/ar/{dish}"><span>Cook in&nbsp;</span>AR</a>' if d.get("ar") else "",
+            "vessel": "a steel tea pan" if "vessel" in d else "a copper bowl",
             "parts": "\n        ".join(parts), "steps": "\n        ".join(steps),
             "data": json.dumps({k: d[k] for k in FILM if k in d}, ensure_ascii=False).replace("<", "\\u003c")}
     return re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m[1]], (HERE / "dish.html").read_text(encoding="utf-8"))

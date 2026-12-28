@@ -227,7 +227,7 @@ open the dish, then choose: "Start cooking" is the app as always, "Cook in AR" i
     answers in a row move on, and a warning clears the view and is spoken. The card always says when nobody is watching.
   - *No pan here:* a copper kadhai stands on your table. Pinch the ingredient that is due and it drops in. A light leads the
     stirring, and if you stop too long the rim turns red and you are told to stir.
-- **Tea** has its own saucepan, and its warning is the milk that rises: lower the flame before it reaches the rim.
+- **Tea** has its own tea pan: the finder takes openings from 10 to 26 cm wide and leaves the long handle out. Its warning is the milk that rises: lower the flame before it reaches the rim.
 - **Under the hood** is a panel beside the card, open from the start with a real pan: the picture the vision model was sent, how sure
   the pan finder is, what each model answered and how long it took.
 - **Finding the pan** ([`panfind.js`](static/xr/panfind.js)): a rim is a level circle in the room, so each box from the model says where that

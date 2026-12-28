@@ -18,6 +18,9 @@
 
   /* ---- the dish: what goes in, the steps and the pictures come from dishes.json, through the page ---- */
   const DISH = JSON.parse($('dish').textContent), LAST = DISH.stages.length - 1, HOME = `/static/landing/${DISH.id}/`;
+  // Where the food is in the picture of the vessel: its middle and half its width and height (parts of the picture), how large the vessel is drawn, and
+  // where the veg mark sits. The kadhai is in the middle of its picture; a tea pan is not, because of its handle.
+  const VESSEL = DISH.vessel || { food: [.003, -.071, .36, .292], size: 1, mark: [.37, -.28] }, ASKEW = VESSEL.food[0], ROOM = VESSEL.food[2] / .36;
   // Round the bowl, from the top down: [x, y] on a wide screen, [x, y] on a phone, [x, y] on an upright tablet; the left half has the first ones
   const ROWS = {
     5: [[2.42, 1.7, .45, 1.78, .8, 2.05], [2.92, .49, .45, 1.16, 1.36, 1.28], [2.94, -.5, .52, -.76, 1.46, -.68], [2.62, -1.46, .45, -1.4, 1.2, -1.42], [1.3, -2.16, .45, -2.06, .62, -2.1]],
@@ -91,7 +94,7 @@
     mine.forEach((p, i) => { p.slot = (i + .5) / mine.length - .5; });
   }
   let pot = [0, 0, 1], cells = {}, pans = false, width = 1, space = 10, intro = 0;         // intro: the page has just opened, 0 to 1
-  const view = { dist: DIST, lens: LENS, shift: 0, rise: 0, tilt: 0, ground: [16 / 255, 27 / 255, 35 / 255], tone: DISH.tone, time: 0 };
+  const view = { dist: DIST, lens: LENS, shift: 0, rise: 0, tilt: 0, ground: [16 / 255, 27 / 255, 35 / 255], tone: DISH.tone, bowl: VESSEL.food, time: 0 };
   const parts = [...$('parts').children], says = [...document.querySelectorAll('.say')], lines = $('lines');
   const paths = parts.map(() => lines.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')));
 
@@ -120,7 +123,7 @@
   /* ---- the bowl and the pans ---- */
   const ringAt = () => tab ? { x: 0, y: .36, w: Math.min(half * 1.1, 2.7) } : tall ? { x: 0, y: tiny ? .12 : .2, w: Math.min(half * 1.42, 2.6) * (tiny ? .86 : 1) } : { x: 0, y: .02 + lift, w: 4.05 * fit };
   const bowlAt = () => tall ? { x: 0, y: tiny ? 1.05 : .5, w: Math.min(half * 1.95, 5) } : { x: half * .42, y: -.1, w: Math.min(half * 1.12, 6.4) };
-  const panAt = () => tall ? { x: 0, y: (tiny ? .95 : .72) + ramp(width, .48, .56) * .42, w: Math.min(half * 1.8, 4.6) } : { x: half * .4, y: lift ? -.4 : -.75, w: Math.min(half * 1.05, 5.6) };
+  const panAt = () => tall ? { x: 0, y: (tiny ? .95 : .72) + ramp(width, .48, .56) * .42, w: Math.min(half * 1.8, 4.6) } : { x: half * .4, y: lift ? -.4 : -.75, w: Math.min(half * 1.05, 5.6) * VESSEL.size };
   const TOP = .06;                                           // the food in a pan is this far above its middle (part of its width)
 
   function pieces(s, time) {
@@ -149,7 +152,7 @@
       const g = ramp(s, first ? OUT - .05 + p.r * .1 : OUT + .2, first ? STEP - .5 + p.r * .05 : OUT + .21), away = first ? 0 : clamp((s - GO + .05 - .03 * (p.k % 5)) / .72);
       if (away) { const f = away * away * (2 - away), d = Math.hypot(r[0], r[1]) || 1; x += (tall ? Math.sign(at[0]) : r[0] / d) * f * (half + 2.5); y += r[1] / d * f * (tall ? .9 : 3) + f * .4; spin[2] += f * 1.6 * (p.r - .5); }
       if (g > 0) {
-        const spot = p.slot * pan.w * .56, hx = step * space - slide + pan.x + (p.off[0] * .85 + row(p) * SPREAD[step]) * (tall ? .62 : 1), hy = Math.min(names.length > 4 ? 9 : HALF - .98, pan.y + pan.w * TOP + (tall ? 1.6 : 2.05) + p.off[1] * .7 + (1 - Math.abs(row(p))) * .35);
+        const spot = (p.slot * .56 * ROOM + ASKEW) * pan.w, hx = step * space - slide + pan.x + ASKEW * pan.w + (p.off[0] * .85 + row(p) * SPREAD[step]) * (tall ? .62 : 1) * ROOM * ROOM, hy = Math.min(names.length > 4 ? 9 : HALF - .98, pan.y + pan.w * TOP + (tall ? 1.6 : 2.05) + p.off[1] * .7 + (1 - Math.abs(row(p))) * .35);
         const f = ASIDE.includes(p.name) ? 0 : clamp((s - mid + .3 - p.r * .16) / .32), fall = f * f, surface = pan.y + pan.w * TOP * .62;
         x = mix(x, mix(hx, pan.x + spot, fall), g); y = mix(y, mix(hy, surface - .75, fall), g) + (first ? Math.sin(g * Math.PI) * .5 : 0); z = mix(z, .1 + p.r2 * .3, g);
         spin = [spin[0] + f * 1.2 * (p.r - .5), spin[1], spin[2] + f * 2.4 * (p.r2 - .5)]; scale = mix(size, tall ? .62 : .86, g) * mix(1, .8, fall);
@@ -182,7 +185,7 @@
   };
 
   // the veg mark stays at the lower right of the pot, wherever the pot goes
-  function mark() { const [x, y] = Stage.screen([pot[0] + pot[2] * .37, pot[1] - pot[2] * .28, -.9], view); $('mark').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  function mark() { const [x, y] = Stage.screen([pot[0] + pot[2] * VESSEL.mark[0], pot[1] + pot[2] * VESSEL.mark[1], -.9], view); $('mark').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 
   /* ---- words: the scroll says which text belongs here, the clock changes it. The old one is gone before the new one comes, and wherever the scrolling stops one of them is there in full ---- */
   let told = 'dish', full = 1, side = 1;                     // the text on the page, how much of it shows, and to which side it goes

@@ -441,6 +441,14 @@ class Showcase(unittest.TestCase):
         self.assertLess(out["miss"], 0.6)                                            # pixels: the most xr.js accepts before it says it has found the pan
         self.assertTrue(out["nothing"])                                              # an empty picture holds no pan
 
+    def test_a_tea_pan_is_found_in_spite_of_its_handle(self):
+        import json, subprocess
+        out = json.loads(subprocess.run(["node", str(config.ROOT / "tests" / "pan" / "tea.mjs")], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(out), 9)                                                # 12, 14 and 18 cm wide; the box as it should be, with the handle in it, and followed
+        for name, off in out.items():                                                # metres, the worst of three runs
+            self.assertLess(off["place"], 0.03 if "handle" in name else 0.02, name)
+            self.assertLess(off["size"], 0.005, name)
+
     def test_pick_a_dish(self):
         page = TestClient(app).get("/demo")
         self.assertEqual(page.status_code, 200)

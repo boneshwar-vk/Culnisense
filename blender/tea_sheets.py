@@ -1,4 +1,4 @@
-"""Puts the liquids of tea_pans.py into the copper pan of the dish pages, and writes the sheets of static/landing/tea.
+"""Writes the picture sheets of static/landing/tea from the renders of tea_pans.py.
 Usage: python3 blender/tea_sheets.py <folder with the renders>. Needs numpy, opencv-python-headless and Pillow."""
 import json
 import sys
@@ -9,31 +9,9 @@ import numpy as np
 from PIL import Image
 
 RENDERS, SITE = Path(sys.argv[1]), Path(__file__).resolve().parents[1] / "static" / "landing"
-PAN, TEA = SITE / "paneer-butter-masala", SITE / "tea"
-CELLS = json.loads((PAN / "pieces.json").read_text())
-W, H = CELLS["empty"]["cell"][2:]
-yy, xx = np.mgrid[:H, :W].astype(np.float32)
-oval = lambda cx, cy, a, b: np.hypot((xx - cx) / a, (yy - cy) / b)[..., None]
-
-
-def cut(sheet, name, half=1):
-    x, y, w, h = (v // half for v in CELLS[name]["cell"])
-    return sheet.crop((x, y, x + w, y + h))
-
-
-def pan(kind, cx, cy, a, warm=(1, 1, 1)):
-    steel = np.array(cut(Image.open(PAN / "pans.webp").convert("RGBA"), "empty")).astype(np.float32)
-    im = np.array(Image.open(RENDERS / f"{kind}.png").convert("RGBA")).astype(np.float32)
-    alpha, food, base, d = im[..., 3:] / 255, im[..., :3] * warm, steel[..., :3], oval(cx, cy, a, a * .565)
-    if kind == "froth": mask = alpha * np.clip((1.03 - oval(443, 232, 320, 182)) / .02, 0, 1)
-    else: mask = alpha * np.clip((1.012 - d) / .02, 0, 1) * np.clip((1.02 - oval(442.6, 249, 322, 173)) / .02, 0, 1)
-    # the steel just outside is darker where it meets the liquid, and takes on some of its colour
-    near = np.exp(-np.clip(d - 1, 0, None) / .07) * (d >= 1) * np.clip((1.06 - oval(443, 245, 330, 190)) / .04, 0, 1)
-    base = base * (1 - .34 * near)
-    if kind != "water": base = base * (1 - .22 * near) + (food * mask).reshape(-1, 3).sum(0) / mask.sum() * .22 * near
-    light = 1 + .13 * np.clip((230 - yy) / 170, -1, 1)[..., None] - .05 * ((xx - 440) / 320)[..., None]
-    food = food * light * (1 - .3 * np.exp(-np.clip(1 - d, 0, None) / .03))
-    return Image.fromarray(np.clip(np.concatenate([base * (1 - mask) + np.clip(food, 0, 255) * mask, steel[..., 3:]], 2), 0, 255).astype(np.uint8))
+TEA = SITE / "tea"
+W, H = 880, 600
+picture = lambda kind: Image.open(RENDERS / f"{kind}.png").convert("RGBA")
 
 
 def dome(alpha):                                             # a heap is highest in its middle
@@ -62,16 +40,15 @@ def stream(colour, clear, seed):                             # what is poured: a
 def save(name, im, **k): im.save(TEA / name, quality=k.pop("quality", 86), method=6, **k)
 
 
-cells, liquids = {}, {"s1": ("water", 444, 246, 286), "s2": ("tea", 444, 246, 286), "s3": ("froth", 443, 226, 318, (1.1, .99, .84))}
-pans, flat = Image.new("RGBA", (1800, 1190)), Image.new("L", (900, 595), 128)
-deep, shapes = Image.open(PAN / "pans-depth.webp").convert("L"), {"empty": "empty", "s1": "s3", "s2": "s3", "s3": "s3"}
-for i, (name, like) in enumerate(shapes.items()):
-    x, y = 10 + i % 2 * 890, 10 + i // 2 * 590
-    pans.paste(cut(Image.open(PAN / "pans.webp").convert("RGBA"), "empty") if name == "empty" else pan(*liquids[name]), (x, y))
-    flat.paste(cut(deep, like, 2), (x // 2, y // 2)); cells[name] = {"sheet": "pans", "cell": [x, y, W, H]}
-save("pans.webp", pans); save("pans-depth.webp", flat)
-bowl = pan("chai", 444, 236, 312); save("bowl.webp", bowl); cells["bowl"] = {"sheet": "bowl", "cell": [0, 0, W, H]}
-save("bowl-depth.webp", cut(deep, "s3", 2))
+cells, pans, deep = {}, Image.new("RGBA", (1800, 1220)), Image.new("L", (900, 610), 128)
+near = picture("depth"); inside = np.array(near.getchannel("A")) > 200; inside[:, 580:] = False; grey = np.array(near.convert("L"))
+grey = cv2.inpaint(cv2.resize(grey, (W // 2, H // 2), interpolation=cv2.INTER_AREA), (~cv2.erode(inside.astype(np.uint8), np.ones((5, 5))).astype(bool)[::2, ::2]).astype(np.uint8), 5, cv2.INPAINT_TELEA)
+near = Image.fromarray(cv2.GaussianBlur(grey, (0, 0), 2.5))              # beyond the edge of the pan the relief goes on, or the edge would fray
+for i, (name, kind) in enumerate({"empty": "empty", "s1": "water", "s2": "tea", "s3": "froth"}.items()):
+    x, y = 10 + i % 2 * 890, 10 + i // 2 * 610
+    pans.paste(picture(kind), (x, y)); deep.paste(near, (x // 2, y // 2)); cells[name] = {"sheet": "pans", "cell": [x, y, W, H]}
+save("pans.webp", pans); save("pans-depth.webp", deep)
+save("bowl.webp", picture("chai")); save("bowl-depth.webp", near); cells["bowl"] = {"sheet": "bowl", "cell": [0, 0, W, H]}
 
 glass = Image.open(TEA / "chai.webp").convert("RGBA"); glass = glass.resize((412, 580), Image.LANCZOS)
 pieces = [("water", Image.open(TEA / "water.webp"), round_), ("milk", Image.open(TEA / "milk.webp"), round_), ("tealeaves", Image.open(TEA / "leaves.webp"), dome),

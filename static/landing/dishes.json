@@ -210,6 +210,7 @@
     "drain": "bowl",
     "wet": 9,
     "tone": [0.68, 0.43, 0.25, 0.3],
-    "serve": "glass"
+    "serve": "glass",
+    "vessel": {"food": [-0.155, -0.12, 0.31, 0.25], "size": 1.12, "mark": [0.2, -0.27]}
   }
 }
