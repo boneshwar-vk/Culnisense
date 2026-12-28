@@ -7,7 +7,8 @@
 #adding .in:not(.fresh),#adding:has(.shown) button:not(.shown){display:none}
 #adding .shown{flex:0 1 auto;font-size:max(19px,23px*var(--k));font-weight:var(--wb)}#adding:has(.shown){-webkit-mask:none;mask:none}
 #adding :is(.shown,.fresh)::before{background:var(--hero);-webkit-mask:var(--i-tick) center/contain no-repeat;mask:var(--i-tick) center/contain no-repeat;border-radius:0;width:24px;height:24px;box-shadow:none}
-/* "What is it?": every thing that is missing, large enough for a wet thumb */
-.asking #cooking:has([data-kind=what]) #adding{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:0;overflow:visible;-webkit-mask:none;mask:none}
-.asking #cooking:has([data-kind=what]) #adding button{min-height:50px;padding:5px 11px;border-radius:25px;justify-content:center;text-align:center;overflow-wrap:anywhere;background:var(--slab);box-shadow:inset 1px 1px 0 var(--frost)}
+/* "What is it?": the names of all that is missing, large enough for a wet thumb. They end above Stop, and scroll there when they are many */
+.asking #cooking:has([data-kind=what]) #adding{display:flex;flex-wrap:wrap;gap:8px;min-height:0;margin:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-mask:none;mask:none}
+.asking #cooking:has([data-kind=what]) #adding.over{padding-bottom:26px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
+.asking #cooking:has([data-kind=what]) #adding button{flex:0 1 auto;min-height:48px;padding:5px 16px;border-radius:24px;overflow-wrap:anywhere;justify-content:center;text-align:center;font-size:max(17px,19px*var(--k));background:var(--slab);box-shadow:inset 1px 1px 0 var(--frost)}
 .asking #cooking:has([data-kind=what]) #adding button::before{display:none}

@@ -598,14 +598,16 @@ function showJust(text = '') {
 // The step as large as its place allows, so that it is read from a metre away: short steps very large, long ones smaller. Each size may cover
 // only so much of the camera, so that the middle of the pan stays free as long as the words can still be read.
 // What to look for (#cue) goes before a step becomes too small to read; a tap on the step shows it then.
-const FITS = [[1.7, .3], [1.5, .3], [1.35, .32], [1.2, .34], [1.1, .36], [1, .4], [.92, .44], [1, .4, 1], [.92, .47, 1], [.85, .55, 1], [.78, .64, 1], [.72, 1, 1]];
+const FITS = [[1.7, .3], [1.5, .3], [1.35, .32], [1.2, .34], [1.1, .36], [1, .4], [.92, .44], [1, .4, 1], [.92, .47, 1], [.85, .55, 1], [.78, .64, 1], [.72, 1, 1], [.85, 1, 2], [.72, 1, 2]];      // the last two: a very small window, without the ingredients
 function fit() {
   const box = $('words'), text = $('cooking'), mid = $('mid'); if (S.screen !== 'cooking' || !box.clientHeight) return;
   const edges = (list, side) => [...list].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect()[side]);
   const fits = most => { if (S.finished) return box.scrollHeight <= box.clientHeight + 1;
-    const top = Math.min(...edges(text.children, 'top')), above = Math.max(...edges([...$('status').children, $('camon')], 'bottom'));      // the lines above stay free
-    return Math.max(...edges(text.children, 'bottom')) - top <= box.clientHeight * most && top > above && text.scrollHeight <= text.clientHeight + 1; };
-  for (const [f, most, tight] of FITS) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); if (fits(most)) return; }
+    return Math.max(...edges(text.children, 'bottom')) - Math.min(...edges(text.children, 'top')) <= box.clientHeight * most && text.scrollHeight <= text.clientHeight + 1 && row.scrollHeight <= row.clientHeight + 1; };
+  const row = $('adding'); row.classList.remove('over'); mid.classList.remove('bare');
+  mid.style.setProperty('--above', Math.max(44, ...edges([...$('status').children, $('camon')], 'bottom').map(y => y - box.getBoundingClientRect().top + ($('just').matches('.rise') ? 6 : 0))) + 'px');      // the lines above stay free
+  for (const [f, most, tight] of FITS) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); mid.classList.toggle('bare', tight > 1 && $('askbox').dataset.kind !== 'what'); if (fits(most)) return; }
+  row.classList.toggle('over', row.scrollHeight > row.clientHeight + 1);
 }
 // A long step covers the pan. Six seconds after it was read aloud two lines of it stay; a tap, "repeat" and a question bring all of it back.
 let whole = 0;                                       // since when all of it stands there
