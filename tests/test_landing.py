@@ -20,7 +20,7 @@ TOGETHER = {"veg-biryani": [[0], [1], [2], [3], [4, 5, 6], [7]],
 class Landing(unittest.TestCase):
     def test_it_leads_to_the_app(self):
         for dish in DISHES:
-            self.assertIn(f'id="try" href="/app?dish={dish}"', pages.dish_page(dish))
+            self.assertIn(f'id="try" href="/app/{dish}"', pages.dish_page(dish))
             self.assertIn(f'href="/dishes/{dish}"', HOME)
         app = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
         opened = re.search(r"if \(\[([^\]]+)\]\.includes\(page\)\)", app).group(1)
@@ -94,10 +94,10 @@ class Tea(unittest.TestCase):
 
     def test_home_leads_to_it_and_it_leads_on(self):
         self.assertIn('href="/dishes/tea"', HOME)
-        self.assertIn('id="try" href="/app?dish=tea"', self.PAGE)               # normal cooking
-        self.assertIn('href="/ar?dish=tea"', self.PAGE)                         # or in AR
+        self.assertIn('id="try" href="/app/tea"', self.PAGE)               # normal cooking
+        self.assertIn('href="/ar/tea"', self.PAGE)                         # or in AR
         from app import pages
-        self.assertIn('href="/ar"', pages.dish_page("paneer-butter-masala"))
+        self.assertIn('href="/ar/paneer-butter-masala"', pages.dish_page("paneer-butter-masala"))
         for src in re.findall(r'(?:src|href)="/static/([^"]+)"', self.PAGE):
             self.assertTrue((ROOT / "static" / src).exists(), src)
 

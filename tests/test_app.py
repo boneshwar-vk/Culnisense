@@ -77,8 +77,8 @@ class Tests(unittest.TestCase):
         self.assertIn('href="/app"', c.get("/").text)                  # the landing page leads to the app
         self.assertIn("Vegetable biryani", c.get("/dishes/veg-biryani").text)
         self.assertEqual(c.get("/dishes/tea", follow_redirects=False).status_code, 200)            # tea has a page of its own
-        self.assertEqual(c.get("/dishes/poha", follow_redirects=False).headers["location"], "/app?dish=poha")
-        for app in ("/app", "/app?dish=tomato-rice", "/?dish=tomato-rice"):
+        self.assertEqual(c.get("/dishes/poha", follow_redirects=False).headers["location"], "/app/poha")
+        for app in ("/app", "/app/tomato-rice", "/app?dish=tomato-rice", "/?dish=tomato-rice"):
             self.assertIn("app.js", c.get(app).text)
         self.assertGreaterEqual(len(c.get("/api/recipes").json()), 15)
         self.assertTrue(c.get("/api/recipes/tomato-rice?lang=kn-IN").json()["steps"][0]["say"].startswith("[kn]"))
@@ -336,10 +336,12 @@ class Showcase(unittest.TestCase):
             self.assertTrue((self.ROOT / src).exists(), src)
 
     def test_mixed_reality_page_has_all_its_files(self):
-        page = TestClient(app).get("/ar", follow_redirects=False)
+        page = TestClient(app).get("/ar/paneer-butter-masala", follow_redirects=False)
         self.assertEqual(page.status_code, 200)
-        self.assertEqual(TestClient(app).get("/demo/xr").text, page.text)           # the first address still works
-        self.assertIn('href="/ar"', TestClient(app).get("/dishes/paneer-butter-masala").text)
+        old = {"/ar": "/ar/paneer-butter-masala", "/demo/xr": "/ar/paneer-butter-masala", "/ar?dish=tea": "/ar/tea", "/app?dish=tea": "/app/tea", "/ar/poha": "/app/poha"}
+        for link, now in old.items():                                                # older links lead to the new addresses
+            self.assertEqual(TestClient(app).get(link, follow_redirects=False).headers["location"], now)
+        self.assertIn('href="/ar/paneer-butter-masala"', TestClient(app).get("/dishes/paneer-butter-masala").text)
         for name in ("xr.js", "stage.js", "panfind.js", "panworker.js", "xr.css", "kitchen.glb", "hand.glb", "kitchen.jpg", "kitchen-large.jpg", "kitchen-tea.jpg", "kitchen-tea-large.jpg"):
             self.assertTrue((config.ROOT / "static" / "xr" / name).is_file(), name)
         self.assertIn("Take the headset off", page.text)                 # the safety list comes before a real pan
@@ -389,4 +391,4 @@ class Showcase(unittest.TestCase):
     def test_dish_without_preview_goes_to_cooking(self):
         r = TestClient(app).get("/demo/dal-tadka", follow_redirects=False)
         self.assertIn(r.status_code, (302, 307))
-        self.assertEqual(r.headers["location"], "/?dish=dal-tadka")
+        self.assertEqual(r.headers["location"], "/app/dal-tadka")

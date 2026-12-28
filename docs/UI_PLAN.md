@@ -98,7 +98,7 @@ then shows today's dish.
 | Images | Dish photo and step photos, with credit | Your photos, or openly licensed ones stored in the app |
 | Videos | One or two chosen videos, "Add a YouTube link" | A list we write by hand, and links the user pastes |
 
-- **Share** gives a link to a dish (`/?dish=dal-tadka`) or the conversation as text. A conversation cannot be a link, because
+- **Share** gives a link to a dish (`/app/dal-tadka`) or the conversation as text. A conversation cannot be a link, because
   it never leaves the browser.
 - **YouTube sound is a real hazard.** The microphone would hear a video say "next" and skip a step. While a pan is on, videos
   play muted with captions. At other times, playing a video with sound switches listening off, and the voice panel says so.

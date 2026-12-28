@@ -14,7 +14,7 @@
 <script>if("WebGL2RenderingContext"in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("soon")</script>
 </head>
 <body>
-<a class="skip" href="/app?dish={{id}}">Start cooking</a>
+<a class="skip" href="/app/{{id}}">Start cooking</a>
 <main>
   <section class="film" id="film" aria-label="{{name}}: what goes in, and how it is cooked">
     <div class="pin" id="pin">
@@ -45,7 +45,7 @@
   </section>
 
 </main>
-<a class="try" id="try" href="/app?dish={{id}}">Start cooking</a>
+<a class="try" id="try" href="/app/{{id}}">Start cooking</a>
 <script type="application/json" id="dish">{{data}}</script>
 <script src="/static/landing/stage.js"></script>
 <script src="/static/landing/dish.js"></script>

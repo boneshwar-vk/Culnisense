@@ -183,7 +183,8 @@ loader, the drifting, the circling and the smooth scroll. The Blender file and s
 
 ### AR
 
-Two dishes can be cooked in AR: paneer butter masala ([`/ar`](static/xr/index.html)) and tea (`/ar?dish=tea`). From the home page you
+Two dishes can be cooked in AR: paneer butter masala ([`/ar/paneer-butter-masala`](static/xr/index.html)) and tea (`/ar/tea`). Every dish
+has the same address in each place: `/dishes/<dish>`, `/app/<dish>`, `/ar/<dish>`. From the home page you
 open the dish, then choose: "Start cooking" is the app as always, "Cook in AR" is this. It is one page for every device (WebXR and three.js, nothing to install):
 
 - **On any screen** you see what a headset shows: a kitchen rendered in Blender, a live 3D pan on the stove, the ingredients, the

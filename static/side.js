@@ -262,7 +262,7 @@ const Side = (() => {
     const chat = chatShown(), id = shown(), r = id && body(id);
     if (chat) return send({ title: chat.name || 'Culnisense', text: chatText(chat) }, b, 'share');
     if (id && (S.items || []).some(d => d.id === id) && !ownBody(id))
-      return send({ title: r ? r.name : nameOf(id), url: `${location.origin}/?dish=${encodeURIComponent(id)}` }, b, 'share');
+      return send({ title: r ? r.name : nameOf(id), url: `${location.origin}/app/${encodeURIComponent(id)}` }, b, 'share');
     if (r) return send({ title: r.name, text: recipeText(r) }, b, 'share');    // an own recipe is not on the server for others
     return send({ title: 'Culnisense', url: location.origin + '/' }, b, 'share');
   }

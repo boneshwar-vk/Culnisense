@@ -1,4 +1,4 @@
-// Cook paneer butter masala, or make tea (/ar?dish=tea), with the food floating round the pan. One page for every device: a headset that can do AR (Meta Quest 3)
+// Cook paneer butter masala, or make tea (/ar/tea), with the food floating round the pan. One page for every device: a headset that can do AR (Meta Quest 3)
 // shows your own room; any other screen shows the same thing as a headset would, in a kitchen rendered in Blender.
 // Table: a 3D pan on your table. Real pan: your own pan, watched by the headset's cameras.
 import * as THREE from 'three';
@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createStage, RIM } from './stage.js';
 import { KADHAI, SAUCEPAN, QUEST3, LEAST, agree, cameraOf, correction, project } from './panfind.js';
 
-const RECIPE = new URLSearchParams(location.search).get('dish') === 'tea' ? 'tea' : 'paneer-butter-masala', TEA = RECIPE === 'tea', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
+const RECIPE = location.pathname === '/ar/tea' ? 'tea' : 'paneer-butter-masala', TEA = RECIPE === 'tea', $ = s => document.querySelector(s), SESSION = crypto.randomUUID();
 const { lerp, clamp, damp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const GOLD = 0xfff0cf, RED = 0xff2a14, GREEN = 0x9be36a;
 
@@ -569,7 +569,7 @@ sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closes
 $('#table').onclick = async () => { sheet.close(); await permissions(false); enterXR(false); };
 $('#real').onclick = () => show('safe');
 $('#safe-go').onclick = async () => { sheet.close(); await permissions(true); enterXR(true); };
-$('#quest').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + '/ar' + (TEA ? '?dish=tea' : '')); $('#address').textContent = location.host + '/ar' + (TEA ? '?dish=tea' : '');
+$('#quest').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + '/ar/' + RECIPE); $('#address').textContent = location.host + '/ar/' + RECIPE;
 $('#back').href = TEA ? '/dishes/tea' : '/dishes/paneer-butter-masala';
 if (TEA) document.title = 'Tea in AR: Culnisense';
 (async () => {

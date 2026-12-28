@@ -2,6 +2,7 @@
 import base64, hmac, io, ipaddress, json, re, threading, time, unicodedata
 from typing import Annotated
 from collections import defaultdict, deque
+from urllib.parse import quote
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -119,7 +120,7 @@ class Say(BaseModel):
 @app.get("/")
 def welcome(dish: str = ""):
     """The landing page. A dish someone shared (/?dish=...) opens the app itself."""
-    return FileResponse(config.ROOT / "static" / ("index.html" if dish else "landing/index.html"))
+    return _named("app", dish) if dish else FileResponse(config.ROOT / "static" / "landing" / "index.html")
 
 
 @app.get("/dishes/{dish}")
@@ -128,12 +129,22 @@ def dish_page(dish: str):
     if dish == "tea":                                   # a still page of its own, with the same two ways on: the app or AR
         return FileResponse(config.ROOT / "static" / "landing" / "tea.html")
     if dish not in pages.dishes():
-        return RedirectResponse(f"/app?dish={dish}" if dish.replace("-", "").isalnum() else "/")
+        return RedirectResponse(f"/app/{dish}" if dish.replace("-", "").isalnum() else "/")
     return HTMLResponse(pages.dish_page(dish))
 
 
+# Every dish has the same address in three places: /dishes/tea, /app/tea and /ar/tea. The older ?dish= links lead there.
+def _named(place: str, dish: str):
+    return RedirectResponse(f"/{place}/{quote(dish, safe='')}")
+
+
 @app.get("/app")
-def home():
+def home(dish: str = ""):
+    return _named("app", dish) if dish else FileResponse(config.ROOT / "static" / "index.html")
+
+
+@app.get("/app/{dish}")
+def home_dish(dish: str):
     return FileResponse(config.ROOT / "static" / "index.html")
 
 
@@ -147,17 +158,27 @@ def showcase():
     return FileResponse(SHOWCASE / "index.html")
 
 
+AR_DISHES = ("paneer-butter-masala", "tea")
+
+
 @app.get("/ar")
 @app.get("/demo/xr")
-def ar():
-    """Paneer butter masala in AR on a Meta Quest 3; on any other screen, what it looks like through one."""
+def ar_first(dish: str = ""):
+    return _named("ar", dish or AR_DISHES[0])
+
+
+@app.get("/ar/{dish}")
+def ar(dish: str):
+    """A dish in AR on a Meta Quest 3; on any other screen, what it looks like through one. The other dishes open in the app."""
+    if dish not in AR_DISHES:
+        return _named("app", dish)
     return FileResponse(config.ROOT / "static" / "xr" / "index.html")
 
 
 @app.get("/demo/{dish}")
 def showcase_dish(dish: str):
     if dish not in PREVIEWS:
-        return RedirectResponse(f"/?dish={dish}" if dish.replace("-", "").isalnum() else "/demo")
+        return RedirectResponse(f"/app/{dish}" if dish.replace("-", "").isalnum() else "/demo")
     return FileResponse(SHOWCASE / dish / "index.html")
 
 
