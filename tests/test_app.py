@@ -51,7 +51,7 @@ def fake(request: httpx.Request):
         if "turn a recipe" in body["messages"][0]["content"]:
             return httpx.Response(200, json=chat(json.dumps({"name": "Test dish", "ingredients": ["salt"],
                 "steps": [{"do": "Boil water", "look_for": "boiling", "warn_if": "", "minutes": 2}]})))
-        if '{"say": str}' in body["messages"][0]["content"]:
+        if '"say": str}' in body["messages"][0]["content"]:
             return httpx.Response(200, json=chat(json.dumps(SAY)))
         return httpx.Response(200, json=chat(json.dumps(INTENT)))
     if path == "/v2/systemone":

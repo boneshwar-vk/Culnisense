@@ -111,3 +111,62 @@ class Foods(unittest.TestCase):
         c = TestClient(app)
         for body, code in (({"recipe_id": "tea", "step": 9}, 400), ({"recipe_id": "gold", "step": 0}, 404), ({"recipe_id": "tea", "step": 0, "left": ["NO!"]}, 422), ({"items": {}}, 422)):
             self.assertEqual(c.post("/api/added", json={"lang": "en-IN", "frames": [FRAME], **body}).status_code, code, body)
+
+    def watch(self, answer, step=2, **more):
+        with mock.patch("app.brain.sv.see", return_value={"seen": "milk", "view": "ok", "sure": "high", "status": "not_yet", "warning": "no", **answer}) as see:
+            return TestClient(app).post("/api/watch", json={"lang": "en-IN", "recipe_id": "tea", "step": step, "frames": [FRAME], **more}).json(), see
+
+    def test_the_eyes_know_the_time(self):
+        self.assertIn("Time: the recipe says about 3 min; it has been cooking for 1 min 40 s", self.watch({}, cooked=100)[1].call_args[0][1])
+        self.assertNotIn("it has been cooking", self.watch({})[1].call_args[0][1])
+        self.assertEqual(TestClient(app).post("/api/watch", json={"lang": "en-IN", "recipe_id": "tea", "step": 2, "frames": [FRAME], "cooked": -1}).status_code, 422)
+
+    def test_milk_that_rises(self):
+        for level, status, soon, warning in (("still", "not_yet", False, False), ("first bubbles", "not_yet", False, False), ("boiling", "not_yet", True, False),
+                                             ("climbing", "ready", True, False), ("at the rim", "ready", True, True), ("spilled", "ready", False, True)):
+            out = self.watch({"level": level})[0]
+            self.assertEqual((out["status"], out["soon"], out["warning"]), (status, soon, warning), level)
+        self.assertTrue(self.watch({"level": "at the rim"})[0]["listed"])
+        self.assertEqual(self.watch({"level": "boiling"}, step=0)[0]["status"], "ready")            # water at a rolling boil is all this step waits for
+        self.assertFalse(self.watch({"level": "boiling"}, step=0)[0]["soon"])
+        self.assertIn('"level"', self.watch({})[1].call_args[0][0])
+
+    def test_signs_that_are_not_about_the_liquid(self):
+        for sign in ("noodles soft and separate in boiling water", "steam rising from the pot", "stock clear with little froth", "chickpeas in a red gravy"):
+            self.assertFalse(brain.reached("boiling", sign) or brain.reached("climbing", sign), sign)
+
+    def test_the_voice_knows_the_time_and_what_is_in(self):
+        tea = store.get("tea")
+        self.assertEqual(brain.stove_line(tea, 1, 90, ["tea"]), "Time: the recipe says about 2 min; it has been cooking for 1 min 30 s; about 30 s left\n"
+                         "Already in: Tea leaves. Still to go in: Sugar\n")
+        self.assertIn("the time is over", brain.stove_line(tea, 1, 130, None))
+        self.assertEqual(brain.stove_line(tea, 1, None, None), "")
+        with mock.patch("app.brain.sv.chat_json", return_value={"intent": "next", "reply": "Add the sugar."}) as ask:
+            out = brain.converse("What else do I add?", "en-IN", 1, "en-IN", tea, 1, page="cooking", pan=brain.stove_line(tea, 1, 90, ["tea"]))
+            self.assertEqual((out["intent"], out["reply"]), ("question", "Add the sugar."))          # must not skip the step
+            self.assertIn("Still to go in: Sugar", ask.call_args[0][1])
+            self.assertEqual(brain.converse("the water is brown, move on", "en-IN", 1, "en-IN", tea, 1, page="cooking")["intent"], "next")
+
+    def test_a_step_never_calls_the_rim_a_sign(self):
+        said = brain.situation(store.get("tea"), 2, "en-IN", begins=True)
+        self.assertNotIn("rim", said)
+        self.assertIn("boil over", said)
+
+    def test_a_plain_sentence_is_not_thrown_away(self):
+        good, hindi = "Pour in the milk. Stay close, it can boil over.", "दूध डालिए। पास रहिए।"
+        self.assertEqual((brain.spoken(good, "en-IN"), brain.spoken(f'"{good}"', "en-IN"), brain.spoken(hindi, "hi-IN")), (good, good, hindi))
+        for bad, lang in (("", "en-IN"), ('{"say": "Stir', "en-IN"), ("Say: Stir it.", "en-IN"), ("Step now, stir it.", "en-IN"), ("Stir it.\nThen wait.", "en-IN"), ("Stir it. " * 60, "en-IN"),
+                          ("Stir it until the", "en-IN"), (good, "hi-IN"), ("- Stir it.\n- Wait.", "en-IN")):
+            self.assertEqual(brain.spoken(bad, lang), "", bad)
+        tea, texts = store.get("tea"), []
+        client = mock.Mock()
+        client.chat.completions = lambda **k: texts.append(1) or mock.Mock(usage=None, choices=[mock.Mock(message=mock.Mock(content=self.says))])
+        with mock.patch("app.sarvam_api.client", return_value=client), mock.patch("app.sarvam_api.meter"), mock.patch.object(store, "cached", side_effect=lambda key, make: make()):
+            self.says = good
+            self.assertEqual(brain.guide(tea, 2, "en-IN"), good)
+            self.says = "Say: {nonsense"
+            self.assertRaises(ValueError, brain.guide, tea, 2, "en-IN")                             # the page reads out the recipe's own words
+            self.assertEqual(len(texts), 2)                                                         # paid once each, never twice
+            self.says = "Three more minutes."
+            self.assertEqual(brain.understand("How long?", "en-IN", tea, 2)["reply"], self.says)
+            self.assertEqual(len(texts), 4)                                                         # here a second try may still say what it was

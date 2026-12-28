@@ -215,8 +215,9 @@ def spoken_language(tag: str | None, confidence: float | None, current: str) -> 
 
 
 def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", question: str = "", talk: str = "",
-              finished: bool = False) -> str:
-    """Everything the voice knows right now, as the labelled lines its prompt describes."""
+              finished: bool = False, pan: str = "", begins: bool = False) -> str:
+    """Everything the voice knows right now, as the labelled lines its prompt describes. pan: what stove_line gives.
+    begins: the step is about to be read out. Then only boiling over is named. Never as "rising to the rim": that was read out as the sign to wait for."""
     out = ""
     if recipe and recipe["steps"]:
         steps = recipe["steps"]
@@ -226,13 +227,25 @@ def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", questio
         if finished and step:
             out += f"Just finished: {steps[step - 1]['do']}\n"
         out += (f"Step now: {now['do']}" + (f" Done when: {now['look_for']}." if now["look_for"] else "")
-                + (f" Watch for: {now['warn_if']}." if now["warn_if"] else "")
-                + (f" About {now['minutes']:g} minutes." if now["minutes"] else "") + f"\nStep after it: {later}\n")
+                + (" Careful: it can boil over, so they must stay close." if foods.rises(recipe, now)
+                   else f" Watch for: {now['warn_if']}." if now["warn_if"] and not begins else "")
+                + (f" About {now['minutes']:g} minutes." if now["minutes"] else "") + f"\n{pan}Step after it: {later}\n")
         out += notes.find(question, recipe, now["do"])
     else:
         out += notes.find(question)
     return (out + (f"{eyes}\n" if eyes else "") + (f"Talk so far: {talk}\n" if talk else "")
             + f"Language tag: {lang} ({LANG_NAMES[lang]})\n")
+
+
+def stove_line(recipe: dict | None, step: int, cooked: float | None, put: list[str] | None) -> str:
+    """How long the step has been cooking and what went into the pan in it, as the page counts them."""
+    if not recipe or not 0 <= step < len(recipe["steps"]):
+        return ""
+    s, adds = recipe["steps"][step], foods.adds(recipe)[step]
+    left = s["minutes"] * 60 - (cooked or 0)
+    time_line = "" if cooked is None else timing(s, cooked) + ("" if not s["minutes"] else "; the time is over" if left <= 0 else f"; about {clock(max(round(left / 30) * 30, 15))} left")
+    names = lambda there: ", ".join(name for i, name, *_ in adds if (i in put) == there) or "nothing"
+    return (f"Time: {time_line}\n" if time_line else "") + (f"Already in: {names(True)}. Still to go in: {names(False)}\n" if adds and put is not None else "")
 
 
 def eyes_line(seen: str, sure: str, age: int = 0) -> str:
@@ -243,10 +256,10 @@ def eyes_line(seen: str, sure: str, age: int = 0) -> str:
 
 
 def converse(text: str, tag: str | None, confidence: float | None, current: str, recipe: dict | None, step: int,
-             eyes: str = "", talk: str = "", page: str = "") -> dict:
+             eyes: str = "", talk: str = "", page: str = "", pan: str = "") -> dict:
     """What the user wants, and the language to answer in. current is the language of the conversation so far."""
     lang, detected = spoken_language(tag, confidence, current)
-    out = understand(text, lang, recipe, step, eyes, talk, page, current)
+    out = understand(text, lang, recipe, step, eyes, talk, page, current, pan)
     # "inventory, please" and "go back" are said in every language
     short = out["intent"] == "open" and (":" not in out["place"] and out["place"] not in places.PAGES or len(places.plain(text)) < 3 and not places.INDIC.search(text))
     if out["intent"] not in CONTENT or short:
@@ -297,6 +310,14 @@ def screen_words(lang: str) -> tuple[dict, dict]:
     return made
 
 
+def spoken(text: str, lang: str) -> str:
+    """An answer that came as a plain sentence instead of JSON, if it can be read out as it is, else "": no code, no label, not cut off."""
+    text = text.strip().strip('"“”').strip()
+    if not 0 < len(text) <= 400 or re.search(r"[{}\[\]<>*#`|\n]", text) or re.search(r"^[^\s:]+( [^\s:]+){0,2}:|^(step now|done when)\b|[^.!?।॥…]$", text, re.I) or not in_script(text, lang):
+        return ""
+    return " ".join(text.split())
+
+
 def listening(free: bool) -> str:
     """The prompt for what was heard. Pages can be opened by voice while nothing is on the stove, so only then it knows about them."""
     prompt = load("voice", "voice_listen")
@@ -306,7 +327,10 @@ def listening(free: bool) -> str:
     return head + load("voice_open") + "\n\nOutput JSON only" + tail.replace("|ignore", "|open|ignore").replace('"dish": str,', '"dish": str, "place": str,')
 
 
-def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "", page: str = "", current: str = "") -> dict:
+ASKS = re.compile(r"[?？]|\b(what|how|which|when|why|where)\b|क्या|कौन|कितन|कैसे|काय|किती|என்ன|எவ்வளவு|எப்படி|ಏನ|ಎಷ್ಟು|ಹೇಗೆ|ఏమి|ఏం|ఎంత|എന്ത|എത്ര|কী|কত|શું|કેટલ|ਕੀ |ਕਿੰਨ|କଣ|କେତେ", re.I)
+
+
+def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "", page: str = "", current: str = "", pan: str = "") -> dict:
     """page: where the cook is in the app, such as "inventory:dairy", and "cooking" while a pan is on."""
     stove = page.startswith("cooking")
     free = bool(page) and not stove
@@ -321,7 +345,9 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     if quick:
         trace.add("App decision", "instant command, no model call", f'heard: "{text}"', f"intent: {quick}")
         return {"intent": quick, "dish": "", "reply": ""}
-    out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk) + (f"Page now: {page}\n" if free else "") + f"User said: {text}")
+    bare = []                                        # asked once more first: a bare sentence does not say if it was an order, or only the TV
+    out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk, pan=pan) + (f"Page now: {page}\n" if free else "") + f"User said: {text}\nAnswer with the JSON object only.",
+                       plain=lambda t: bare.append(t) or ({"intent": "question", "reply": said} if len(bare) > 1 and (said := spoken(t, lang)) else None))
     intent, dish, reply = (v if isinstance(v := out.get(k), str) else "" for k in ("intent", "dish", "reply"))
     intent = intent.strip().lower()
     if free and intent == "open" and (place := places.known(str(out.get("place") or ""))):
@@ -329,6 +355,8 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
         return {"intent": "open", "dish": "", "place": place, "reply": "", "asks": place.startswith("inventory")}      # said in one's own words, so perhaps about one product: the app looks for its name
     if intent not in INTENTS:  # the model strayed from the list: still give its answer, if it wrote one
         intent = "question" if reply else "ignore"
+    if reply and (intent == "next" and ASKS.search(text) or intent == "cue" and (eyes or pan)):
+        intent = "question"                          # "what else do I add?" must not skip a step, and what the pan looks like says more than the bare sign
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))
     if intent == "question" and reply and lang != "en-IN":
         reply = in_script_or_translated(reply, lang)
@@ -337,10 +365,11 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
 
 def guide(recipe: dict, step: int, lang: str, eyes: str = "") -> str:
     """One step, the way a friend at the stove would say it. eyes: how the step before it was seen to finish."""
-    system, user = load("voice", "voice_step"), situation(recipe, step, lang, eyes, finished=bool(eyes))
+    system, user = load("voice", "voice_step"), situation(recipe, step, lang, eyes, finished=bool(eyes), begins=True)
 
     def make():
-        text = sv.chat_json(system, user, max_tokens=400, temperature=0.5).get("say")
+        # a bad answer is not asked for again: the recipe's own words are there
+        text = sv.chat_json(system, user, max_tokens=400, temperature=0.5, plain=lambda t: {"say": spoken(t, lang)}).get("say")
         if not isinstance(text, str) or not 0 < len(text.strip()) <= 600:
             raise ValueError("The voice gave no usable instruction")  # the app reads the recipe's own words instead
         return " ".join(text.split())
@@ -391,7 +420,7 @@ WARNED = deque(maxlen=200)  # the last warnings, which are spoken even when the 
 def clock(seconds: float) -> str:
     """90 is "1 min 30 s"."""
     whole = int(seconds)
-    return f"{whole // 3600} h {whole % 3600 // 60} min" if whole >= 3600 else f"{whole // 60} min {whole % 60} s" if whole >= 60 else f"{whole} s"
+    return f"{whole // 3600} h {whole % 3600 // 60} min" if whole >= 3600 else f"{whole // 60} min" + (f" {whole % 60} s" if whole % 60 else "") if whole >= 60 else f"{whole} s"
 
 
 def timing(step: dict, cooked: float | None) -> str:
@@ -402,7 +431,7 @@ def timing(step: dict, cooked: float | None) -> str:
 
 # Signs that are only about the liquid itself, not "noodles soft in boiling water" or "steam rising"
 BOILED = re.compile(r"^(bubbles all over .*|(?!.* (and|with|in) )[^,]*(rolling boil|boiling|bubbling)( steadily)?( around .*)?)$")
-RISEN = re.compile(r"(?<!steam )\bris(es|ing)\b|\b(foam|froth|frothing)\b(?!.*\b(gone|little|less|removed)\b)")
+RISEN = re.compile(r"(?<!steam )\bris(es|ing)\b|(?<!little )(?<!less )(?<!no )(?<!the )\b(foam|froth|frothing)\b(?!.*\b(gone|little|less|removed)\b)")
 
 
 def reached(level: str, sign: str) -> bool:
@@ -416,7 +445,7 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str, cooked: float |
     with sv.hurry(LOOK):
         out = sv.see(load("eyes", "eyes_watch", *["eyes_rise"] * rises), f"Step: {s['do']}\nDone when: {s['look_for'] or 'cannot be judged by camera'}\n"
                      f"Watch for: {s['warn_if'] or 'none'}" + (f"\nTime: {time_line}" if time_line else ""), frames)
-    level = out.get("level") if rises else ""
+    level = out.get("level") if rises else ""       # foam that stands high is often called boiling, so a boil counts as "soon" too, unless the step only waits for it
     if rises and reached(level, s["look_for"]):
         out["status"] = "ready"
     if level in ("at the rim", "spilled"):
@@ -427,7 +456,7 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str, cooked: float |
     if view != "ok" or not s["look_for"] or (status == "ready" and sure != "high"):  # only a sure look moves the cook on
         status = "unsure"
     result = {"status": status, "view": view, "sure": sure, "seen": str(out.get("seen", "")),
-              "warning": out.get("warning") in ("listed", "other", True), "soon": level in ("climbing", "at the rim"), "prism": None}
+              "warning": out.get("warning") in ("listed", "other", True), "soon": level in ("climbing", "at the rim") or level == "boiling" and not reached(level, s["look_for"]), "prism": None}
     broke = None
     if status == "ready" and config.USE_PRISM and not rises:  # second opinion before speaking. What rises cannot wait for it
         try:
