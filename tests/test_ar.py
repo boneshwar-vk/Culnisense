@@ -50,6 +50,7 @@ class ArTalk(unittest.TestCase):
         self.assertIn("Smoke! Turn off the flame.", t["warned"][-1])                   # a question does not cut a warning short
         self.assertEqual(t["then"], "Two.")
         self.assertEqual(t["pressed"][1], 2)                                           # a pinch on Next moves on at once
+        self.assertEqual(sum(x == "It is rising. Lower the flame now." for x in t["rising"]), 1)
         self.assertEqual((t["stop"][1], t["still"]), (True, 0))
 
     def test_the_page_loads_the_shared_rules_first(self):

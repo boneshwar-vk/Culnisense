@@ -153,7 +153,7 @@ let voiceOn = false, soundOn = false, saidLast = ['', {}]; const spokenBefore = 
 // All that the app says with a real pan, in the words of the phone (say... in strings.json). {x}: an ingredient, {n}: a number
 const SAY = {
   step: 'Step {n}.', held: 'I see {x}.', ask: 'Is it {x}?', what: 'What is it?', in: '{x} added.', ins: '{x} are in.', and: ' and ', later: 'Keep {x} for a later step.', missing: 'Did you add {x}?',
-  done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: 'One minute is over. Is this step done?', notyet: 'It does not look done yet. Go on anyway?', soon: 'It may rise soon. Stay close and be ready to lower the flame.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
+  done: 'Is this step done?', over: '{n} minutes are over. Is this step done?', over1: 'One minute is over. Is this step done?', notyet: 'It does not look done yet. Go on anyway?', soon: 'It may rise soon. Stay close and be ready to lower the flame.', rising: 'It is rising. Lower the flame now.', look: 'Look for:', paused: 'Stopped. I am not watching the pan.', ring: 'Is your pan inside the ring?',
   blend: 'Take the headset off to lift the pan and blend. Let it cool first. Put it back on and say next.', off: 'Turn off the stove. Take the headset off to lift the pan and strain the tea. Then say next.', end: `${DONE}. Please turn off the stove.`, near: 'Too close. Lean back from the pan.', blind: 'I cannot see your pan.'
 };
 const FOOD = { leaves: 'tea', sweet: 'sugar', powder: 'kashmiri', butter2: 'butter' };      // ids that the recipes on the server call otherwise
@@ -244,6 +244,7 @@ function act(list, answer) {                                              // ans
 function tell({ say: what, id }, i, answer) {
   const name = i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = what === 'done?' && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
   if (id && i >= 0) X.last = id;
+  if (what === 'rising') { X.soon = SAY.rising; buzz(1, 250); say([own('rising')], { urgent: true }); return; }      // seconds from the rim: it breaks in, like a warning
   if (what === 'in') { wentIn.push({ i, at }); clearTimeout(inSoon); if (answer) sayIn(true); else inSoon = setTimeout(sayIn, 300); return; }
   const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 : chef.state(now()).open === what);
   const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what, name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
