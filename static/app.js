@@ -3,7 +3,7 @@ const S = { lang: 'en-IN', want: 'en-IN', t: {}, said: null, screen: 'home', rec
   frames: [], ring: [], first: null, busy: false, paused: false, last: '', lastLang: 'en-IN', heard: '', finished: false, run: 0, stops: 0, offs: 0, turn: 0, applied: 0, alerted: 0, refound: 0, alarm: null, opening: null,
   shots: [], eyes: null, pan: null, talk: [], lines: {}, loud: 0, hushed: 0, saying: '', danger: null,
   view: 'browse', arg: null, cfg: null, items: [], snaps: [], from: 0, kept: {},
-  stepStart: 0, cooked: 0, tick: 0, looked: 0, timedUp: false, over: 0, eased: 0, unread: false, nocam: false, refused: false, stream: null, fileVideo: false, lost: '', told: {}, blank: 0, mic: 'micoff', sight: null };
+  stepStart: 0, cooked: 0, tick: 0, looked: 0, timedUp: false, over: 0, eased: 0, unread: false, nocam: false, refused: false, risen: 0, stream: null, fileVideo: false, lost: '', told: {}, blank: 0, mic: 'micoff', sight: null };
 
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const atStove = () => S.screen === 'cooking' && !S.finished;       // only there an error is also about the pan
@@ -73,7 +73,7 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
   S.loud++; let clip; const done = () => { S.loud--; S.hushed = Date.now(); };       // from here until it has been said, or until it is clear that it will not be
   const run = S.run, stops = S.stops, offs = S.offs, about = S.recipe && S.recipe.id;
   try {
-    const out = await api('/api/speak', { wait: urgent ? 6000 : wait, json: { lang, text, translate } });
+    const out = S.kept[text] && !translate ? { text, audio: S.kept[text] } : await api('/api/speak', { wait: urgent ? 6000 : wait, json: { lang, text, translate } });
     if (run !== S.run || (about && about !== (S.recipe && S.recipe.id)) || (turn && turn < S.applied)) return;   // the user has moved on, or said something newer
     if (!still()) return;
     if ((stops !== S.stops || offs !== S.offs) && !urgent) return;      // they said stop, or switched the voice off
@@ -111,11 +111,11 @@ function hush() {
 function lost(key, text = S.t[key]) {
   if (S.lost === key) return; S.lost = key;
   if (Date.now() - (S.told[key] || -1e9) < (key === 'offline' ? 60000 : 600000)) return;
-  S.told[key] = Date.now(); tellCook(text, { keep: 20000, spare: '#' + key });
+  S.told[key] = Date.now(); tellCook(text, { keep: 20000, spare: '#' + key, still: () => S.lost === key });      // not when it has come back meanwhile
 }
 // What has to be said when the server cannot be reached is fetched before the cooking starts.
 function keepClips() {
-  for (const key of ['offline', 'nocredit']) {
+  for (const key of ['offline', 'nocredit', 'sayrising', 'saysoon']) {
     const text = S.t[key]; if (!text || S.kept[text]) continue;
     api('/api/speak', { json: { lang: S.lang, text } }).then(out => { S.kept[text] = S.kept['#' + key] = out.audio; }).catch(() => {});
   }
@@ -590,10 +590,12 @@ function showSight(out = S.sight) {
 }
 let shown;
 // The line above the step: that the camera moved on by itself, for a few seconds, or that the time is up, until the next step.
-function showJust(text = '') {
+function showJust(text = '', kind = '') {
+  if (!text && $('just').classList.contains('rise') && Date.now() < S.risen) return;      // nothing takes it away before its time but another step
   clearTimeout(shown); const up = !text && S.timedUp && !S.finished && $('askbox').hidden;      // the question about it says so too
-  $('just').textContent = text || (up ? S.t.timeup : ''); $('just').hidden = !(text || up); $('just').classList.toggle('up', up);
-  if (text) shown = setTimeout(showJust, 6000);
+  $('just').textContent = text || (up ? S.t.timeup : ''); $('just').hidden = !(text || up); $('just').classList.toggle('up', up); $('just').classList.toggle('rise', kind === 'rise');
+  if (kind) S.risen = Date.now() + 11900;
+  if (text) shown = setTimeout(showJust, kind ? 12000 : 6000);
 }
 // The step as large as its place allows, so that it is read from a metre away: short steps very large, long ones smaller. Each size may cover
 // only so much of the camera, so that the middle of the pan stays free as long as the words can still be read.
@@ -681,7 +683,7 @@ function startStep(i, { lead = '', seen = false } = {}) {
   const before = [joined(waiting.filter(w => w.put && w.good())), lead].filter(Boolean); waiting = waiting.filter(w => w.spare);
   S.run++; S.step = i; S.frames = []; S.ring = []; S.first = null; S.eyes = null; S.pan = null; S.paused = false;
   S.stepStart = S.tick = Date.now(); S.looked = 0; S.cooked = 0; S.timedUp = false; S.alerted = 0; S.finished = false;
-  $('warn').hidden = true; showJust(); Added.begin();
+  $('warn').hidden = true; S.risen = 0; showJust(); Added.begin();
   show('cooking'); if (document.activeElement !== document.body && !document.activeElement.offsetParent) $('stop').focus({ preventScroll: true });
   renderStep(); showSight(null); Records.step(i);
   const text = [...before, stepWords(i)].join('\n');
@@ -784,7 +786,7 @@ async function heard(wav, whileSpeaking) {
   if (offs !== S.offs && !['stop', 'wait'].includes(out.intent)) return;      // the voice was switched off meanwhile
   // The app fell silent when somebody began to speak. "Okay", "hmm" and its own echo change nothing: it goes on where it was (barge.js). Anything else ends its sentence.
   if (whileSpeaking && turn < S.applied && !['stop', 'wait'].includes(out.intent)) return Voice.resume();      // something said after it is being answered already
-  const verdict = whileSpeaking || late ? Barge.verdict(out.heard || '', { intent: out.intent, open: Added.asked(), saying: S.saying }) : 'stop';
+  const verdict = whileSpeaking || late ? Barge.verdict(out.heard || '', { intent: out.intent, quick: out.quick, open: Added.asked(), saying: S.saying }) : 'stop';
   if (verdict === 'echo' || (whileSpeaking && verdict === 'keep')) return void (whileSpeaking && Voice.resume());
   // A warning is heard out, unless they say stop or ask something
   if (whileSpeaking) { if (S.alarm && !['stop', 'wait', 'question', 'look'].includes(out.intent)) Voice.resume(); else Voice.stop(); }

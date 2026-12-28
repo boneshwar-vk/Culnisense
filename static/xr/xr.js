@@ -197,7 +197,7 @@ async function heard(wav, during) {                                        // du
   const at = X.beat, saying = X.saying || '', sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt);
   const text = out?.heard || '', i = out?.intent, halt = i === 'stop' || i === 'wait', cook = X.real && X.phase === 'cook';
   if (during) {                                                            // okay, hmm, noise and its own words do not stop the app; everything else does, and is not talked over
-    if (!text || (!halt && Barge.verdict(text, { intent: i, open: cook ? chef.state(now()).asked : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
+    if (!text || (!halt && Barge.verdict(text, { intent: i, quick: out.quick, open: cook ? chef.state(now()).asked : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
     if (talking?.urgent && !halt) Voice.resume?.(); else { toSay = toSay.filter(w => w.step || w.urgent); cut(); speakUp(); }      // a warning is heard out
   }
   if (!text) return;
@@ -273,29 +273,31 @@ const SHOTS = 3, SHOT_GAP = 1000;                                            // 
 setInterval(() => { if (!X.real || X.phase !== 'cook' || X.paused || !BEATS[X.beat].add) { shots3 = []; return; } if (inView()) shots3 = [...shots3.slice(1 - SHOTS), picture(640, 0.75)]; }, SHOT_GAP);
 async function spot() {                                                    // what is the cook holding, and what is in the pan?
   const list = pending().filter(i => !(denied.get(BEATS[i].add) > now())), frames = [...shots3]; if (!inView() || !frames.length || !list.length) { X.watching = !stream?.active ? 'Not watching: no headset camera. Say what you add.' : 'Not watching: look at the pan'; return; }
-  busy = true; const c = chef, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]]));
+  spying = true; const c = chef, sentAt = performance.now(), items = Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]]));
   try {
     const out = await api('/api/added', { wait: 9000, json: { lang: X.lang, frames, items, shown: chef.state(now()).hand || '' } }); if (X.phase !== 'cook' || c !== chef || X.paused) return;
     under('watch', `${out.held ? 'Shown: ' + out.held : 'Nothing shown'}${out.held_id && out.held_id !== 'other' ? ' = ' + out.held_id : ''}. In the pan: ${out.in_pan.join(', ') || 'nothing new'}`, performance.now() - sentAt, frames.at(-1));
     X.watching = out.held ? 'I see: ' + out.held : 'Watching for what you add';
     act(chef.seen(out, now()));
   } catch (e) { X.watching = e.status === 402 ? 'Not watching: no credit left. Say what you add.' : 'Not watching: no connection. Say what you add.'; }
-  finally { busy = false; }
+  finally { spying = false; }
 }
-const has = (text, i) => nameOf(i).split(' ').some(w => w.length > 2 && String(text).toLowerCase().includes(w.replace(/(es|s)$/, '')));
+const thing = i => ({ id: BEATS[i].add, name: nameOf(i) });
 const bare = text => pending().some(i => text.toLowerCase().match(/[\p{L}\p{M}]+/gu)?.every(w => nameOf(i).includes(w)));      // only a name, nothing else
 async function which(text, not = '') {                                     // "this is butter", "vennai potten": which of the things this step needs is meant?
-  const list = pending().filter(i => BEATS[i].add !== not); if (!list.length) return ''; const hit = list.filter(i => has(text, i)); if (hit.length === 1) return BEATS[hit[0]].add;
+  const list = pending().filter(i => BEATS[i].add !== not); if (!list.length) return ''; const hit = Barge.named(text, list.map(thing), true); if (hit.length === 1) return hit[0].id;
   const out = await api('/api/name', { wait: 9000, json: { heard: text.slice(0, 300), items: Object.fromEntries(list.map(i => [BEATS[i].add, LOOKS[BEATS[i].add][1]])) } }).catch(() => null); return list.some(i => BEATS[i].add === out?.id) ? out.id : '';
 }
-const NO = /(^|[\s,.])(no|nope|not|wrong|illa|illai|nahi|nahin|kaadu|alla)([\s,.!]|$)|இல்ல|தப்பு|नहीं|नाही|गलत|ಇಲ್ಲ|ಅಲ್ಲ|కాదు|అల్ల|അല്ല|না|નથી|ના|ਨਹੀਂ|ନୁହେଁ/i;
 // "Yes", "no", "no, this is butter", "I added the salt": an answer to what the app asked, or the name of what goes in. True if it was that, so that nothing else is done with it.
 async function about(text, i) {
-  const c = chef, open = chef.state(now()).open, asked = ['ask', 'what', 'missing'].includes(open), few = text.split(/\s+/).length, question = /\?|\b(how|what|when|should|can|do i)\b/i.test(text), no = i === 'no' || (NO.test(text) && !question && few < 9), done = /\b(added|adding|put|poured|already)\b/i.test(text);
-  if (i === 'yes' || (open && Barge.yes(text)) || (!no && !question && done && open === 'missing')) { act(chef.yes(now()), true); return true; }
+  const c = chef, open = chef.state(now()).open, asked = ['ask', 'what', 'missing'].includes(open), few = text.split(/\s+/).length, question = Barge.asks(text), put = Barge.put(text);
+  const hits = Barge.named(text, pending().map(thing), put || asked), own = X.last && (hits.length || few < 7) && hits.every(h => h.id === X.last), no = Barge.no(text, { intent: i, items: BEATS.map((b, k) => k).filter(k => BEATS[k].add && BEATS[k].s === BEATS[X.beat].s).map(thing), last: X.last, open });
+  if (put && own && !no && ['ask', 'missing'].includes(open)) { const acts = chef.yes(now()); act([...acts, ...chef.named(X.last, now(), false)], true); return true; }      // "yes, I put it in"
+  if ((i === 'yes' && !(put && hits.length)) || (open && Barge.yes(text))) { act(chef.yes(now()), true); return true; }
+  if (no && /^not yet/i.test(text) && !['done?', 'notyet', 'missing'].includes(open)) return true;      // about the step, never about an ingredient
   if (no && !['next', 'previous', 'repeat'].includes(i)) return refuse(text) || i === 'no';
-  if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || !(asked || (!question && (done || /\b(add|this is|it is|that is)\b/i.test(text))) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
-  const id = await which(text); if (!id || c !== chef) return false; act(chef.named(id, now(), done ? false : undefined), true); return true;
+  if (['previous', 'repeat', 'next', 'cue', 'look'].includes(i) || !pending().length || Barge.not(text) || !(asked || put || (!question && hits.length && chef.state(now()).hand) || (few <= 4 && (['ignore', 'choose'].includes(i) || (i === 'question' && !question && (few === 1 || bare(text))))))) return false;
+  const ids = put && hits.length && !hits.unsure ? hits.map(h => h.id) : [await which(text)]; if (!ids[0] || c !== chef) return false; act(ids.flatMap(id => chef.named(id, now(), put ? false : undefined)), true); return true;
 }
 function refuse(text = '') {                                               // the last name is taken back, and the right one takes its place if it was said too
   const c = chef, id = X.last, holds = !!chef.state(now()).hand, list = chef.no(now()); if (!list) return false; if (!list.length) return true;
@@ -419,7 +421,7 @@ function stirring(dt, t) {
 }
 
 // ---- the headset's cameras on a real pan ----
-const video = $('#eyes'); let stream = null, first = null, busy = false;
+const video = $('#eyes'); let stream = null, first = null, busy = false, spying = false;      // two kinds of looks, each at its own pace: a slow answer about the hands never holds up the look at the milk
 async function openCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } });
@@ -589,12 +591,12 @@ async function watch() {
   if (wetSeen >= 2 && chef.state(now()).hand !== 'water') act(chef.tap('water', now()));      // it was in the pan from the start
   act(chef.pan({ ...out, listed: out.listed && X.rises }, now(), X.cooked));                 // milk is done just as it threatens to boil over. Smoke is never a sign of "done"
 }
-let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, before = null, lastFrame = null;           // while things go in, two looks at what is added for every look at the food itself
+let watchedAt = -9, spots = 0, calm = 0, wetSeen = 0, tickAt = 0, before = null, lastFrame = null;
 setInterval(() => {
   const b = BEATS[X.beat], t = now(); if (X.real && X.phase === 'cook' && !X.paused) X.cooked += Math.min(5000, t - tickAt); tickAt = t;
-  if (busy) return; const due = t - watchedAt > (chef ? chef.gap(t) : 2500) - 100;
-  if (X.real && X.phase === 'cook' && !X.paused && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) { if (spots % 3 === 2) before = grab(); return spot(); }      // also while a warning stands, once it has been heard
-  if (due) { watchedAt = t; watch(); } else if (X.real && X.phase === 'cook') before = grab();
+  const due = t - watchedAt > (chef ? chef.gap(t) : 2500) - 100;
+  if (X.real && X.phase === 'cook' && !X.paused && !spying && (!X.warn || Date.now() - X.warn.at > 6000) && b.add && stream?.active && spots++ % 3 !== 2) spot();      // also while a warning stands, once it has been heard
+  if (busy) return; if (due) { watchedAt = t; watch(); } else if (X.real && X.phase === 'cook') before = grab();
 }, 1000);
 
 // ---- hands, controllers and the mouse all do the same thing: point and press ----
