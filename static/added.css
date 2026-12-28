@@ -1,7 +1,13 @@
-/* What this step needs, ticked off as it is shown (added.js). One row, so that the step and Stop stay where they are. */
-#adding{display:flex;gap:8px;margin-top:var(--s2);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
-#adding[hidden]{display:none}#adding::-webkit-scrollbar{display:none}
-#adding button{flex:none;min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:14px;background:none;color:var(--ink);font:var(--w) calc(18px*var(--k)) var(--font);cursor:pointer}
-#adding .shown{border-color:var(--ink);background:var(--slab)}
-#adding .in{color:var(--mist);border-color:transparent;background:var(--slab)}#adding .in::before{content:"✓ ";color:var(--ink)}
-:is(.done,.unsure,.warned,.blind) #adding{display:none}
+/* What this step still needs (added.js), in one small line on the camera: a ring to tap, then the thing. What is held is seen alone, what is in goes away. */
+#adding{display:flex;gap:4px 18px;margin-bottom:-6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;pointer-events:auto;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+#adding[hidden],.blind:not(.nocam) #adding,.asking #adding,.done #adding{display:none}#adding::-webkit-scrollbar{display:none}
+#adding button{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;font-size:max(16px,18px*var(--k));line-height:1.25;color:var(--ink)}
+#adding button:last-child{padding-inline-end:36px}
+#adding button::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--mist)}
+#adding .in:not(.fresh),#adding:has(.shown) button:not(.shown){display:none}
+#adding .shown{flex:0 1 auto;font-size:max(19px,23px*var(--k));font-weight:var(--wb)}#adding:has(.shown){-webkit-mask:none;mask:none}
+#adding :is(.shown,.fresh)::before{background:var(--hero);-webkit-mask:var(--i-tick) center/contain no-repeat;mask:var(--i-tick) center/contain no-repeat;border-radius:0;width:24px;height:24px;box-shadow:none}
+/* "What is it?": every thing that is missing, large enough for a wet thumb */
+.asking #cooking:has([data-kind=what]) #adding{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin:0;overflow:visible;-webkit-mask:none;mask:none}
+.asking #cooking:has([data-kind=what]) #adding button{min-height:50px;padding:5px 11px;border-radius:25px;justify-content:center;text-align:center;overflow-wrap:anywhere;background:var(--slab);box-shadow:inset 1px 1px 0 var(--frost)}
+.asking #cooking:has([data-kind=what]) #adding button::before{display:none}

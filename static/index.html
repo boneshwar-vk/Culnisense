@@ -102,10 +102,10 @@
 
       <section id="add" hidden></section>
 
-      <div id="plate" data-cam="inset" hidden>
+      <div id="plate" hidden>
         <div id="pic">
           <div class="stage"><div class="floor"></div><div class="dish"><img id="dishimg" alt=""></div></div>
-          <div id="cam" hidden><video id="video" playsinline muted></video><div id="demotag" data-t="demotag" hidden></div><button id="swap"><span class="sr" data-t="swap"></span></button><div id="sees"></div></div>
+          <div id="cam" hidden><video id="video" playsinline muted></video></div>
           <button id="camon" class="soft" type="button" data-t="camon" hidden></button>
         </div>
         <div id="words">
@@ -119,9 +119,14 @@
             <h1 data-t="point"></h1><p data-t="view"></p><p id="tip" role="status"></p><p id="safe" data-t="safety"></p>
             <label class="link file"><span data-t="usevideo"></span><input id="sample" type="file" accept="video/*"></label>
           </section>
-          <section id="cooking" hidden>
+          <!-- on the camera, above: where we are, and what the camera sees. Below: the step, or the open question -->
+          <div id="status">
+            <div class="prog"><span id="stepno"></span><span id="stepmin"></span></div>
+            <div id="sees"></div>
             <p id="just" role="status" hidden></p>
-            <div class="prog"><span id="stepno"></span><span id="stepmin"></span><div id="bar" aria-hidden="true"></div></div>
+            <p id="demotag" data-t="demotag" hidden></p>
+          </div>
+          <section id="cooking" hidden>
             <h1 id="blind" role="status" hidden></h1>
             <h1 id="now" aria-live="polite"></h1>
             <p id="cue" hidden><b data-t="lookfor"></b> <span id="cuetext"></span></p>
