@@ -381,6 +381,8 @@ class Showcase(unittest.TestCase):
         self.assertEqual(r.json(), {"held": "a cube of butter", "held_id": "butter", "in_pan": ["onion"], "sure": "high"})
         self.assertIn("onion = onion, chopped", eyes.call_args[0][1])
         self.assertEqual(said()["held_id"], "")
+        r, _ = self.ask("/api/added", {"held": "", "held_id": "none", "in_pan": ["sugar", "leaves"], "sure": "high"}, **{**body, "items": {"sugar": "sugar", "leaves": "tea"}})
+        self.assertEqual(r.json()["in_pan"], ["leaves"])                             # white bubbles were once taken for sugar
         self.assertEqual(said(held="tomato", held_id="other")["held_id"], "other")
         self.assertEqual(said(held="something", held_id="butter", in_pan=["onion"], sure="low"), {"held": "something", "held_id": "other", "in_pan": [], "sure": "low"})      # a guess is asked about
         self.assertEqual(self.ask("/api/added", {}, **{**body, "items": {}})[0].status_code, 422)
