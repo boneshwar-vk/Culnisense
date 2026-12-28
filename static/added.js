@@ -56,6 +56,7 @@ const Added = window.Added = (() => {
     const now = JSON.stringify([S.run, S.lang, items, s.put, s.put.filter(fresh), s.hand, o, o && line]); if (now === painted) return; painted = now;
     box.dataset.kind = KIND[o] || ''; box.hidden = !o;
     if (o) { $('askline').textContent = line; $('askyes').textContent = S.t.aye; $('askno').textContent = o === 'ask' ? S.t.nay : S.t.no; $('askyes').hidden = $('askno').hidden = o === 'what'; }
+    if (S.timedUp && ($('just').hidden || $('just').classList.contains('up'))) showJust();
     row.hidden = !items.length;
     row.replaceChildren(...items.map(i => {
       const put = s.put.includes(i.id), b = el('button', put ? 'in' + (fresh(i.id) ? ' fresh' : '') : s.hand === i.id ? 'shown' : '', (S.recipe.ingredients || [])[i.line] || i.name); b.type = 'button';

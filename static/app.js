@@ -575,7 +575,7 @@ function showSight(out = S.sight) {
 let shown;
 // The line above the step: that the camera moved on by itself, for a few seconds, or that the time is up, until the next step.
 function showJust(text = '') {
-  clearTimeout(shown); const up = !text && S.timedUp && !S.finished;
+  clearTimeout(shown); const up = !text && S.timedUp && !S.finished && $('askbox').hidden;      // the question about it says so too
   $('just').textContent = text || (up ? S.t.timeup : ''); $('just').hidden = !(text || up); $('just').classList.toggle('up', up);
   if (text) shown = setTimeout(showJust, 6000);
 }
@@ -699,6 +699,7 @@ async function lookAtPan(frame) {
     const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step, cooked: Math.round(S.cooked / 1000),
       frames: S.frames.length > 1 ? [S.first, ...S.frames] : [frame] } });
     if (run !== S.run || S.paused) return;
+    out.same = frame === S.frames.at(-2);            // a picture that stands still proves nothing new (chef.js)
     sightNote(''); S.lost = '';
     S.eyes = { seen: out.seen || '', sure: out.view === 'ok' ? out.sure : 'none', at };   // the voice model is told this
     showSight(out);
