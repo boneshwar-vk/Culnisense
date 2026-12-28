@@ -25,7 +25,16 @@ const Added = window.Added = (() => {
   const left = () => list().filter(i => !put.has(i[0])), item = id => list().find(i => i[0] === id);
   const has = (text, i) => i[2].split(' ').some(w => w.length > 2 && text.includes(w.replace(/(es|s)$/, '')));
   const that = i => /s$/.test(i[2]) ? `Those are the ${i[2]}. Put them in.` : `That is the ${i[2]}. Put it in.`;
-  const speak = text => { const k = key; say(text, { translate: true, interrupt: true, still: () => k === key }); };
+  // An answer to the cook, or the step being read out, is heard to its end first; of what waits, only the newest is said. A correction does not wait.
+  let place = 0, answer = null; const later = ms => new Promise(ok => setTimeout(ok, ms));
+  async function speak(text, { now = false, still = () => true } = {}) {
+    const k = key, mine = ++place, good = () => k === key && mine === place && still() && !S.paused;
+    if (!now) {
+      while (answer && S.clip === answer.clip && Date.now() - answer.at < 8000) await later(150);      // it is still being made
+      answer = null; await Promise.race([S.clip, later(12000)]);
+    }
+    if (good()) say(text, { translate: true, interrupt: true, still: good });
+  }
   const looks = items => Object.fromEntries(items.map(i => [i[0], i[3]]));
 
   function reset() {                                 // another step, or another dish
@@ -58,7 +67,7 @@ const Added = window.Added = (() => {
       if (out.guessed && !shown && ++odd < 2) return;            // look twice before guessing
       if (id && id !== 'other' && !put.has(id)) {
         odd = asking = 0; if (shown !== id) { shown = id; draw(); }
-        if (!seenOnce.has(id)) { seenOnce.add(id); guess = !!out.guessed; name(id); speak(guess ? `That looks like ${item(id)[2]}. Put it in, or say no if it is not.` : that(item(id))); }
+        if (!seenOnce.has(id)) { seenOnce.add(id); guess = !!out.guessed; name(id); speak(guess ? `That looks like ${item(id)[2]}. Put it in, or say no if it is not.` : that(item(id)), { still: () => shown === id }); }
       } else if (id === 'other') {
         if (++odd >= (out.sure === 'low' ? 3 : 2) && Date.now() - lastAsk > 15000) {
           odd = 0; lastAsk = Date.now(); shown = ''; draw(); const held = String(out.held).toLowerCase(), soon = (STEPS[S.recipe.id][S.step + 1] || []).find(i => has(held, i));
@@ -82,9 +91,9 @@ const Added = window.Added = (() => {
     if (has(low, item(id)) && !/\bnot\b/.test(low) && !left().some(i => i[0] !== id && has(low, i))) { if (!was) sworn = id; return; }      // said again: it is already called that
     label = null; Voice.stop(); put.delete(id); seenOnce.delete(id); lastIn = []; shown = sworn = ''; guess = false; notIn.set(id, Date.now() + 12000); draw();
     const right = text.trim().split(/\s+/).length > 1 ? await which(text, id) : ''; if (mine !== key) return;
-    if (!right) { notThis.set(id, Date.now() + 8000); asking = lastAsk = Date.now(); return speak('Sorry. What is it?'); }
-    if (was) { mark(right); return speak(`Sorry. ${item(right)[2][0].toUpperCase()}${item(right)[2].slice(1)} it is.`); }
-    shown = sworn = right; seenOnce.add(right); name(right); draw(); speak(`Sorry. ${that(item(right))}`);
+    if (!right) { notThis.set(id, Date.now() + 8000); asking = lastAsk = Date.now(); return speak('Sorry. What is it?', { now: true }); }
+    if (was) { mark(right); return speak(`Sorry. ${item(right)[2][0].toUpperCase()}${item(right)[2].slice(1)} it is.`, { now: true }); }
+    shown = sworn = right; seenOnce.add(right); name(right); draw(); speak(`Sorry. ${that(item(right))}`, { now: true });
   }
   // Something was said. True if it was about an ingredient, so that nothing else is done with it.
   async function heard(out, whileSpeaking) {
@@ -92,6 +101,7 @@ const Added = window.Added = (() => {
     const question = /\?|\b(how|what|when|should|can|do i)\b/i.test(text), echo = /say no if|put (it|them) in|tell me what it is/i.test(text);
     const done = () => { S.heard = text; Records.line('you', text); if (out.detected) setLanguage(out.lang); return true; };
     if (fresh() && (i === 'no' || NO.test(text)) && !question && !echo) { done(); await wrong(text); return true; }
+    if (question && out.reply && !whileSpeaking) answer = { clip: S.clip, at: Date.now() };
     if (whileSpeaking || echo || i === 'previous' || i === 'repeat' || !left().length) return false;
     const asked = asking && Date.now() - asking < 25000, says = /\b(add|added|adding|put|this is|it is|that is)\b/i.test(text) && !question, few = text.split(/\s+/).length <= 4 && ['ignore', 'question', 'choose'].includes(i);
     if (!asked && !says && !few) return false;

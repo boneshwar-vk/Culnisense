@@ -8,6 +8,7 @@ status:
 - ready: sure is high and the done sign shows across the food, or where it says, like the edges. Ignore what no camera can show, like salt or stickiness. Past the sign but not burnt is also ready.
 - not_yet: clearly missing or only partly met, or this step's food isn't in yet.
 - unsure: anything else, and always for "cannot be judged by camera".
+Colour names are loose. Milky tea that is an even tan, caramel or peach-brown is light brown; white, cream or froth is not. Do not wait for a deeper shade than the one asked for.
 Movement in stills: popped seeds look split or scattered. A rolling boil is big bubbles all over, not a few at the edge. Rising is froth swelling up, still below the rim, or just sunk back.
 warning, even if view is unclear:
 - listed: the "Watch for" sign is there or starting.
