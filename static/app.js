@@ -631,16 +631,17 @@ function renderStep() {
   $('warnstep').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('cuetext').textContent = S.recipe.steps[S.step].cue || ''; $('cue').hidden = !S.recipe.steps[S.step].cue;
 }
-// The words for a step come from the voice model. They are made in the background while the step before is cooking, so
-// nobody waits; until they are there, the recipe's own words are used.
+// Our own dishes are written to be read out, and were checked in every language: a model's free wording let things go in twice or forgot the rest of the butter.
+// Only for a recipe the cook brought along are the words made by the voice model, in the background while the step before is cooking.
 const lineKey = i => `${S.recipe.id}|${i}|${S.lang}`;
-const line = i => S.recipe.steps[i] ? S.lines[lineKey(i)] || S.recipe.steps[i].say : '';
+const written = s => [s.say, s.cue && `${S.t.lookfor} ${s.cue}`].filter(Boolean).map(x => /[.!?।]$/.test(x.trim()) ? x.trim() : x.trim() + (/^(hi|mr|bn|pa|od)/.test(S.lang) ? '।' : '.')).join(' ');
+const line = i => S.recipe.steps[i] ? S.lines[lineKey(i)] || written(S.recipe.steps[i]) : '';
 // "Step 2." and what to do. Two lines are two clips: the second is kept ready on the server, whatever is said before it.
 const stepWords = i => `${S.t.step} ${i + 1}.\n${line(i)}`;
 async function prepare(i) {
   if (!S.recipe || !S.recipe.steps[i] || S.lines[lineKey(i)]) return;
-  const key = lineKey(i), lang = S.lang, plain = S.recipe.steps[i].say;
-  const made = (await api('/api/guide', { json: { lang, recipe_id: S.recipe.id, step: i } }).catch(() => ({}))).say;
+  const key = lineKey(i), lang = S.lang, plain = line(i);
+  const made = S.recipe.id.startsWith('custom-') && (await api('/api/guide', { json: { lang, recipe_id: S.recipe.id, step: i } }).catch(() => ({}))).say;
   if (made) S.lines[key] = made;
   api('/api/speak', { json: { lang, text: made || plain } }).catch(() => {});       // the server keeps the audio ready too
 }

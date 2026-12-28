@@ -166,6 +166,11 @@ class Foods(unittest.TestCase):
             self.assertEqual(brain.guide(tea, 2, "en-IN"), good)
             self.says = "Say: {nonsense"
             self.assertRaises(ValueError, brain.guide, tea, 2, "en-IN")                             # the page reads out the recipe's own words
+            for foods_in, fits in (("tea leaves, sugar, milk", False), ("none", True), ("lower the flame", True)):       # the last step: everything is in already
+                self.says = '{"foods": "%s", "minutes": 2, "say": "Lower the flame."}' % foods_in
+                self.assertEqual(brain.guide(tea, 3, "en-IN"), "Lower the flame.") if fits else self.assertRaises(ValueError, brain.guide, tea, 3, "en-IN")
+            del texts[2:]
+            self.assertEqual((brain.going_in(tea, 1), brain.going_in(tea, 3)), ("2 tsp tea leaves; 2 tsp sugar", "nothing"))
             self.assertEqual(len(texts), 2)                                                         # paid once each, never twice
             self.says = "Three more minutes."
             self.assertEqual(brain.understand("How long?", "en-IN", tea, 2)["reply"], self.says)

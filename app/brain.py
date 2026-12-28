@@ -223,7 +223,7 @@ def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", questio
         steps = recipe["steps"]
         step = min(step, len(steps) - 1)
         now, later = steps[step], steps[step + 1]["do"] if step + 1 < len(steps) else "none, this is the last step"
-        out = f"Recipe: {recipe['name']}\nIngredients: {'; '.join(recipe['ingredients'])}\n"
+        out = f"Recipe: {recipe['name']}\n" + (f"Goes in now: {going_in(recipe, step)}\n" if begins else f"Ingredients: {'; '.join(recipe['ingredients'])}\n")
         if finished and step:
             out += f"Just finished: {steps[step - 1]['do']}\n"
         out += (f"Step now: {now['do']}" + (f" Done when: {now['look_for']}." if now["look_for"] else "")
@@ -235,6 +235,20 @@ def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", questio
         out += notes.find(question)
     return (out + (f"{eyes}\n" if eyes else "") + (f"Talk so far: {talk}\n" if talk else "")
             + f"Language tag: {lang} ({LANG_NAMES[lang]})\n")
+
+
+def going_in(recipe: dict, step: int) -> str:
+    """What this step puts into the pan, with its amount if all of it goes in here. With the whole list, the voice had everything added again in the last step."""
+    steps = foods.adds(recipe)
+    used = [line for s in steps for *_, line in s]
+    return "; ".join(recipe["ingredients"][line] if used.count(line) == 1 and 0 <= line < len(recipe["ingredients"]) else name for _, name, _, line in steps[step]) or "nothing"
+
+
+def invented(said: str, recipe: dict, step: int) -> bool:
+    """The answer lets something go in that belongs to another step."""
+    steps, do = foods.adds(recipe), recipe["steps"][step]["do"].lower()
+    here = {i for i, *_ in steps[step]}
+    return any(i not in here and name.lower() in said.lower() and not any(w in do for w in name.lower().split()) for s in steps for i, name, *_ in s)
 
 
 def stove_line(recipe: dict | None, step: int, cooked: float | None, put: list[str] | None) -> str:
@@ -369,8 +383,9 @@ def guide(recipe: dict, step: int, lang: str, eyes: str = "") -> str:
 
     def make():
         # a bad answer is not asked for again: the recipe's own words are there
-        text = sv.chat_json(system, user, max_tokens=400, temperature=0.5, plain=lambda t: {"say": spoken(t, lang)}).get("say")
-        if not isinstance(text, str) or not 0 < len(text.strip()) <= 600:
+        out = sv.chat_json(system, user, max_tokens=400, temperature=0.5, plain=lambda t: {"say": spoken(t, lang)})
+        text = out.get("say")
+        if not isinstance(text, str) or not 0 < len(text.strip()) <= 600 or invented(str(out.get('foods') or ''), recipe, step):
             raise ValueError("The voice gave no usable instruction")  # the app reads the recipe's own words instead
         return " ".join(text.split())
 
