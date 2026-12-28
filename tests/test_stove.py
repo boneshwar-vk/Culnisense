@@ -105,6 +105,30 @@ console.log(JSON.stringify(seen));"""
         self.assertEqual(self.play(["wait", 50], ["added", "leaves"], *looks, items=[self.TEA["items"][0]], minutes=1)[2:], ["", "", "", ""])
         self.assertEqual(self.play(["added", "leaves"], ["wait", 40], *looks, items=[self.TEA["items"][0]], minutes=1)[2:4], ["", "next"])
 
+    def test_shown_and_put_away_again_is_not_in(self):
+        self.assertEqual(self.play(*[["hold", "sugar"]] * 2, ["empty", "back"], ["empty"], ["empty"]), [""] * 5)
+
+    def test_what_nobody_saw_is_asked_about_in_one_question(self):
+        done = [["wait", 60], *[["pan", "ready"]] * 2]
+        self.assertEqual(self.play(*done, ["yes"]), ["", "", "missing leaves", "next"])
+        self.assertEqual(self.play(*done, ["no"], ["pan", "ready"], ["wait", 60], ["pan", "ready"])[3:], ["", "", "", "missing leaves"])
+        self.assertEqual(self.play(*done, ["wait", 50], ["pan", "ready"])[-1], "next")                     # nobody answers, and it still looks done
+        self.assertEqual(self.play(["added", "leaves"], ["wait", 60], ["hold", "sugar"], ["pan", "ready"], ["pan", "ready"], ["empty"], ["empty"], ["pan", "ready"], ["pan", "ready"])[3:],
+                         ["", "", "", "in sugar", "", ""])                                                          # never while it is in the hand, and not at once after it
+
+    def test_is_it_done_waits_for_its_answer(self):
+        self.assertEqual(self.play(["pan", "not_yet", 3], ["wait", 200], ["yes"]), ["done?", "", "next"])
+        out = self.play(["pan", "not_yet", 3], ["guess", "sugar"], ["guess", "sugar"], ["yes"], ["empty"], ["empty"], ["wait", 200], ["pan", "not_yet", 6])
+        self.assertEqual((out[2], out[-1]), ("ask sugar", "done?"))                                                  # another question took its place: it is asked again
+
+    def test_a_step_without_minutes_asks_when_the_camera_cannot_tell(self):
+        self.assertEqual(self.play(["wait", 100], ["pan", "unsure"], ["wait", 100], ["pan", "unsure"], minutes=0, items=[]), ["", "", "", "done?"])
+        self.assertEqual(self.play(["wait", 100], ["pan", "not_yet"], ["wait", 100], ["pan", "unsure"], minutes=0, items=[]), ["", "", "", ""])
+
+    def test_the_bottle_of_another_step_is_no_question(self):
+        code = (STATIC / "chef.js").read_text(encoding="utf-8") + "const c = Chef.step({ items: [{ id: 'salt', name: 'Salt' }] }); console.log(JSON.stringify([1, 2, 3, 4].flatMap(n => c.seen({ held: 'a bottle', held_id: 'other', other: 'oil', sure: 'high' }, n * 3000))));"
+        self.assertEqual(json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=30).stdout), [])
+
     def test_next_asks_when_the_pan_says_no_and_moves_the_second_time(self):
         self.assertEqual(self.play(["next", "not_yet"], ["next"]), ["notyet", "next"])
         self.assertEqual(self.play(["next"], ["yes"], items=[]), ["done?", "next"])

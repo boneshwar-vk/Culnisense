@@ -68,7 +68,7 @@ function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden =
 // Only once something can be heard again may the words about the voice go: a look at the pan does not take them away.
 const sightNote = msg => armed || (!msg && S.unread) || notice(msg);
 
-async function say(text, { translate = false, interrupt = false, lang = S.lang, urgent = false, turn = 0, logged = false, spare = '', wait = 40000, still = () => true } = {}) {
+async function say(text, { translate = false, interrupt = false, lang = S.lang, urgent = false, turn = 0, logged = false, spare = '', wait = 40000, still = () => true, begins = () => {} } = {}) {       // begins: from now on it is heard
   if (!text) return;
   S.loud++; let clip; const done = () => { S.loud--; S.hushed = Date.now(); };       // from here until it has been said, or until it is clear that it will not be
   const run = S.run, stops = S.stops, offs = S.offs, about = S.recipe && S.recipe.id;
@@ -80,7 +80,7 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
     if (interrupt && (urgent || !S.alarm)) Voice.stop();       // nothing cuts off a warning; it plays after it
     if (S.unread) notice('');
     S.last = out.text; S.lastLang = lang; S.saying = out.text; remember('You', out.text); if (!logged) Records.line('app', out.text.replace(/\s*\n\s*/g, ' '));
-    clip = Voice.play(out.audio, { urgent });
+    clip = Voice.play(out.audio, { urgent }); begins();
     if (urgent) { S.alarm = clip; clip.then(() => { if (S.alarm === clip) S.alarm = null; }); }
     return true;
   } catch (e) {
@@ -89,14 +89,15 @@ async function say(text, { translate = false, interrupt = false, lang = S.lang, 
     if (urgent) return void (S.paused || Voice.alarm());                     // a warning is heard even when speech fails: beeps again
     const kept = S.kept[text] || S.kept[spare];                // rather in another language than not at all
     if (kept && stops === S.stops) { Records.line('app', text); S.saying = text; clip = Voice.play(kept); }
+    begins();                                        // it stands on the screen
   } finally { if (clip) clip.then(done); else done(); }
 }
 // What the app says of its own accord (a step that began by itself, an ingredient, a question, a lost connection) never cuts anything off: it waits until the cook has
 // been heard and answered, and until a warning is over. What is no longer true by then, or too old, is dropped, and what is left is said in one go.
 let waiting = [], waiter = 0;
-function tellCook(text, { keep = 6000, still = () => true, spare = '', put = '', rest = null } = {}) {       // put: this went into the pan. rest(age): it still waits for the next thing, so that both are told in one sentence
+function tellCook(text, { keep = 6000, still = () => true, spare = '', put = '', rest = null, begins = () => {} } = {}) {       // put: this went into the pan. rest(age): it still waits for the next thing, so that both are told in one sentence
   const run = S.run, stops = S.stops, at = Date.now();
-  waiting.push({ text, at, spare, put, rest, good: () => (run === S.run || (spare && atStove())) && stops === S.stops && Date.now() - at < keep && still() }); hush();
+  waiting.push({ text, at, spare, put, rest, begins, good: () => (run === S.run || (spare && atStove())) && stops === S.stops && Date.now() - at < keep && still() }); hush();
 }
 const joined = list => { const put = list.filter(w => w.put).map(w => w.put); return [Added.went(put), ...list.filter(w => !w.put).map(w => w.text)].filter(Boolean).join('\n'); };
 function hush() {
@@ -104,7 +105,7 @@ function hush() {
   const age = Date.now() - waiting[0].at, rests = waiting.every(w => w.rest && w.rest(age));             // somebody is talking or was just heard: not for ever, a kitchen is never quite still
   if (rests || S.loud || S.alarm || (thinking && age < 5000) || (S.mic === 'hearing' && age < 2500)) return waiter = setTimeout(hush, 150);
   const alone = waiting.find(w => w.spare), now = alone ? [alone] : waiting; waiting = waiting.filter(w => !now.includes(w));
-  say(joined(now), { wait: 15000, spare: alone ? alone.spare : '', still: () => now.some(w => w.good()) }); if (waiting.length) waiter = setTimeout(hush, 150);
+  say(joined(now), { wait: 15000, spare: alone ? alone.spare : '', still: () => now.some(w => w.good()), begins: () => now.forEach(w => w.begins()) }); if (waiting.length) waiter = setTimeout(hush, 150);
 }
 // Nobody watches the pan, or not as usual: said once, until it is watched again, and not at every flicker of a bad connection.
 function lost(key, text = S.t[key]) {
@@ -565,7 +566,7 @@ async function goCamera() {
     try {
       const out = await api('/api/camera-check', { json: { lang, frames: [frame] } });
       if (S.screen !== 'camera' || stops !== S.stops) return;
-      $('tip').textContent = out.say; if (out.ok) return;
+      $('tip').textContent = out.say; S.viewed = !!out.ok; if (out.ok) return;
       if (!told) { told = true; say(out.say, { lang }); }      // how to move it is said once, and that all is well not at all
     } catch (e) { notice(e.message); return; }
   }
@@ -688,7 +689,7 @@ function startStep(i, { lead = '', seen = false } = {}) {
 // The food can look done before the cook has even heard the step, so "ready" counts only a little after it was spoken.
 const settled = at => at > S.stepStart + 20000 || (!S.loud && !waiting.length && S.hushed > S.stepStart && at > S.hushed + 2500);
 // During a warning, "repeat" means the warning.
-function again() { unfold(); return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(stepWords(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
+function again() { unfold(); return S.finished ? sayKey('done', { interrupt: true }) : $('warn').hidden ? say(Added.question() || stepWords(S.step), { interrupt: true }) : say($('warntext').textContent, { interrupt: true, urgent: true, lang: S.warnLang }); }
 function nextStep({ lead = '', seen = false } = {}) {
   if (!S.recipe || S.finished) return;
   const from = S.step, last = S.frames[S.frames.length - 1];
@@ -730,7 +731,7 @@ async function lookAtPan(frame) {
   const taken = (S.shots.find(s => s.url === frame) || { at }).at, before = (S.ring.findLast(s => s.at < taken - 700) || {}).url;
   S.busy = true;
   try {
-    const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step, cooked: Math.round(S.cooked / 1000),
+    const out = await api('/api/watch', { wait: 15000, json: { lang, recipe_id: S.recipe.id, step: S.step, cooked: Math.round(Added.cooked() / 1000),
       frames: [...new Set([S.first, before || frame, frame])] } });          // how it began, a second ago, and now
     if (run !== S.run || S.paused) return;
     out.same = frame === S.frames.at(-2);            // a picture that stands still proves nothing new (chef.js)
@@ -774,13 +775,14 @@ async function heard(wav, whileSpeaking) {
   thinking++;
   try {
     out = await api('/api/listen', { wait: 25000, ...form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
-      talk: S.talk.join('\n'), page: Steer.page(), ...(S.screen === 'cooking' ? { cooked: Math.round(S.cooked / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
+      talk: S.talk.join('\n'), page: Steer.page(), ...(S.screen === 'cooking' ? { cooked: Math.round(Added.cooked() / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
   } catch (e) { if (whileSpeaking) Voice.resume(); return notice(e.message); }
   finally { thinking--; }
   if ($('notice').textContent === S.t.nonet) notice('');      // it is back
   if (offs !== S.offs && !['stop', 'wait'].includes(out.intent)) return;      // the voice was switched off meanwhile
   // The app fell silent when somebody began to speak. "Okay", "hmm" and its own echo change nothing: it goes on where it was (barge.js). Anything else ends its sentence.
-  const verdict = whileSpeaking || late ? Barge.verdict(out.heard || '', { intent: out.intent, open: Added.open(), saying: S.saying }) : 'stop';
+  if (whileSpeaking && turn < S.applied && !['stop', 'wait'].includes(out.intent)) return Voice.resume();      // something said after it is being answered already
+  const verdict = whileSpeaking || late ? Barge.verdict(out.heard || '', { intent: out.intent, open: Added.asked(), saying: S.saying }) : 'stop';
   if (verdict === 'echo' || (whileSpeaking && verdict === 'keep')) return void (whileSpeaking && Voice.resume());
   // A warning is heard out, unless they say stop or ask something
   if (whileSpeaking) { if (S.alarm && !['stop', 'wait', 'question', 'look'].includes(out.intent)) Voice.resume(); else Voice.stop(); }
@@ -834,7 +836,7 @@ async function heard(wav, whileSpeaking) {
   }
   if (halt) { if (S.paused) sayPaused(); return; }
   if (i === 'resume' && S.screen === 'cooking') { return say(S.recipe && stepWords(S.step), { interrupt: true }); }
-  if (i === 'start' || i === 'resume' || (i === 'yes' && S.screen !== 'cooking')) {
+  if (i === 'start' || i === 'resume' || (i === 'yes' && S.screen !== 'cooking' && (S.screen !== 'camera' || S.viewed))) {      // "okay" to "move the camera closer" starts nothing
     if (S.screen === 'confirm') return goCamera();
     if (S.screen === 'camera') return startStep(S.from);
     S.paused = false; return;
@@ -844,7 +846,7 @@ async function heard(wav, whileSpeaking) {
     if (i === 'yes' || i === 'no') return;           // nothing was asked (added.js): a bare "okay" only means they heard, and must not skip a step
     if (i === 'previous') return startStep(Math.max(S.step - 1, 0));
     if (i === 'repeat') return again();
-    if (i === 'cue') { const c = S.recipe.steps[S.step].cue; return say(c ? `${S.t.lookfor} ${c}` : S.t.timer, { interrupt: true }); }
+    if (i === 'cue') { const c = S.recipe.steps[S.step].cue; return say(c ? `${S.t.lookfor} ${c}` : line(S.step), { interrupt: true }); }
   }
   if (i === 'repeat') return say(S.last, { interrupt: true, lang: S.lastLang });
   let reply = out.reply;

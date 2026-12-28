@@ -182,7 +182,7 @@ async function utter({ parts, urgent, still, q }, mine) {
   const all = parts.map(p => p[0]).join('\n');
   try {
     const got = await Promise.all((X.lang === 'en-IN' ? [[all, false]] : parts).map(([t, english]) => clipsOf(t, english, urgent ? 6000 : 20000))), clips = got.flatMap(g => g.audio); if (!mine() || !still()) return;
-    X.saying = got.map(g => g.text || '').join(' ') || all; remember('You', X.saying); if (q) q.text = X.saying;
+    X.saying = got.map(g => g.text || '').join(' ') || all; remember('You', X.saying); if (q) { q.text = X.saying; chef?.aloud(q.say, now()); }
     Voice.stop(); speaker.pause(); if (voiceOn) return await Voice.play(clips, { urgent });
     for (const clip of clips) { if (!mine()) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
   } catch (_) { if (!mine()) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(all), { lang: 'en-IN' })); } }
@@ -193,11 +193,11 @@ async function speakLanguage(code) {
 }
 async function heard(wav, during) {                                        // during: it began while the app was speaking
   const f = new FormData(); f.append('audio', wav, 'speech.wav'); f.append('lang', X.want); f.append('step', BEATS[X.beat].s); f.append('recipe_id', RECIPE); f.append('eyes', X.eyes || ''); f.append('eyes_age', X.eyesAt ? Math.round((Date.now() - X.eyesAt) / 1000) : 99); f.append('talk', talk.join('\n'));
-  if (X.real && X.phase === 'cook') { f.append('cooked', Math.round(X.cooked / 1000)); f.append('put', [...put].filter(i => BEATS[i].s === BEATS[X.beat].s).map(i => FOOD[BEATS[i].add] || BEATS[i].add).join()); }
+  if (X.real && X.phase === 'cook') { f.append('cooked', Math.round(chef.since(now(), X.cooked) / 1000)); f.append('put', [...put].filter(i => BEATS[i].s === BEATS[X.beat].s).map(i => FOOD[BEATS[i].add] || BEATS[i].add).join()); }
   const at = X.beat, saying = X.saying || '', sentAt = performance.now(), out = await api('/api/listen', { method: 'POST', body: f, wait: 25000 }).catch(() => null); if (out?.heard) under('listen', `“${out.heard}” (${out.lang}), taken as: ${out.intent}`, performance.now() - sentAt);
   const text = out?.heard || '', i = out?.intent, halt = i === 'stop' || i === 'wait', cook = X.real && X.phase === 'cook';
   if (during) {                                                            // okay, hmm, noise and its own words do not stop the app; everything else does, and is not talked over
-    if (!text || (!halt && Barge.verdict(text, { intent: i, open: cook ? chef.state(now()).open : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
+    if (!text || (!halt && Barge.verdict(text, { intent: i, open: cook ? chef.state(now()).asked : X.phase === 'sure' ? 'done?' : '', saying }) !== 'stop')) return Voice.resume?.();
     if (talking?.urgent && !halt) Voice.resume?.(); else { toSay = toSay.filter(w => w.step || w.urgent); cut(); speakUp(); }      // a warning is heard out
   }
   if (!text) return;
@@ -231,7 +231,7 @@ let chef = null, shots3 = [], inSoon = 0; const wentIn = [], now = () => perform
 function newStep(s) {
   const step = X.recipe?.steps[s] || {}, of = f => BEATS.map((b, i) => i).filter(i => BEATS[i].add && f(BEATS[i].s));
   X.rises = step.rises ?? TEA; X.cooked = 0; X.q = X.soon = X.timed = null; X.last = ''; wentIn.length = 0; shots3 = []; denied.clear();
-  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, calm: s > 0 && !!X.calm, now: now() });
+  chef = Chef.step({ items: of(n => n === s).map(i => ({ id: BEATS[i].add, name: nameOf(i) })), later: of(n => n > s).map(i => ({ id: BEATS[i].add, name: stem(i) })), before: of(n => n < s).map(i => ({ id: BEATS[i].add, name: stem(i) })), look: !!stream?.active && BEATS.some(b => b.s === s && b.look), minutes: step.minutes || 0, rises: X.rises, calm: s > 0 && !!X.calm, now: now() });
 }
 const asks = () => { const o = X.real && X.phase === 'cook' && X.q && !X.warn && !X.paused && chef.state(now()).open; return o === X.q?.say ? o : ''; }, yesNo = () => ['ask', 'missing', 'done?', 'notyet'].includes(asks());
 function act(list, answer) {                                              // answer: the cook has just said something, and waits for this
@@ -241,12 +241,12 @@ function act(list, answer) {                                              // ans
     if (a.put) mark(i, over); else if (a.unput) { put.delete(i); enter(Math.min(i, X.beat), true); } else if ('show' in a) { X.shown = i; if (i >= 0) Sound.tick(); } else if (a.say) tell(a, i, answer); else if (a.next) go();
   }
 }
-function tell({ say: what, id }, i, answer) {
-  const name = i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = what === 'done?' && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
+function tell({ say: what, id, ids }, i, answer) {
+  const name = ids?.length > 1 ? ids.map(d => nameOf(ix(d))).join(', ').replace(/, ([^,]*)$/, ' and $1') : i >= 0 ? nameOf(i) : what === 'later' ? nameOf(BEATS.findIndex(b => b.add === id)) : '', c = chef, at = T(), min = X.recipe?.steps[BEATS[X.beat].s].minutes || 0, late = what === 'done?' && min && !X.timed && X.cooked >= min * 60000; if (late) X.timed = true;      // said once
   if (id && i >= 0) X.last = id;
   if (what === 'rising') { X.soon = SAY.rising; buzz(1, 250); say([own('rising')], { now: true, loud: true, still: () => c === chef && T() - at < 6 }); return; }      // seconds from the rim: it breaks in, but not into a warning
   if (what === 'in') { wentIn.push({ i, at }); clearTimeout(inSoon); if (answer) sayIn(true); else inSoon = setTimeout(sayIn, 300); return; }
-  const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 : chef.state(now()).open === what);
+  const still = () => c === chef && (what === 'held' ? X.shown === i : what === 'soon' || what === 'later' ? T() - at < 8 && !(what === 'soon' && X.soon === SAY.rising) : chef.state(now()).open === what);
   const text = what === 'done?' ? own(late ? min === 1 ? 'over1' : 'over' : 'done', '', min) : own(what, name), q = ['ask', 'what', 'missing', 'done?', 'notyet'].includes(what) ? X.q = { say: what, text: text[0] } : null;
   if (what === 'soon') { X.soon = text[0]; X.calm = true; } say([text], { still, q, now: answer });
 }
@@ -262,7 +262,7 @@ function go() {                                                            // on
   enter(k);
 }
 async function saidNext() {                                                // the cook says next: a fresh look at the pan first, unless the app has just asked
-  if (X.warn || X.paused) return next(); const b = BEATS[X.beat], c = chef; if (b.end) return; if (b.blend || b.off) return go();
+  if (X.warn) return next(); X.paused = false; const b = BEATS[X.beat], c = chef; if (b.end) return; if (b.blend || b.off) return go();
   const out = ['notyet', 'done?', 'missing'].includes(chef.state(now()).open) ? null : await lookAtPan(); if (c === chef && X.phase === 'cook') act(chef.next(out, now()), true);
 }
 function mark(i, quiet) {                                                  // it is in the pan: it leaves the air and goes to the side
