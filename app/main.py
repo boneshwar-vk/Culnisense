@@ -437,12 +437,16 @@ def guide(body: Step):
     return {"say": brain.guide(r, body.step, lang_ok(body.lang), brain.eyes_line(body.eyes, "high"))}
 
 
+class Watching(Frames):
+    cooked: float | None = Field(None, ge=0, le=1_000_000, allow_inf_nan=False)  # seconds that this step has been cooking, without the pauses
+
+
 @slow(app.post("/api/watch"))
-def watch(body: Frames):
+def watch(body: Watching):
     r = recipe_or_404(body.recipe_id)
     if not 0 <= body.step < len(r["steps"]) or not body.frames:
         raise HTTPException(400, "Bad step or no frames")
-    return brain.judge(r, body.step, body.frames, lang_ok(body.lang))
+    return brain.judge(r, body.step, body.frames, lang_ok(body.lang), body.cooked)
 
 
 class PanPicture(Frames):

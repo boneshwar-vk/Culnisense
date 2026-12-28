@@ -388,20 +388,48 @@ LOOK = 12  # seconds for one look at the pan: after that the next one is worth m
 WARNED = deque(maxlen=200)  # the last warnings, which are spoken even when the voice has used up its budget
 
 
-def judge(recipe: dict, step: int, frames: list[str], lang: str) -> dict:
+def clock(seconds: float) -> str:
+    """90 is "1 min 30 s"."""
+    whole = int(seconds)
+    return f"{whole // 3600} h {whole % 3600 // 60} min" if whole >= 3600 else f"{whole // 60} min {whole % 60} s" if whole >= 60 else f"{whole} s"
+
+
+def timing(step: dict, cooked: float | None) -> str:
+    """How long the step should take and how long it has been cooking, for the prompts. cooked: seconds, None if nobody counted."""
+    says = f"the recipe says about {clock(step['minutes'] * 60)}" if step["minutes"] else ""
+    return "; ".join(x for x in (says, f"it has been cooking for {clock(cooked)}" if cooked is not None else "") if x)
+
+
+# Signs that are only about the liquid itself, not "noodles soft in boiling water" or "steam rising"
+BOILED = re.compile(r"^(bubbles all over .*|(?!.* (and|with|in) )[^,]*(rolling boil|boiling|bubbling)( steadily)?( around .*)?)$")
+RISEN = re.compile(r"(?<!steam )\bris(es|ing)\b|\b(foam|froth|frothing)\b(?!.*\b(gone|little|less|removed)\b)")
+
+
+def reached(level: str, sign: str) -> bool:
+    """The eyes have said what the liquid does, and that is what the step waits for."""
+    return bool(level in ("boiling", "climbing", "at the rim", "spilled") and BOILED.search(sign) or level in ("climbing", "at the rim", "spilled") and RISEN.search(sign))
+
+
+def judge(recipe: dict, step: int, frames: list[str], lang: str, cooked: float | None = None) -> dict:
     s = recipe["steps"][step]
+    rises, time_line = foods.rises(recipe, s), timing(s, cooked)
     with sv.hurry(LOOK):
-        out = sv.see(load("eyes", "eyes_watch"), f"Step: {s['do']}\nDone when: {s['look_for'] or 'cannot be judged by camera'}\n"
-                     f"Watch for: {s['warn_if'] or 'none'}", frames)
+        out = sv.see(load("eyes", "eyes_watch", *["eyes_rise"] * rises), f"Step: {s['do']}\nDone when: {s['look_for'] or 'cannot be judged by camera'}\n"
+                     f"Watch for: {s['warn_if'] or 'none'}" + (f"\nTime: {time_line}" if time_line else ""), frames)
+    level = out.get("level") if rises else ""
+    if rises and reached(level, s["look_for"]):
+        out["status"] = "ready"
+    if level in ("at the rim", "spilled"):
+        out["warning"] = out["warning"] if out.get("warning") in ("listed", "other", True) else "listed"
     view = "ok" if out.get("view") == "ok" else "unclear"
     sure = out.get("sure") if out.get("sure") in ("high", "medium") else "low"
     status = out.get("status") if out.get("status") in ("ready", "not_yet", "unsure") else "unsure"
     if view != "ok" or not s["look_for"] or (status == "ready" and sure != "high"):  # only a sure look moves the cook on
         status = "unsure"
     result = {"status": status, "view": view, "sure": sure, "seen": str(out.get("seen", "")),
-              "warning": out.get("warning") in ("listed", "other", True), "prism": None}
+              "warning": out.get("warning") in ("listed", "other", True), "soon": level in ("climbing", "at the rim"), "prism": None}
     broke = None
-    if status == "ready" and config.USE_PRISM:  # second opinion before speaking
+    if status == "ready" and config.USE_PRISM and not rises:  # second opinion before speaking. What rises cannot wait for it
         try:
             with sv.hurry(3):
                 result["prism"] = sv.step_done_probability(result["seen"], s["look_for"])
@@ -413,7 +441,7 @@ def judge(recipe: dict, step: int, frames: list[str], lang: str) -> dict:
             print("Prism skipped:", e)
     why = (f'view={view}, sure={sure}, camera sees: "{result["seen"]}". Looking for: "{s["look_for"] or "nothing visual, timer only"}".'
            + (f' Prism second opinion {result["prism"]:.2f} (below 0.35 means not sure).' if result["prism"] is not None else ""))
-    trace.add("App decision", "rules in brain.py", why, f'status: {result["status"]}' + (", WARNING" if result["warning"] else ""))
+    trace.add("App decision", "rules in brain.py", why, f'status: {result["status"]}' + (f", level: {level}" if level else "") + (", WARNING" if result["warning"] else ""))
     if result["warning"]:
         result["listed"] = bool(s["warn_if"]) and out["warning"] != "other"  # the danger this step is known for
         text = warning(s) if result["listed"] else DANGER

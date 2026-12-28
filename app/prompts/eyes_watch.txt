@@ -1,13 +1,16 @@
-Task: check the cooking step.
-{"seen": str, "view": "ok|unclear", "sure": "high|medium|low", "status": "ready|not_yet|unsure", "warning": "no|listed|other"}
+Task: is this cooking step done?
+{"seen": str, "view": "ok|unclear", "missing": str, "sure": "high|medium|low", "status": "ready|not_yet|unsure", "warning": "no|listed|other"}
 
-seen: one or two short sentences: any danger, then the food's colour or texture now and what "Done when" still lacks, or that it is met or passed. If hidden, say what hides it.
+seen: one short sentence, at most 15 words: any danger first, else what the food looks like now, its colour or texture. If hidden, what hides it.
 view: ok if the newest image shows enough to judge this step, else unclear.
-sure: how sure you are of seen.
+missing: what an experienced cook would still wait for before the next step, going by "Done when" and only by what shows, such as "raw and white, not golden" or "no bubbles yet". "" if the sign is met, passed, or so near that nobody would wait.
+sure: how sure you are of seen and missing.
 status:
-- ready: sure is high and the done sign shows across the food, or where it says, like the edges. Ignore what no camera can show, like salt or stickiness. Past the sign but not burnt is also ready.
-- not_yet: clearly missing or only partly met, or this step's food isn't in yet.
-- unsure: anything else, and always for "cannot be judged by camera".
+- ready: missing is "", sure is high, and the done sign shows across the food, or where it says, like the edges. Ignore what no camera can show, like salt or stickiness. Past the sign but not burnt is also ready.
+- not_yet: the food plainly is as it was before the sign: raw, white, firm, still, dry, thin, unmixed or only partly changed; or the thing that "Done when" names is not in the pan. This needs only a clear look, not doubt about how long it will take.
+- unsure: you cannot tell which of the two it is, and always for "cannot be judged by camera".
+Time: judge from the images; "Time" only says how likely it is. If far less than the recipe's time has gone by, ready needs an unmistakable sign. If it is over, the food may still lag behind on a low flame, so the sign must show just as clearly as at any other time.
+Words like glossy, coated, mixed, soft and thick are loose: the food on the whole looks so, not each piece. "Coated in masala" is any shade of the masala; see-through is less white than raw, also when it is already golden.
 Colour names are loose. Milky tea that is an even tan, caramel or peach-brown is light brown; white, cream or froth is not. Do not wait for a deeper shade than the one asked for.
 Movement in stills: popped seeds look split or scattered. A rolling boil is big bubbles all over, not a few at the edge. Rising is froth swelling up, still below the rim, or just sunk back.
 warning, even if view is unclear:
