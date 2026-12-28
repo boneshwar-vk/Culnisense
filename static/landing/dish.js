@@ -180,7 +180,7 @@
     else { side = want ? Math.sign(ORDER.indexOf(want) - ORDER.indexOf(told)) : 1; full = told ? Math.max(0, full - dt / .16) : 0; if (!full || dt === 1) { told = want; full = dt === 1 ? 1 : 0; } }      // dt 1: at once, for the checks
     for (const e of says) {
       const mine = e.dataset.scene === told, v = mine ? full * full * (3 - 2 * full) : 0;
-      e.style.opacity = v.toFixed(3); e.style.visibility = v ? '' : 'hidden';
+      e.style.opacity = v.toFixed(3);
       if (mine) e.style.transform = `translateY(${told === 'dish' ? 0 : ((1 - v) * (want === told ? 18 : -18) * side).toFixed(1)}px)`;
     }
     $('hint').style.opacity = (1 - ramp(s, .05, .25)) * ramp(intro, .8, 1);

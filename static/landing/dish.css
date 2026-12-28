@@ -84,7 +84,7 @@ html:not(.live) .play{justify-self:center}
   .play{padding:0 12px 0 8px}
   .tab.live .parts li{white-space:nowrap;max-width:none;line-height:1.2}.tab .parts b{font-size:clamp(17px,2.1vw,22px)}.tab .parts span{font-size:clamp(16px,1.7vw,18px)}
   .tab.live .hint{left:calc(50% + 90px);right:120px;bottom:26px}
-  .tab.live .name{top:22px;padding:0 150px}.tab.live .rest{top:58px}.tab.live .home{top:12px;left:12px}.tab.live .ar{top:14px;right:20px}
+  .tab.live .name{top:22px;padding:0 150px}.tab.live .rest{top:60px}.tab.live .home{top:12px;left:12px}.tab.live .ar{top:14px;right:20px}
   .live .play{right:14px}
 }
 @media (min-aspect-ratio:1/1) and (max-height:520px){.live .hint{display:none}.live .say h2{font-size:26px}.live .name{font-size:23px}.try,.play{min-height:48px}.live :is(.try,.play){bottom:12px}.live .try{left:var(--edge);translate:none}
