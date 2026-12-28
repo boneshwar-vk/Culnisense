@@ -302,7 +302,7 @@ function showLast() {
   const chat = S.recipe && Records.current, lines = chat ? chat.lines : [], read = lines.findIndex(l => l.who === 'app');
   // On the recipe page it waits until the cook has said something there: before that it would only repeat the ingredients.
   // At the stove it is the last thing the cook said and the last thing the app said, in the order they were said.
-  const two = S.screen === 'confirm' && (read < 0 || !lines.slice(read).some(l => l.who === 'you')) ? [] : S.screen !== 'cooking' ? lines.slice(-2)
+  const two = S.screen === 'confirm' && (read < 0 || !lines.slice(read).some(l => l.who === 'you')) ? [] : !atStove() ? lines.slice(-2)
     : ['you', 'app'].map(who => lines.findLast(l => l.who === who)).filter(Boolean).sort((a, b) => lines.lastIndexOf(a) - lines.lastIndexOf(b));
   $('last').hidden = !two.length;
   ['last1', 'last2'].forEach((id, n) => {
@@ -572,7 +572,9 @@ function fit() {
     return Math.max(...edges(text.children, 'bottom')) - top <= box.clientHeight * most && top > above && text.scrollHeight <= text.clientHeight + 1; };
   for (const [f, most, tight] of FITS) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); if (fits(most)) return; }
 }
-$('now').onclick = () => $('mid').classList.toggle('cued'); addEventListener('c-step', () => $('mid').classList.remove('cued'));
+$('now').onclick = () => $('mid').classList.toggle('cued'); addEventListener('c-step', () => {
+  $('mid').classList.remove('cued'); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('now').animate?.([{ opacity: 0, transform: 'translateY(10px)' }, {}], { duration: 260, easing: 'ease-out' });
+});
 let fitting; const refit = () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fit); };
 new MutationObserver(refit).observe($('words'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 { let was = ''; new ResizeObserver(() => { const now = $('mid').clientWidth + '|' + $('mid').clientHeight; if (now !== was) { was = now; refit(); } }).observe($('mid')); }

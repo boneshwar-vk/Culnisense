@@ -157,7 +157,6 @@ footer,#last,#notice{margin:0 clamp(16px,2.6vw,40px)}
 /* the camera keeps its true colours: "golden" is judged by eye */
 #cam{position:absolute;z-index:1;inset:0;overflow:hidden;background:var(--ground)}
 #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#demotag{position:absolute;z-index:1;inset:0 0 auto;padding:5px 10px;font-size:16px;line-height:1.25;background:var(--ground)}
 :is([data-screen=camera],.stove) .stage{visibility:hidden}
 .done #cam,.done #plate[data-pic=no] #pic{display:none}.done #plate[data-pic=no]{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}
 
@@ -333,7 +332,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
   [data-view=new][data-screen=home] #mid #hearbar .wave{--bw:6px;gap:5px;margin:0;border-radius:12px}[data-view=new][data-screen=home] #mid .wave::before,[data-view=new][data-screen=home] #mid .wave::after,[data-view=new] #hint{display:none!important}[data-view=new][data-screen=home] #askt{font-size:calc(26px*var(--k))}}
 
 /* ---- at the stove: the camera is the page. The step, the question and the buttons lie on it over a soft shade; below it only the voice and the last words ---- */
-.stove #mid{display:grid;grid-template:"top" auto "cam" auto "voice" auto "last" minmax(0,1fr)/minmax(0,1fr);--edge:8px;--under:216px;--ice:color-mix(in srgb,var(--ground) 80%,transparent)}
+.stove #mid{display:grid;grid-template:"top" auto "cam" auto "voice" auto "last" minmax(0,1fr)/minmax(0,1fr);--edge:8px;--under:216px;--ice:color-mix(in srgb,var(--ground) 74%,transparent)}
 [data-size=phone].stove #mid{--under:270px}
 .stove .top{grid-area:top}
 .stove main{grid-area:cam;height:max(66cqh,100cqh - var(--under));overflow:hidden;padding:var(--s1) var(--edge) 0}
@@ -344,16 +343,16 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 .stove #words{z-index:2;display:block;align-content:start;padding:0;pointer-events:none}
 .stove #words :is(button,#now,#warn){pointer-events:auto}
 /* above: where we are, and what the camera sees */
-.stove #status{position:relative;z-index:1;display:grid;gap:3px;padding:14px 18px 44px;font-size:max(16px,18px*var(--k));line-height:1.3;color:var(--ink);background:linear-gradient(var(--ice),var(--ice) calc(100% - 50px),color-mix(in srgb,var(--ground) 40%,transparent) calc(100% - 24px),transparent)}
+.stove #status{position:relative;z-index:1;display:grid;gap:3px;padding:14px 18px 44px;font-size:max(16px,18px*var(--k));line-height:1.3;color:var(--ink);background:linear-gradient(color-mix(in srgb,var(--ground) 80%,transparent) calc(100% - 50px),color-mix(in srgb,var(--ground) 40%,transparent) calc(100% - 24px),transparent)}
 .prog{display:flex;flex-wrap:wrap;gap:0 var(--s3)}#stepno{font-weight:var(--wb)}#stepmin:empty{display:none}
 #sees{position:relative;padding-inline-start:18px;overflow-wrap:anywhere}#sees:empty{display:none}
 #sees::before{content:"";position:absolute;inset-inline-start:2px;top:calc(.65em - 4px);width:8px;height:8px;border-radius:50%;background:var(--hero);animation:coming 1.6s ease-in-out infinite alternate}
 #sees b+span::before{content:": "}
 #just{font-weight:var(--wb)}
 :is(.blind,.asking) #sees,#status:has(#just:not([hidden],.up)) #sees,.warned #status{display:none!important}
-.stove #demotag{inset:auto;position:static}
+#demotag{font-size:16px;line-height:1.3}[data-screen=camera] #status:has(#demotag:not([hidden])){display:block;margin-bottom:var(--s2);color:var(--mist)}[data-screen=camera] #status>:not(#demotag){display:none}
 .stove #cooking{--fade:66px}.stove .least #cooking{--fade:36px}
-.stove #cooking{--shade:linear-gradient(transparent,color-mix(in srgb,var(--ground) 34%,transparent) calc(var(--fade)*.45),var(--ice) var(--fade),var(--ice) calc(100% - 84px),color-mix(in srgb,var(--ground) 45%,transparent))}
+.stove #cooking{--shade:linear-gradient(transparent,color-mix(in srgb,var(--ground) 34%,transparent) calc(var(--fade)*.45),var(--ice) var(--fade),var(--ice) calc(100% - 84px),color-mix(in srgb,var(--ground) 40%,transparent))}
 /* below: the step, large. The shade is as high as the words, so the middle of the pan stays free */
 .stove #cooking{position:absolute;inset:auto 0 0;max-height:100%;overflow:hidden auto;scrollbar-width:none;padding:calc(var(--fade) + 5px) 18px 86px;gap:var(--s2);background:var(--shade)}
 .stove #now{font-size:min(calc(var(--step)*var(--fit,1)),58px)}
@@ -369,7 +368,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 /* the open question takes the place of the step. "What is it?" is answered by a tap on the thing itself */
 .asking :is(#now,#blind,#cue){display:none}
 .asking #cooking:has([data-kind=step]) #cue:not([hidden]){display:block!important;order:1}
-.stove #askbox{display:grid;gap:var(--s4)}
+.stove #askbox{display:grid;gap:var(--s4);animation:rise .26s ease-out}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 #askbox .pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 #askbox .soft{min-height:64px;padding:6px 10px;border-radius:32px;font-size:max(20px,23px*var(--k))}
 #askbox[data-kind=what] .pair{display:none}
@@ -400,13 +399,12 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 .stove #talk{padding:var(--s3) calc(var(--edge) + 10px) 78px}
 .stove #talk .link{justify-self:end}
 .stove #notice{grid-area:cam;z-index:3;align-self:start;margin:12px calc(var(--edge) + 10px) 0}
-@container mid (min-width:640px) and (min-height:481px){
-  .stove #hearbar{align-self:start}
-  .stove #mid{--under:168px}}
+/* a laptop: the voice and the last words side by side */
 @media (min-width:1000px) and (min-height:481px){
-  .stove #mid{--edge:22px;grid-template:"cam cam" auto "voice last" minmax(0,1fr)/minmax(230px,auto) minmax(0,1fr)}
-  .stove main{padding-top:20px}}
-@media (max-height:700px) and (min-height:481px){.stove #hearbar{padding-block:7px 3px}.stove #last{line-height:1.28}.stove #last p[data-who=you]{margin-bottom:5px;padding-block:3px}.stove #last p[data-who=you] span{-webkit-line-clamp:1!important}}
+  body.stove #hearbar{align-self:start}
+  body.stove #mid{--edge:22px;--under:150px;grid-template:"cam cam" auto "voice last" minmax(0,1fr)/minmax(230px,auto) minmax(0,1fr)}
+  .stove main{padding-top:20px}.stove #last{padding-top:12px}}
+@media (max-height:700px) and (min-height:481px){.stove #hearbar{padding-block:7px 3px}.stove #last{line-height:1.28}.stove main{height:64cqh}.stove #last{padding-block:0 calc(4px + env(safe-area-inset-bottom))}.stove #last p[data-who=you]{margin-bottom:3px;padding-block:2px}}
 /* a phone on its side: the camera takes the height, the voice and the last words stand beside it */
 @media (max-height:480px){
   .stove #mid{grid-template:"cam top" auto "cam voice" auto "cam last" minmax(0,1fr)/minmax(0,1.75fr) minmax(0,1fr)}
@@ -414,14 +412,14 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
   .stove .top{padding-top:4px}.stove .top #backtext{display:none}
   .stove #status{padding-bottom:30px;padding-top:10px}
   .stove #cooking{--fade:38px;padding-bottom:78px}
-  .stove #last p span{-webkit-line-clamp:7!important}
+  .stove #micstate{white-space:normal}  .stove #last p span{-webkit-line-clamp:7!important}
   .stove #askbox{gap:var(--s2)}.stove #askbox .soft{min-height:54px}
   #warn{min-height:62%;padding-block:12px 78px}#warntext{font-size:calc(27px*var(--k))}.tri{width:48px}}
 /* danger: the lower half of the camera, and everything below it */
 #warn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s2) 16px;align-content:center;align-items:center;position:absolute;inset:auto 0 0;min-height:56%;padding:18px 18px 88px;color:var(--ink);background:var(--hero);animation:alarm .3s var(--ease)}
 .warned #cooking,.warned #last{display:none!important}
 .warned #pic{border-radius:26px 26px 0 0!important;box-shadow:none!important}.warned #words{border-radius:0!important}
-#warntext{font-size:calc(clamp(30px,1.6cqw + 25px,48px)*var(--k));line-height:1.18}#warnstep{grid-column:2;font-size:18px;color:var(--mist)}
+#warntext{font-size:calc(clamp(30px,2.6cqw + 20px,56px)*var(--k));line-height:1.18}#warnstep{grid-column:2;font-size:18px;color:var(--mist)}
 .tri{width:clamp(58px,10cqw,96px);height:auto;overflow:visible;animation:knock 1.6s .5s var(--ease) infinite}
 .bang{stroke:var(--hero)}
 .warned #acts #stop{color:var(--hero);background:var(--hero-ink)}
