@@ -30,7 +30,7 @@ const Added = window.Added = (() => {
   }
   // "Oil added." "Oil and butter are in." The names are joined as the language does it, or by a comma where the browser does not know how.
   function went(ids) {
-    if (ids.length < 2) return ids.length ? sentence({ say: 'in', id: ids[0] }) : '';
+    if (ids.length < 2 && !adds().find(a => a.id === ids[0])?.many) return ids.length ? sentence({ say: 'in', id: ids[0] }) : '';      // many: "अंडे ... हैं"
     return S.t.sayins.replace('{x}', () => list(ids));
   }
   function list(ids) {
