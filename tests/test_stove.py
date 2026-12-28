@@ -66,7 +66,7 @@ class RulesTests(unittest.TestCase):
 const { step, lines } = JSON.parse(process.argv[2] || '""" + json.dumps({"step": {**self.TEA, **step}, "lines": lines}).replace("\\", "\\\\").replace("'", "\\'") + """');
 const chef = Chef.step(step); let t = 1000; const seen = [];
 for (const [what, ...rest] of lines) { t += 3000; const f = { hold: id => chef.seen({ held: id, held_id: id, sure: 'high' }, t), guess: id => chef.seen({ held: 'white powder', held_id: id, guessed: true, sure: 'medium' }, t),
-  other: (held, sure = 'high') => chef.seen({ held, held_id: 'other', sure }, t), empty: gone => chef.seen({ held_id: '', gone: gone || '' }, t), added: id => chef.seen({ added: [id], held_id: '' }, t),
+  other: (held, sure = 'high') => chef.seen({ held, held_id: 'other', sure }, t), empty: gone => chef.seen({ held_id: '', gone: gone || '' }, t), added: id => chef.seen({ added: [id], held_id: id }, t), came: id => chef.seen({ added: [id], held_id: '' }, t), lies: id => chef.seen({ in_pan: [id], held_id: '' }, t),
   pan: (status, minutes = 1, more = {}) => chef.pan({ status, view: 'ok', ...more }, t, minutes * 60000), next: status => chef.next(status ? { status } : null, t), wait: s => { t += s * 1000; return []; },
   yes: () => chef.yes(t), no: () => chef.no(t), named: (id, holds) => chef.named(id, t, holds), tap: id => chef.tap(id, t) }[what];
   seen.push((f(...rest) || ['nothing']).map(a => a.say ? a.say + (a.id ? ' ' + a.id : '') : a.next ? 'next' : '').filter(Boolean).join(', ')); }
@@ -77,6 +77,8 @@ console.log(JSON.stringify(seen));"""
         self.assertEqual(self.play(*[["hold", "leaves"]] * 5, ["empty"], ["empty"], ["empty"]), ["", "", "held leaves", "", "", "", "in leaves", ""])
         self.assertEqual(self.play(["hold", "leaves"], ["hold", "leaves"], ["empty"], ["empty"]), ["", "", "", "in leaves"])      # what goes straight in is not named before
         self.assertEqual(self.play(["added", "leaves"], ["empty"]), ["in leaves", ""])
+        self.assertEqual(self.play(["came", "leaves"], ["empty"], ["came", "sugar"], ["came", "sugar"]), ["", "", "", "in sugar"])         # not seen in the hand: one look is not enough
+        self.assertEqual(self.play(["came", "leaves"], ["lies", "leaves"]), ["", "in leaves"])
 
     def test_not_sure_asks_only_while_it_is_held(self):
         self.assertEqual(self.play(["guess", "sugar"], ["guess", "sugar"], ["yes"], ["guess", "sugar"], ["empty"], ["empty"]), ["", "ask sugar", "", "", "", "in sugar"])
@@ -116,10 +118,10 @@ console.log(JSON.stringify(seen));"""
 
     def test_what_climbs_is_said_once_more_and_not_every_time(self):
         up = ["pan", "not_yet", .7, {"soon": True, "rising": True}]
-        self.assertEqual(self.play(up, up, up, up, up, rises=True), ["soon", "", "rising", "", ""])
-        self.assertEqual(self.play(up, up, up, rises=True, calm=True), ["", "", "rising"])                                             # told in the step before
+        self.assertEqual(self.play(up, up, up, up, up, rises=True), ["soon", "rising", "", "", ""])
+        self.assertEqual(self.play(up, up, up, rises=True, calm=True), ["", "rising", ""])                                             # told in the step before
         self.assertEqual(self.play(up, rises=True, calm=True, items=[{"id": "milk", "name": "Milk"}]), ["soon"])
-        self.assertEqual(self.play(up, up, ["pan", "not_yet", .7, {"soon": True}], up, up, rises=True), ["soon", "", "", "", ""])          # foam that comes and goes
+        self.assertEqual(self.play(up, *[["pan", "not_yet", .7, {"soon": True}]] * 2, up, rises=True), ["soon", "", "", ""])          # foam that comes and goes
 
 
 if __name__ == "__main__":

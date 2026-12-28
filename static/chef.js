@@ -16,7 +16,7 @@ var Chef = (() => {
   // items: [{ id, name }] that this step needs. later: the ids of the steps after it. look: the camera can judge this step. minutes: how long the recipe says it takes.
   // rises: something in it can boil over, such as milk. calm: they were told so in this dish before, and no milk goes in now. That it is rising is said all the same
   function step({ items = [], later = [], look = true, minutes = 0, rises = false, calm = false, now = 0 } = {}) {
-    const put = new Set(), told = new Set(), held = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
+    const put = new Set(), told = new Set(), held = new Set(), came = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, notyet: 0 };
     let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = 0, climbs = 0, hold = 0;      // hand: what is being held. open: the question that waits for an answer
     if (calm && !items.some(i => /milk|cream/.test(i.id))) asked.set('soon', now);
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
@@ -32,7 +32,7 @@ var Chef = (() => {
     function seen(out, t) {
       if (s.over) return []; const acts = [], what = String(out.held || '').toLowerCase(), old = out.held_id === 'other' && items.some(i => put.has(i.id) && (out.other === i.id || called(i, what)));      // old: the bottle of what is already in
       const id = old ? '' : out.held_id || '', known = has(id) && !put.has(id) && !not(id, t);
-      for (const i of out.added || []) if (!put.has(i) && !not(i, t)) acts.push(...goesIn(i, t));
+      for (const i of out.added || []) if (has(i) && !put.has(i) && !not(i, t)) { if (held.has(i) || i === id || came.has(i)) acts.push(...goesIn(i, t)); else came.add(i); }      // never seen in the hand: a second look has to say so too, or see it lying there
       if (acts.length) return acts;
       if (known) {
         odd = 0; const sure = !out.guessed && out.sure === 'high';
@@ -53,7 +53,7 @@ var Chef = (() => {
       return acts.concat(both(out, t));
     }
     function both(out, t) {                                          // seen lying in the pan in two looks: it is in, without a word if it was never seen in the hand
-      const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i)).flatMap(i => goesIn(i, t, held.has(i))); lastIn = now; return acts;
+      const now = (out.in_pan || []).filter(i => has(i) && !put.has(i) && !not(i, t)), acts = now.filter(i => lastIn.includes(i) || (came.has(i) && !(out.added || []).includes(i))).flatMap(i => goesIn(i, t, held.has(i) || came.has(i))); lastIn = now; return acts;
     }
     // "Simmer for one minute" begins when the last thing has gone in, not when the step does
     const since = (t, cooked) => put.size ? Math.min(cooked, t - lastPut) : cooked;
@@ -61,9 +61,9 @@ var Chef = (() => {
     function pan(out, t, cooked) {
       if (s.over || out.same) return []; warned = !!out.warning && !(out.listed && rises);      // tea is done just as it threatens to boil over; smoke is never a sign that something is done
       close = out.soon || out.warning ? close || t : 0;
-      s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0; climbs = out.rising ? climbs + 1 : 0;
+      s.ready = out.status === 'ready' && !warned ? s.ready + 1 : 0; climbs = out.rising ? climbs + 1 : Math.max(0, climbs - 1);
       if (s.ready >= (minutes && since(t, cooked) < minutes * 30000 ? 5 : 2)) return finish(t, true);      // far earlier than the recipe says: look more often before believing it
-      if (climbs > 2 && may('rising', t, 60000)) { asked.set('soon', t); return [{ say: 'rising' }]; }      // three looks in a row: it is on its way up, and seconds from the rim
+      if (climbs > 1 && may('rising', t, 60000)) { asked.set('soon', t); return [{ say: 'rising' }]; }      // two looks, with at most a doubtful one between them: it is on its way up, and seconds from the rim
       if (rises && !out.warning && s.ready === 0 && (out.soon || (minutes && cooked >= minutes * 36000)) && may('soon', t, 1e9)) return [{ say: 'soon' }];
       return time(t, cooked);
     }
