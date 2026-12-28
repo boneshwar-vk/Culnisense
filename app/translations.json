@@ -1453,13 +1453,14 @@
 "Wine": "वाइन",
 "Noodle masala": "नूडल मसाला",
 "Cardamom powder": "इलायची पाउडर",
-"Herbs": "जड़ी-बूटियाँ",
+"Herbs": "हर्ब्स",
 "Tomato paste": "टमाटर का पेस्ट",
 "Spinach paste": "पालक का पेस्ट",
 "Mixed vegetables": "मिश्रित सब्जियां",
 "Noodles": "नूडल्स",
 "Buns": "बन्स",
-"It is rising. Lower the flame now.": "यह उफन रहा है। अभी आँच कम कीजिए।"
+"It is rising. Lower the flame now.": "यह उफन रहा है। अभी आँच कम कीजिए।",
+"Raw rice": "चावल"
 },
 "mr-IN": {
 "The view is good. Say start cooking.": "सगळं नीट दिसतंय. “स्वयंपाक सुरू करा” म्हणा.",
@@ -2915,13 +2916,14 @@
 "Wine": "वाइन",
 "Noodle masala": "नूडल मसाला",
 "Cardamom powder": "वेलची पूड",
-"Herbs": "सुगंधी वनस्पती",
+"Herbs": "हर्ब्स",
 "Tomato paste": "टोमॅटो पेस्ट",
 "Spinach paste": "पालक पेस्ट",
 "Mixed vegetables": "मिश्र भाज्या",
 "Noodles": "नूडल्स",
 "Buns": "बन्स",
-"It is rising. Lower the flame now.": "हे उतू येतंय. आत्ताच आच कमी करा."
+"It is rising. Lower the flame now.": "हे उतू येतंय. आत्ताच आच कमी करा.",
+"Raw rice": "तांदूळ"
 },
 "ta-IN": {
 "The view is good. Say start cooking.": "நன்றாகத் தெரிகிறது. சமைக்க ஆரம்பி என்று சொல்லுங்கள்.",
@@ -4377,13 +4379,14 @@
 "Wine": "ஒயின்",
 "Noodle masala": "நூடுல் மசாலா",
 "Cardamom powder": "ஏலக்காய் பொடி",
-"Herbs": "மூலிகை இலைகள்",
+"Herbs": "ஹெர்ப்ஸ்",
 "Tomato paste": "தக்காளி விழுது",
 "Spinach paste": "பசலைக்கீரை விழுது",
 "Mixed vegetables": "கலவை காய்கறி",
 "Noodles": "நூடுல்ஸ்",
 "Buns": "பன்",
-"It is rising. Lower the flame now.": "இது பொங்குகிறது. இப்போதே தீயைக் குறையுங்கள்."
+"It is rising. Lower the flame now.": "இது பொங்குகிறது. இப்போதே தீயைக் குறையுங்கள்.",
+"Raw rice": "அரிசி"
 },
 "te-IN": {
 "The view is good. Say start cooking.": "బాగా కనిపిస్తోంది. వంట మొదలుపెట్టండి అని చెప్పండి.",
@@ -5838,14 +5841,15 @@
 "Stock": "స్టాక్",
 "Wine": "వైన్",
 "Noodle masala": "నూడుల్ మసాలా",
-"Cardamom powder": "ఏలకుల పొడి",
-"Herbs": "మూలికలు",
-"Tomato paste": "టొమాటో పేస్ట్",
+"Cardamom powder": "యాలకుల పొడి",
+"Herbs": "హెర్బ్స్",
+"Tomato paste": "టమాటా పేస్ట్",
 "Spinach paste": "పాలకూర పేస్ట్",
 "Mixed vegetables": "మిక్స్డ్ వెజిటేబుల్స్",
 "Noodles": "నూడుల్స్",
 "Buns": "బన్స్",
-"It is rising. Lower the flame now.": "ఇది పొంగుతోంది. ఇప్పుడే మంట తగ్గించండి."
+"It is rising. Lower the flame now.": "ఇది పొంగుతోంది. ఇప్పుడే మంట తగ్గించండి.",
+"Raw rice": "బియ్యం"
 },
 "kn-IN": {
 "The view is good. Say start cooking.": "ಚೆನ್ನಾಗಿ ಕಾಣಿಸುತ್ತಿದೆ. ಅಡುಗೆ ಶುರು ಮಾಡಿ ಎಂದು ಹೇಳಿ.",
@@ -7020,7 +7024,7 @@
 "Red chilli powder": "ಖಾರದ ಪುಡಿ",
 "Kashmiri chilli powder": "ಕಾಶ್ಮೀರಿ ಖಾರದ ಪುಡಿ",
 "Coriander powder": "ಧನಿಯಾ ಪುಡಿ",
-"Coriander seeds": "ಧನಿಯಾ (ಕೊತ್ತಂಬರಿ ಬೀಜ)",
+"Coriander seeds": "ಕೊತ್ತಂಬರಿ ಬೀಜ",
 "Cumin seeds": "ಜೀರಿಗೆ",
 "Cumin powder": "ಜೀರಿಗೆ ಪುಡಿ",
 "Mustard seeds": "ಸಾಸಿವೆ",
@@ -7299,15 +7303,16 @@
 "Water": "ನೀರು",
 "Stock": "ಸ್ಟಾಕ್",
 "Wine": "ವೈನ್",
-"Noodle masala": "ನೂಡಲ್ ಮಸಾಲ",
+"Noodle masala": "ನೂಡಲ್ ಮಸಾಲಾ",
 "Cardamom powder": "ಏಲಕ್ಕಿ ಪುಡಿ",
-"Herbs": "ಗಿಡಮೂಲಿಕೆಗಳು",
+"Herbs": "ಹರ್ಬ್ಸ್",
 "Tomato paste": "ಟೊಮೆಟೊ ಪೇಸ್ಟ್",
 "Spinach paste": "ಪಾಲಕ್ ಪೇಸ್ಟ್",
 "Mixed vegetables": "ಮಿಶ್ರ ತರಕಾರಿ",
 "Noodles": "ನೂಡಲ್ಸ್",
 "Buns": "ಬನ್ಸ್",
-"It is rising. Lower the flame now.": "ಇದು ಉಕ್ಕುತ್ತಿದೆ. ಈಗಲೇ ಉರಿ ಕಡಿಮೆ ಮಾಡಿ."
+"It is rising. Lower the flame now.": "ಇದು ಉಕ್ಕುತ್ತಿದೆ. ಈಗಲೇ ಉರಿ ಕಡಿಮೆ ಮಾಡಿ.",
+"Raw rice": "ಅಕ್ಕಿ"
 },
 "ml-IN": {
 "The view is good. Say start cooking.": "നന്നായി കാണാം. പാചകം തുടങ്ങാം എന്ന് പറയൂ.",
@@ -8763,13 +8768,14 @@
 "Wine": "വൈൻ",
 "Noodle masala": "നൂഡിൽ മസാല",
 "Cardamom powder": "ഏലയ്ക്കാപ്പൊടി",
-"Herbs": "ഇലവർഗ്ഗങ്ങൾ",
+"Herbs": "ഹെർബ്സ്",
 "Tomato paste": "തക്കാളി പേസ്റ്റ്",
 "Spinach paste": "ചീര പേസ്റ്റ്",
 "Mixed vegetables": "മിക്സഡ് വെജിറ്റബിൾസ്",
 "Noodles": "നൂഡിൽസ്",
 "Buns": "ബൺസ്",
-"It is rising. Lower the flame now.": "ഇത് തിളച്ചു പൊങ്ങുന്നു. ഇപ്പോൾ തന്നെ തീ കുറയ്ക്കൂ."
+"It is rising. Lower the flame now.": "ഇത് തിളച്ചു പൊങ്ങുന്നു. ഇപ്പോൾ തന്നെ തീ കുറയ്ക്കൂ.",
+"Raw rice": "അരി"
 },
 "bn-IN": {
 "The view is good. Say start cooking.": "ভালো দেখা যাচ্ছে। বলুন, রান্না শুরু করো।",
@@ -10225,13 +10231,14 @@
 "Wine": "ওয়াইন",
 "Noodle masala": "নুডলস মশলা",
 "Cardamom powder": "এলাচ গুঁড়ো",
-"Herbs": "ভেষজ পাতা",
+"Herbs": "হার্বস",
 "Tomato paste": "টমেটো পেস্ট",
 "Spinach paste": "পালং শাকের পেস্ট",
 "Mixed vegetables": "মিশ্র সবজি",
 "Noodles": "নুডলস",
 "Buns": "বান",
-"It is rising. Lower the flame now.": "এটা উথলে উঠছে। এখনই আঁচ কমান।"
+"It is rising. Lower the flame now.": "এটা উথলে উঠছে। এখনই আঁচ কমান।",
+"Raw rice": "চাল"
 },
 "gu-IN": {
 "The view is good. Say start cooking.": "બધું બરાબર દેખાય છે. રાંધવાનું શરૂ કરો, એમ બોલો.",
@@ -11685,15 +11692,16 @@
 "Water": "પાણી",
 "Stock": "સ્ટોક",
 "Wine": "વાઇન",
-"Noodle masala": "નૂડલ મસાલા",
+"Noodle masala": "નૂડલ મસાલો",
 "Cardamom powder": "ઇલાયચી પાવડર",
-"Herbs": "સુગંધિત વનસ્પતિ",
+"Herbs": "હર્બ્સ",
 "Tomato paste": "ટામેટાની પેસ્ટ",
 "Spinach paste": "પાલકની પેસ્ટ",
 "Mixed vegetables": "મિશ્ર શાકભાજી",
 "Noodles": "નૂડલ્સ",
 "Buns": "બન્સ",
-"It is rising. Lower the flame now.": "આ ઊભરાઈ રહ્યું છે. હમણાં જ તાપ ધીમો કરો."
+"It is rising. Lower the flame now.": "આ ઊભરાઈ રહ્યું છે. હમણાં જ તાપ ધીમો કરો.",
+"Raw rice": "ચોખા"
 },
 "pa-IN": {
 "The view is good. Say start cooking.": "ਸਭ ਠੀਕ ਦਿਸ ਰਿਹਾ ਹੈ। ਬੋਲੋ, ਪਕਾਉਣਾ ਸ਼ੁਰੂ ਕਰੋ।",
@@ -13149,13 +13157,14 @@
 "Wine": "ਵਾਈਨ",
 "Noodle masala": "ਨੂਡਲ ਮਸਾਲਾ",
 "Cardamom powder": "ਇਲਾਇਚੀ ਪਾਊਡਰ",
-"Herbs": "ਜੜੀ ਬੂਟੀਆਂ",
+"Herbs": "ਹਰਬਜ਼",
 "Tomato paste": "ਟਮਾਟਰ ਪੇਸਟ",
 "Spinach paste": "ਪਾਲਕ ਪੇਸਟ",
 "Mixed vegetables": "ਮਿਕਸ ਸਬਜ਼ੀਆਂ",
 "Noodles": "ਨੂਡਲਜ਼",
 "Buns": "ਬੰਨ",
-"It is rising. Lower the flame now.": "ਇਹ ਉਬਲ ਰਿਹਾ ਹੈ। ਹੁਣੇ ਸੇਕ ਘੱਟ ਕਰੋ।"
+"It is rising. Lower the flame now.": "ਇਹ ਉਬਲ ਰਿਹਾ ਹੈ। ਹੁਣੇ ਸੇਕ ਘੱਟ ਕਰੋ।",
+"Raw rice": "ਚੌਲ"
 },
 "od-IN": {
 "The view is good. Say start cooking.": "ଭଲ ଦେଖାଯାଉଛି। କୁହନ୍ତୁ, ରାନ୍ଧିବା ଆରମ୍ଭ କର।",
@@ -14609,14 +14618,15 @@
 "Water": "ପାଣି",
 "Stock": "ଷ୍ଟକ୍",
 "Wine": "ୱାଇନ୍",
-"Noodle masala": "ନୁଡଲ ମସଲା",
-"Cardamom powder": "ଏଲାଇଚ ଗୁଣ୍ଡ",
-"Herbs": "ଜଡ଼ିବୁଟି",
+"Noodle masala": "ନୁଡୁଲ୍ସ ମସଲା",
+"Cardamom powder": "ଅଳେଇଚ ଗୁଣ୍ଡ",
+"Herbs": "ହର୍ବସ୍",
 "Tomato paste": "ଟମାଟୋ ପେଷ୍ଟ",
 "Spinach paste": "ପାଳଙ୍ଗ ପେଷ୍ଟ",
 "Mixed vegetables": "ମିଶ୍ରିତ ପନିପରିବା",
-"Noodles": "ନୁଡଲ୍",
+"Noodles": "ନୁଡୁଲ୍ସ",
 "Buns": "ବନ୍",
-"It is rising. Lower the flame now.": "ଏହା ଉତୁରୁଛି। ଏବେ ହିଁ ଆଞ୍ଚ କମାନ୍ତୁ।"
+"It is rising. Lower the flame now.": "ଏହା ଉତୁରୁଛି। ଏବେ ହିଁ ଆଞ୍ଚ କମାନ୍ତୁ।",
+"Raw rice": "ଚାଉଳ"
 }
 }

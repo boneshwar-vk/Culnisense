@@ -1,4 +1,5 @@
 """What goes into the pan in which step (app/foods.py), for our own dishes by hand and for others by their words."""
+import json
 import re
 import unittest
 
@@ -6,10 +7,11 @@ import tests.test_app  # noqa: F401, first: it says which database the app gets
 from fastapi.testclient import TestClient
 from unittest import mock
 
-from app import brain, foods, store
+from app import brain, config, foods, store
 from app.main import app
 from app.recipes_data import ADDS, BOILOVER, RECIPES
 
+TABLE = json.loads((config.ROOT / "app" / "translations.json").read_text(encoding="utf-8"))
 FRAME = "data:image/jpeg;base64,AAAA"
 SERVED = {("misal-pav", "8 pav"), ("peri-peri-aloo-paratha", "1 cup curd, to serve")}      # stands beside the plate, never in the pan
 OWN = {"id": "custom-1", "name": "Egg fried rice", "missing": [], "ingredients": ["2 cups cooked rice", "3 eggs", "1/2 cup quinoa crisps", "salt and pepper to taste",
@@ -175,3 +177,35 @@ class Foods(unittest.TestCase):
             self.says = "Three more minutes."
             self.assertEqual(brain.understand("How long?", "en-IN", tea, 2)["reply"], self.says)
             self.assertEqual(len(texts), 4)                                                         # here a second try may still say what it was
+
+    def test_what_can_boil_over_in_the_cooks_own_words(self):
+        for want, *do in (([1, 1, 1], "Heat the milk in a small pan on medium.", "Whisk in the cocoa until smooth.", "Keep heating. Pour into mugs."),
+                          ([1, 1, 0], "Warm the milk on low flame until it is hot.", "Stir in the pepper and cook for two minutes.", "Turn off the stove and add honey."),
+                          ([1], "Cook the rice and dal with the water until mushy."), ([0, 1, 0], "Put the eggs in a pan and cover with cold water.", "Bring to a boil and cook for 8 minutes.", "Cool and peel."),
+                          ([1, 1, 0], "Bring a large pot of water to a boil.", "Add the pasta and cook until just soft.", "Drain. Warm the sauce with the oil."),
+                          ([0, 0, 0], "Add the water and knead to a dough.", "Roll them out thin with a rolling pin. Dust with a little flour, not water.", "Cook on a hot tawa."),
+                          ([0, 0, 1], "Soak the dal in water.", "Heat oil and fry the onion.", "Add the dal and water and cook until soft."), ([0, 1], "Heat a pan.", "Add the milk."),
+                          ([0, 0, 0], "Beat the eggs with the milk.", "Heat butter in a pan.", "Pour in the eggs and cook until set."), ([1], "Drain the rice and cook it in four cups of water."),
+                          ([0, 0], "Soak the saffron in warm milk.", "Fry the onions on medium heat."), ([1, 0], "Heat the milk but do not let it boil.", "Cool it, then stir in the curd."), ([1], "Heat water until hot.")):
+            r = {"id": "custom-2", "ingredients": [], "steps": [{"do": d, "look_for": "", "warn_if": ""} for d in do]}
+            self.assertEqual([int(foods.rises(r, x)) for x in r["steps"]], want, do)
+
+    def test_the_names_that_are_read_aloud(self):
+        names = {foods.RAW, *(name for name, *_ in foods.FOODS.values())}
+        for lang, of in TABLE.items():
+            for name in names:
+                self.assertRegex(of.get(name, ""), r"^[^()\[\]/A-Za-z]+$", f"{lang} {name}")
+            self.assertEqual(of[foods.RAW] == of["Rice"], lang in ("hi-IN", "pa-IN"), lang)          # one word for both there
+        for lang, plural in foods.MANY.items():
+            self.assertLessEqual(plural, names, lang)
+
+    def test_raw_rice_and_plural_names(self):
+        def called(dish, lang, food):
+            return next(a for s in brain.localise(store.get(dish), lang)["steps"] for a in s["adds"] if a["id"] == food)
+        with mock.patch.object(brain, "tr_many", side_effect=lambda texts, lang: [TABLE[lang].get(t, t) if lang != "en-IN" else t for t in texts]):
+            self.assertEqual([called("jeera-rice", lang, "rice")["name"] for lang in ("ta-IN", "kn-IN", "en-IN")], ["அரிசி", "ಅಕ್ಕಿ", "Rice"])
+            self.assertEqual(called("curd-rice", "ta-IN", "rice")["name"], "சாதம்")
+            self.assertTrue(called("omelette", "hi-IN", "egg")["many"])
+            self.assertTrue(called("omelette", "mr-IN", "onion")["many"])
+            self.assertNotIn("many", called("omelette", "hi-IN", "onion"))
+            self.assertNotIn("many", called("omelette", "ta-IN", "egg"))
