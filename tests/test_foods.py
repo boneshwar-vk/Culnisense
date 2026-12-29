@@ -7,7 +7,7 @@ import tests.test_app  # noqa: F401, first: it says which database the app gets
 from fastapi.testclient import TestClient
 from unittest import mock
 
-from app import brain, config, foods, store
+from app import brain, colloquial, config, foods, store
 from app.main import app
 from app.recipes_data import ADDS, BOILOVER, RECIPES
 
@@ -117,6 +117,15 @@ class Foods(unittest.TestCase):
     def watch(self, answer, step=2, **more):
         with mock.patch("app.brain.sv.see", return_value={"seen": "milk", "view": "ok", "sure": "high", "status": "not_yet", "warning": "no", **answer}) as see:
             return TestClient(app).post("/api/watch", json={"lang": "en-IN", "recipe_id": "tea", "step": step, "frames": [FRAME], **more}).json(), see
+
+    def test_the_voice_does_not_warn_of_boiling_over_before_the_milk(self):
+        tea = store.get("tea")
+        said = [brain.situation(tea, n, "en-IN") for n in range(4)]
+        self.assertEqual(["can boil over" in x for x in said], [False, False, True, True])
+        self.assertNotIn("rim", said[1])
+        self.assertIn("can boil over", brain.situation(store.get("jeera-rice"), 1, "en-IN"))       # no milk in it at all: rice does boil over
+        for said in colloquial.HOW.values():                                                       # the examples of style ended up in the answers
+            self.assertNotRegex(said, "lower the gas|keep watching")
 
     def test_the_eyes_know_the_time(self):
         self.assertIn("Time: the recipe says about 3 min; it has been cooking for 1 min 40 s", self.watch({}, cooked=100)[1].call_args[0][1])

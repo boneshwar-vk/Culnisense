@@ -159,15 +159,22 @@ console.log(JSON.stringify(seen));"""
         self.assertEqual(self.play(["next", "ready"], items=[]), ["next"])
 
     def test_what_can_boil_over_is_said_before_it_does_and_once(self):
-        out = self.play(["pan", "not_yet", .5], ["pan", "not_yet", .6, {"soon": True}], ["pan", "not_yet", .7, {"soon": True}], rises=True)
+        out = self.play(["pan", "not_yet", .5], ["pan", "not_yet", .6, {"soon": True}], ["pan", "not_yet", .7, {"soon": True}], rises=True, later=[])
         self.assertEqual(out, ["", "soon", ""])
+
+    def test_nothing_is_said_about_rising_while_the_milk_is_still_to_come(self):
+        soon = ["pan", "not_yet", .7, {"soon": True}]
+        self.assertEqual(self.play(soon, soon, rises=True), ["", ""])                                       # tea leaves in water
+        self.assertEqual(self.play(soon, rises=True, items=[{"id": "milk", "name": "Milk"}], later=[]), ["soon"])
+        up = ["pan", "not_yet", .7, {"soon": True, "rising": True}]
+        self.assertEqual(self.play(up, up, rises=True), ["", "rising"])                                     # but if it does climb, they hear it at once
 
     def test_what_climbs_is_said_once_more_and_not_every_time(self):
         up = ["pan", "not_yet", .7, {"soon": True, "rising": True}]
-        self.assertEqual(self.play(up, up, up, up, up, rises=True), ["soon", "rising", "", "", ""])
-        self.assertEqual(self.play(up, up, up, rises=True, calm=True), ["", "rising", ""])                                             # told in the step before
+        self.assertEqual(self.play(up, up, up, up, up, rises=True, later=[]), ["soon", "rising", "", "", ""])
+        self.assertEqual(self.play(up, up, up, rises=True, calm=True, later=[]), ["", "rising", ""])                                             # told in the step before
         self.assertEqual(self.play(up, rises=True, calm=True, items=[{"id": "milk", "name": "Milk"}]), ["soon"])
-        self.assertEqual(self.play(up, *[["pan", "not_yet", .7, {"soon": True}]] * 2, up, rises=True), ["soon", "", "", ""])          # foam that comes and goes
+        self.assertEqual(self.play(up, *[["pan", "not_yet", .7, {"soon": True}]] * 2, up, rises=True, later=[]), ["soon", "", "", ""])          # foam that comes and goes
 
 
 if __name__ == "__main__":

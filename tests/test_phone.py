@@ -79,7 +79,7 @@ class PhoneTalk(unittest.TestCase):
 
     def test_the_time_is_over(self):
         t = self.out["done"]
-        self.assertEqual(t["over"], [["It may rise soon. Stay close and be ready to lower the flame.", "3 minutes are over. It needs a little longer. I am watching it."], "", 1])
+        self.assertEqual(t["over"], [["3 minutes are over. It needs a little longer. I am watching it."], "", 1])
         self.assertEqual(t["again"], [["It needs a little longer. I am watching it."], ""])   # a minute later, and the minutes are not told again
         self.assertEqual(t["frames"], [3, 4])                                            # one picture more when the step is about to end
         self.assertEqual((t["on"][0], len(t["on"][1])), (2, 1))                          # nobody was asked

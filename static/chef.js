@@ -17,12 +17,13 @@ var Chef = (() => {
   const called = (i, what) => what.includes(i.name.toLowerCase()) || what.replace(/[^a-z0-9]/g, '').includes(i.id);      // the eyes answer in English, and an id is the English name
   // items: [{ id, name }] that this step needs. later, before: what the steps after it and before it put in. look: the camera can judge this step. minutes: how long the recipe says it takes.
   // blind: there is no camera. again: the cook came back to this step, which had been cooking for so many ms: all is in, and it stays for half a minute at least
-  // rises: something in it can boil over, such as milk. calm: they were told so in this dish before, and no milk goes in now. That it is rising is said all the same
+  // rises: something in it can boil over, such as milk. calm: they were told so in this dish before, and no milk goes in now. Nor are they told while the milk is still to come. That it is rising is said all the same
   function step({ items = [], later = [], before = [], look = true, minutes = 0, rises = false, calm = false, blind = false, again = 0, now = 0 } = {}) {
     const put = new Set(), told = new Set(), held = new Set(), came = new Set(), asked = new Map(), denied = new Map(), s = { ready: 0, over: false, time: 0, soft: 0, no: 0, longer: -1e9 };
     let hand = null, odd = 0, open = null, last = null, lastIn = [], lastPut = now, warned = false, close = 0, climbs = 0, hold = 0, clear = now;      // hand: what is being held. open: the question that waits for an answer
     if (again) { items.forEach(i => put.add(i.id)); lastPut = now - again; hold = now + 30000; }
-    if (calm && !items.some(i => /milk|cream/.test(i.id))) asked.set('soon', now);
+    const milk = list => list.some(i => /milk|cream/.test(i.id));
+    if (!milk(items) && (calm || (milk(later) && !milk(before)))) asked.set('soon', now);      // water and black tea before the milk hardly ever boil over. If they do climb, 'rising' and the warning say so
     const left = () => items.filter(i => !put.has(i.id)), has = id => items.some(i => i.id === id), not = (id, t) => denied.get(id) > t;
     const may = (key, t, gap = AGAIN) => { if (asked.has(key) && t - asked.get(key) < gap) return false; asked.set(key, t); return true; };
     const ask = (say, t, id) => { open = { say, id, t, aloud: false }; return id === undefined ? { say } : { say, id }; };

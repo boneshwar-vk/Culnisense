@@ -230,14 +230,14 @@ def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", questio
         if finished and step:
             out += f"Just finished: {steps[step - 1]['do']}\n"
         out += (f"Step now: {now['do']}" + (f" Done when: {now['look_for']}." if now["look_for"] else "")
-                + (" Careful: it can boil over, so they must stay close." if foods.rises(recipe, now)
-                   else f" Watch for: {now['warn_if']}." if now["warn_if"] and not begins else "")
+                + (" Careful: it can boil over, so they must stay close." if foods.rises(recipe, now) and not foods.before_milk(recipe, step)
+                   else f" Watch for: {now['warn_if']}." if now["warn_if"] and not begins and not foods.before_milk(recipe, step) else "")
                 + (f" About {now['minutes']:g} minutes." if now["minutes"] else "") + f"\n{pan}Step after it: {later}\n")
         out += notes.find(question, recipe, now["do"])
     else:
         out += notes.find(question)
     return (out + (f"{eyes}\n" if eyes else "") + (f"Talk so far: {talk}\n" if talk else "")
-            + f"Language tag: {lang} ({LANG_NAMES[lang]}). Talk in {colloquial.HOW[lang]}\n")
+            + f"Language tag: {lang} ({LANG_NAMES[lang]}). Talk in {colloquial.HOW[lang]} These words only show the style, never what to advise.\n")
 
 
 def going_in(recipe: dict, step: int) -> str:

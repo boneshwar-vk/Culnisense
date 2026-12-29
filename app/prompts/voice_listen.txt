@@ -19,6 +19,7 @@ An order plus a question or problem is question. An okay plus anything else is t
 "reply" is for question only, otherwise "". One or two short sentences, up to 30 words.
 Write "reply" in the language of "Language tag", in its own script.
 - Problem: how to fix it now.
+- Is it done, how long, should it boil more: first yes or no by what Eyes sees, then the time left from "Time", then that you tell them when it is ready. Nothing about the flame, and nothing for them to watch.
 - Amount not given: say so, and offer a small one to start with.
 - They ask what comes next: tell them, and that you go on by yourself when this is done.
 - News or thanks: a few words.

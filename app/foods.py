@@ -282,6 +282,12 @@ ASIDE = re.compile(r"\b(knead|dough|batter|flour|atta|maida|eggs?|beat|soak|wash
 AWAY = re.compile(r"\b(drain|strain|serve|garnish|cool|chill|(turn|switch)( it| the \w+)? off|off the (heat|flame|stove)|(take|remove)[^,]* (off|from)|pour (over|into (the )?(mugs?|cups?|glass(es)?|bowls?)))\b")
 
 
+def before_milk(recipe: dict, step: int) -> bool:
+    """The milk goes in later. Until then it is only water or black tea, and nobody has to be told to stay close (chef.js has the same rule)."""
+    milk = [any(re.search("milk|cream", i) for i, *_ in s) for s in adds(recipe)]
+    return any(milk[step + 1:]) and not any(milk[:step + 1])
+
+
 def rises(recipe: dict, step: dict) -> bool:
     """Something in this step can boil over. Our own dishes say so in "Watch for". Another recipe is read up to this step, because "bring to a boil" does not say what is in the pot."""
     if OVER.search(step.get("warn_if") or "") or recipe["id"] in ADDS:
