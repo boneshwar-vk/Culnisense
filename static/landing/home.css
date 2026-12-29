@@ -88,7 +88,7 @@ section{padding-block:clamp(44px,7vw,92px)}
 /* The film of the kitchen. Without a script only the words of it are there. */
 #film{border-radius:28px;box-shadow:9px 9px 22px var(--dk),-7px -7px 18px var(--lt)}
 .talk{display:grid;gap:18px;padding:clamp(22px,2.6vw,36px);font-size:clamp(20px,1.75vw,27px);line-height:1.35}
-.talk dt{color:var(--mist);font-size:17px}
+.talk dt,.talk .en{color:var(--mist);font-size:17px}
 .talk .you{padding:12px 18px;margin-inline:-18px;border-radius:16px;box-shadow:inset 4px 4px 10px var(--dk),inset -3px -3px 8px var(--lt)}
 #film:not(.on) .player{display:none}
 #film.on{padding:12px;width:100%;max-width:560px;justify-self:end}
@@ -98,9 +98,10 @@ section{padding-block:clamp(44px,7vw,92px)}
 .frame p{position:absolute;inset-inline:clamp(16px,4%,24px);margin:0;max-width:none;pointer-events:none}
 .frame .top{top:clamp(12px,3.4%,22px);display:flex;justify-content:space-between;gap:12px;font-size:17px;line-height:1.3;color:var(--ink)}
 .frame .top b{font-weight:600}.step{flex:none;color:var(--mist)}
-.cap{top:79.5%;line-height:1.28}
+.cap{bottom:clamp(12px,3.2%,24px);padding-right:26px;line-height:1.28}
+.cap small{display:block;margin-top:3px;color:var(--mist);font-size:17px;line-height:1.25;text-wrap:balance}.cap small:empty{display:none}
 .cap b{display:block;color:var(--mist);font-size:17px;font-weight:500}
-.cap span{display:block;color:var(--ink);font-size:clamp(21px,1.75vw,26px);font-weight:600;text-wrap:balance}
+.cap span{display:block;color:var(--ink);font-size:clamp(20px,1.6vw,24px);line-height:1.38;font-weight:600;text-wrap:balance}
 .cap i{font-style:normal;opacity:0;transition:opacity .14s}.cap i.on{opacity:1}
 .big{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--ground);color:var(--ink);cursor:pointer;box-shadow:8px 9px 22px #03070ad9,-4px -4px 12px #33485480,inset 1px 1px 1px #ffffff1f;transition:opacity .25s,visibility .25s,transform .18s}
 .big svg{width:46px;height:46px}.big:active{transform:scale(.96);box-shadow:inset 5px 5px 12px var(--dk),inset -4px -4px 10px var(--lt)}

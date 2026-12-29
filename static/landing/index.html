@@ -164,28 +164,37 @@
       <h2>How does the kitchen work?</h2>
       <h3>Your hands stay in the kitchen</h3>
       <p>Put the phone where it can see the pan. Culnisense speaks each step, looks at how the food is coming along, and tells you when it is done. Tap the microphone once, and you can talk to it while you stir.</p>
+      <p>Ask in English or in ten Indian languages. It answers in the one you used.</p>
       <a class="go" href="/app">Try now</a>
     </div>
-    <div id="film" role="group" aria-label="A cook and Culnisense, with sound">
+    <div id="film" role="group" aria-label="A cook and Culnisense, in six languages, with sound">
       <div class="player">
         <div class="frame">
           <canvas aria-hidden="true"></canvas><i class="vm" role="img" aria-label="Vegetarian"></i>
-          <p class="top" aria-hidden="true"><b>Paneer butter masala</b><span class="step" data-a="Step 1 of 5" data-b="Step 2 of 5">Step 1 of 5</span></p>
-          <p class="cap" aria-hidden="true"><b></b><span></span></p>
+          <p class="top" aria-hidden="true"><b>Paneer butter masala</b><span class="step">Step 1 of 5</span></p>
+          <p class="cap" aria-hidden="true"><b></b><span></span><small></small></p>
           <button class="big" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="tri" d="M8.5 5.5v13L19 12z"/><path class="again" d="M19 12a7 7 0 1 1-2.3-5.2M17.2 3v4.3h-4.3"/></svg></button>
         </div>
         <div class="bar">
           <button class="key play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tri" d="M8.5 5.5v13L19 12z"/><path class="two-bars" d="M8.5 6v12M15.5 6v12"/><path class="again" d="M19 12a7 7 0 1 1-2.3-5.2M17.2 3v4.3h-4.3"/></svg></button>
-          <div class="time"><div class="track"></div><input type="range" min="0" max="17" step="0.1" value="0" aria-label="Place in the talk"></div>
-          <span class="clock" aria-hidden="true">0:00 / 0:18</span>
+          <div class="time"><div class="track"></div><input type="range" min="0" max="30" step="0.1" value="0" aria-label="Place in the talk"></div>
+          <span class="clock" aria-hidden="true">0:00 / 0:30</span>
         </div>
         <p class="nosound" role="status"></p>
       </div>
       <dl class="talk">
-        <div class="you"><dt>You</dt><dd>Is the onion done?</dd></div>
-        <div><dt>Culnisense</dt><dd>Not yet. It should be soft and light golden. Stir it once.</dd></div>
-        <div class="you"><dt>You</dt><dd>Next.</dd></div>
-        <div><dt>Culnisense</dt><dd>Add the ginger, garlic, tomatoes and salt.</dd></div>
+        <div class="you" lang="en" data-step="1"><dt lang="en">You, in English</dt><dd>Is the onion done?</dd></div>
+        <div lang="en" data-step="1"><dt lang="en">Culnisense, in English</dt><dd>Not yet. Let it turn light golden.</dd></div>
+        <div class="you" lang="kn" data-step="2"><dt lang="en">You, in Kannada</dt><dd>ಮುಂದೇನು?</dd><dd class="en" lang="en">What's next?</dd></div>
+        <div lang="kn" data-step="2"><dt lang="en">Culnisense, in Kannada</dt><dd>ಶುಂಠಿ, ಬೆಳ್ಳುಳ್ಳಿ, ಟೊಮೆಟೊ, ಉಪ್ಪು ಹಾಕಿ.</dd><dd class="en" lang="en">Add ginger, garlic, tomatoes and salt.</dd></div>
+        <div class="you" lang="ta" data-step="3"><dt lang="en">You, in Tamil</dt><dd>தக்காளி குழைஞ்சிடுச்சு.</dd><dd class="en" lang="en">The tomatoes are mushy.</dd></div>
+        <div lang="ta" data-step="3"><dt lang="en">Culnisense, in Tamil</dt><dd>அடுப்பை அணைத்து, ஆறியதும் நைசாக அரையுங்கள்.</dd><dd class="en" lang="en">Turn off the stove. Once cool, blend it smooth.</dd></div>
+        <div class="you" lang="te" data-step="4"><dt lang="en">You, in Telugu</dt><dd>గ్రైండ్ అయిపోయింది.</dd><dd class="en" lang="en">It is blended.</dd></div>
+        <div lang="te" data-step="4"><dt lang="en">Culnisense, in Telugu</dt><dd>చిన్న మంట మీద వెన్న, బిర్యానీ ఆకు, కారం వేసి ఉడికించండి.</dd><dd class="en" lang="en">Simmer on low with butter, bay leaf and chilli.</dd></div>
+        <div class="you" lang="hi" data-step="5"><dt lang="en">You, in Hindi</dt><dd>अब क्या डालूँ?</dd><dd class="en" lang="en">What do I add now?</dd></div>
+        <div lang="hi" data-step="5"><dt lang="en">Culnisense, in Hindi</dt><dd>पनीर, गरम मसाला, कसूरी मेथी और क्रीम डालिए।</dd><dd class="en" lang="en">Add paneer, garam masala, kasuri methi and cream.</dd></div>
+        <div class="you" lang="bn" data-step="5"><dt lang="en">You, in Bengali</dt><dd>হয়ে গেছে?</dd><dd class="en" lang="en">Is it ready?</dd></div>
+        <div lang="bn" data-step="5"><dt lang="en">Culnisense, in Bengali</dt><dd>হ্যাঁ, পনির তৈরি। এবার পরিবেশন করুন।</dd><dd class="en" lang="en">Yes, the paneer is ready. You can serve it now.</dd></div>
       </dl>
     </div>
   </section>

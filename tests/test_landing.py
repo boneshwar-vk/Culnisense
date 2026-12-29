@@ -124,32 +124,36 @@ class Film(unittest.TestCase):
     """The short film of the kitchen: its words stand in the page, its sound and pictures exist, and it says what the recipe says."""
     TALK = HERE / "talk"
     FILM = HOME[HOME.index('id="film"'):HOME.index('id="inventory"')]
-    LINES = re.findall(r"<dt>([^<]+)</dt><dd>([^<]+)</dd>", FILM)
+    # language, step, who, what is said, and the same in English
+    LINES = [(lang, int(step), who, said, english or said) for lang, step, who, said, english in re.findall(
+        r'<div(?: class="you")? lang="(\w+)" data-step="(\d)"><dt lang="en">([^<]+)</dt><dd>([^<]+)</dd>(?:<dd class="en" lang="en">([^<]+)</dd>)?</div>', FILM)]
+    ORDER = [("en", "English"), ("kn", "Kannada"), ("ta", "Tamil"), ("te", "Telugu"), ("hi", "Hindi"), ("bn", "Bengali")]
 
-    def test_the_words_are_in_the_page(self):
+    def test_it_goes_through_six_languages(self):
         self.assertIn("<h2>How does the kitchen work?</h2>", HOME)
-        self.assertEqual([who for who, _ in self.LINES], ["You", "Culnisense"] * 2)
-        self.assertEqual([said for who, said in self.LINES if who == "You"], ["Is the onion done?", "Next."])
+        self.assertEqual([(lang, who) for lang, _, who, _, _ in self.LINES], [(k, f"{who}, in {name}") for k, name in self.ORDER for who in ("You", "Culnisense")])
+        for lang, _, _, said, english in self.LINES:
+            self.assertEqual(said.isascii(), lang == "en", said)
+            self.assertTrue(english.isascii(), english)
 
     def test_it_says_what_the_recipe_says(self):
-        dish, steps = RECIPE["paneer-butter-masala"], DISHES["paneer-butter-masala"]["steps"]
+        dish = RECIPE["paneer-butter-masala"]
         self.assertIn(f"<b>{dish['name']}</b>", self.FILM)
-        for i, key in enumerate("ab"):
-            self.assertIn(f'data-{key}="Step {i + 1} of {len(dish["steps"])}"', self.FILM)
-        answer, then = self.LINES[1][1], self.LINES[3][1]
-        self.assertIn("soft and light golden", answer)
-        self.assertIn("soft and light golden", dish["steps"][0]["look_for"])
-        for word in ("ginger", "garlic", "tomatoes", "salt"):
-            self.assertIn(word, then)
-            self.assertIn(word, dish["steps"][1]["do"])
-        self.assertEqual(then, f"Add the {steps[1]['title'].removeprefix('Add ')}.")
+        self.assertIn(f"Step 1 of {len(dish['steps'])}<", self.FILM)
+        self.assertEqual([step for _, step, *_ in self.LINES], [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5])
+        for step, words in enumerate((["light golden"], ["ginger", "garlic", "tomatoes", "salt"], ["Turn off the stove", "blend", "smooth"], ["low", "butter", "bay leaf", "chilli"], ["paneer", "garam masala", "kasuri methi", "cream"])):
+            answer, recipe = self.LINES[step * 2 + 1][4], dish["steps"][step]
+            for word in words:
+                self.assertIn(word, answer)
+                self.assertIn(word, recipe["do"] + recipe["look_for"])
 
     def test_sound_and_words_fit_together(self):
         scene = json.loads((self.TALK / "scene.json").read_text())
-        self.assertEqual([len(x["words"]) for x in scene["lines"]], [len(said.split()) for _, said in self.LINES])
+        self.assertEqual([len(x["words"]) for x in scene["lines"]], [len(said.split()) for _, _, _, said, _ in self.LINES])
         times = [t for x in scene["lines"] for t in (*x["words"], x["to"])]
         self.assertEqual(times, sorted(times))
         self.assertLess(times[-1], scene["long"])
+        self.assertEqual(scene["long"], 30)
         for band in scene["bands"]:                                                  # silent before the first word, loud somewhere
             self.assertAlmostEqual(len(band) / scene["fps"], scene["long"], delta=.1)
             self.assertIn("9", band)
@@ -161,7 +165,7 @@ class Film(unittest.TestCase):
         script = (self.TALK / "talk.js").read_text(encoding="utf-8")
         named = re.findall(r"'(\w+)'", re.search(r"\[('kitchen'[^\]]+)\]", script).group(1))
         self.assertEqual({f"{n}.webp" for n in named}, {f.name for f in self.TALK.glob("*.webp")})
-        self.assertLess(sum(f.stat().st_size for f in self.TALK.iterdir()), 450_000)
+        self.assertLess(sum(f.stat().st_size for f in self.TALK.iterdir()), 650_000)
         self.assertNotIn("autoplay", script + self.FILM)
 
 
