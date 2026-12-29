@@ -148,7 +148,7 @@ class Foods(unittest.TestCase):
 
     def test_the_voice_knows_the_time_and_what_is_in(self):
         tea = store.get("tea")
-        self.assertEqual(brain.stove_line(tea, 1, 90, ["tea"]), "Time: the recipe says about 2 min; it has been cooking for 1 min 30 s; about 30 s left\n"
+        self.assertEqual(brain.stove_line(tea, 1, 90, ["tea"]), "Time left: about 30 s (the recipe says about 2 min; it has been cooking for 1 min 30 s)\n"
                          "Already in: Tea leaves. Still to go in: Sugar\n")
         self.assertIn("the time is over", brain.stove_line(tea, 1, 130, None))
         self.assertEqual(brain.stove_line(tea, 1, None, None), "")

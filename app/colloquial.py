@@ -39,7 +39,7 @@ PLEASE = {"kn-IN": "ದಯವಿಟ್ಟು ", "te-IN": "దయచేసి ", 
 
 # For the voice model, next to the language it answers in: written by people who talk, not by a book
 HOW = {
-    "ta-IN": "spoken Tamil as at home: போடுங்க, ஊத்துங்க, குறைச்சிடுங்க, பாருங்க, ஆயிடுச்சு, இருக்கு, இல்ல, கொஞ்ச நேரம், தண்ணி, நல்லா. Never written Tamil: not போடுங்கள், ஊற்றவும், ஆகிவிட்டது, இருக்கிறது, இல்லை, சிறிது நேரம்.",
+    "ta-IN": "spoken Tamil as at home: போடுங்க, ஊத்துங்க, குறைச்சிடுங்க, ஆயிடுச்சு, இருக்கு, இல்ல, கொஞ்ச நேரம், தண்ணி, நல்லா. Never written Tamil: not போடுங்கள், ஊற்றவும், ஆகிவிட்டது, இருக்கிறது, இல்லை, சிறிது நேரம்.",
     "hi-IN": "spoken Hindi as at home: डालिए, चलाते रहिए, गैस धीमी कर दीजिए, हो गया, थोड़ा सा, बस दो मिनट. Never textbook Hindi: not डालें, कृपया, मिश्रण, पश्चात, आवश्यक.",
     "kn-IN": "spoken Kannada as at home: ಹಾಕಿ, ಸ್ವಲ್ಪ, ಗ್ಯಾಸ್ ಸಣ್ಣ ಮಾಡಿ, ಆಯ್ತು, ಚೆನ್ನಾಗಿ. Never written Kannada: not ಸೇರಿಸಿರಿ, ಆಗಿದೆ, ದಯವಿಟ್ಟು, ನಂತರದಲ್ಲಿ.",
     "te-IN": "spoken Telugu as at home: వేయండి, కొంచెం, మంట తగ్గించండి, అయిపోయింది, బాగా. Never written Telugu: not చేర్చవలెను, దయచేసి, అనంతరం.",

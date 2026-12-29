@@ -260,9 +260,10 @@ def stove_line(recipe: dict | None, step: int, cooked: float | None, put: list[s
         return ""
     s, adds = recipe["steps"][step], foods.adds(recipe)[step]
     left = s["minutes"] * 60 - (cooked or 0)
-    time_line = "" if cooked is None else timing(s, cooked) + ("" if not s["minutes"] else "; the time is over" if left <= 0 else f"; about {clock(max(round(left / 30) * 30, 15))} left")
+    rest = "none, the time is over" if left <= 0 else f"about {clock(max(round(left / 30) * 30, 15))}"      # the number that is asked for comes first, and alone: out of three the voice took the wrong one
+    time_line = "" if cooked is None else f"Time left: {rest} ({timing(s, cooked)})" if s["minutes"] else f"Time: {timing(s, cooked)}"
     names = lambda there: ", ".join(name for i, name, *_ in adds if (i in put) == there) or "nothing"
-    return (f"Time: {time_line}\n" if time_line else "") + (f"Already in: {names(True)}. Still to go in: {names(False)}\n" if adds and put is not None else "")
+    return (f"{time_line}\n" if time_line else "") + (f"Already in: {names(True)}. Still to go in: {names(False)}\n" if adds and put is not None else "")
 
 
 def eyes_line(seen: str, sure: str, age: int = 0) -> str:
