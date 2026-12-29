@@ -27,6 +27,12 @@ class Landing(unittest.TestCase):
         for page in re.findall(r"/app\?open=(\w+)", HOME):                      # each page the menu names can be opened
             self.assertIn(f"'{page}'", opened)
 
+    def test_the_voice_switch(self):
+        self.assertIn('<a id="voice" href="/app"', HOME.split("</header>")[0])
+        key = "'culnisense.voice'"                                              # both pages write it the same way
+        self.assertIn(f"sessionStorage.setItem({key}, 'on')", (HERE / "home.js").read_text(encoding="utf-8"))
+        self.assertIn(f"KEY = {key}", (ROOT / "static" / "steer.js").read_text(encoding="utf-8"))
+
     def test_home_has_six_kitchens_and_the_makers(self):
         self.assertEqual(re.findall(r'<b class="go">(\w+)</b>', HOME), ["North", "South", "Jain", "Northeast", "West", "Chaat"])
         links = re.findall(r'href="/dishes/([^"]+)" aria-label="([^"]+)"', HOME)        # the name of a link says the dish it opens, and its kitchen
