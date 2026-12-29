@@ -53,6 +53,20 @@ HOW = {
 }
 
 
+# The time that is left, in the words to say it with. In Tamil the voice model took another number than the one it was given.
+NUMBERS = {"en-IN": "one two three four five six seven eight nine ten".split(), "ta-IN": "ஒரு ரெண்டு மூணு நாலு அஞ்சு ஆறு ஏழு எட்டு ஒன்பது பத்து".split()}
+
+
+def left(seconds: float, lang: str) -> str:
+    """"about two more minutes", or "" where the model finds the words itself, or for a time that is too long to need them."""
+    n, words = max(round(seconds / 60), 1), NUMBERS.get(lang)
+    if not words or n > len(words):
+        return ""
+    if seconds < 45:
+        return "less than a minute" if lang == "en-IN" else "இன்னும் அரை நிமிஷம்"
+    return f"about {words[n - 1]} more minute{'s' * (n > 1)}" if lang == "en-IN" else f"இன்னும் {words[n - 1]} நிமிஷம்"
+
+
 def _say(text: str, lang: str) -> str:
     if lang == "ta-IN":
         for rule, to in TAMIL:

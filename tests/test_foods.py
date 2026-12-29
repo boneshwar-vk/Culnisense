@@ -127,6 +127,15 @@ class Foods(unittest.TestCase):
         for said in colloquial.HOW.values():                                                       # the examples of style ended up in the answers
             self.assertNotRegex(said, "lower the gas|keep watching")
 
+    def test_the_time_that_is_left_is_given_in_words(self):
+        tea = store.get("tea")
+        said = lambda lang, cooked: brain.situation(tea, 2, lang, pan=brain.stove_line(tea, 2, cooked, ["milk"]))
+        self.assertIn('"இன்னும் ரெண்டு நிமிஷம்"', said("ta-IN", 60))
+        self.assertIn('"about two more minutes"', said("en-IN", 60))
+        self.assertIn('"less than a minute"', said("en-IN", 150))
+        for lang, cooked in (("en-IN", 200), ("hi-IN", 60)):                                       # it is over, or the model finds the words
+            self.assertNotIn("in these words", said(lang, cooked))
+
     def test_the_eyes_know_the_time(self):
         self.assertIn("Time: the recipe says about 3 min; it has been cooking for 1 min 40 s", self.watch({}, cooked=100)[1].call_args[0][1])
         self.assertNotIn("it has been cooking", self.watch({})[1].call_args[0][1])

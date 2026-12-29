@@ -236,6 +236,8 @@ def situation(recipe: dict | None, step: int, lang: str, eyes: str = "", questio
         out += notes.find(question, recipe, now["do"])
     else:
         out += notes.find(question)
+    if (secs := re.search(r"Time left: about (?:(\d+) min)?(?: ?(\d+) s)?", pan)) and (words := colloquial.left(int(secs[1] or 0) * 60 + int(secs[2] or 0), lang)):
+        out += f'If you say how long it still takes, say it in these words: "{words}"\n'
     return (out + (f"{eyes}\n" if eyes else "") + (f"Talk so far: {talk}\n" if talk else "")
             + f"Language tag: {lang} ({LANG_NAMES[lang]}). Talk in {colloquial.HOW[lang]} These words only show the style, never what to advise.\n")
 
