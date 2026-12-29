@@ -11,6 +11,11 @@ MADE = json.loads((config.ROOT / "app" / "translations.json").read_text(encoding
 
 
 class Colloquial(unittest.TestCase):
+    def test_the_cook_is_not_told_to_watch(self):
+        for said, lang, left in (("இன்னும் ரெண்டு நிமிஷம். நல்லா நுரை வருதான்னு பாருங்க.", "ta-IN", "இன்னும் ரெண்டு நிமிஷம்."), ("Two more minutes. Keep watching the edges.", "en-IN", "Two more minutes."),
+                                 ("Watch the pan.", "en-IN", "Watch the pan."), ("உப்பு போட்டு பாருங்க.", "ta-IN", "உப்பு போட்டு பாருங்க."), ("दो मिनट और। देखते रहिए।", "hi-IN", "दो मिनट और।")):
+            self.assertEqual(colloquial.no_watching(said, lang), left)
+
     def test_tamil_is_spoken_and_not_written(self):
         for written, said in {
             "தீயைக் குறைத்து, சிறிது நேரம் கொதிக்கவிட்டு, அடுப்பை அணைத்து வடிகட்டுங்கள்.": "தீயைக் குறைச்சு, கொஞ்ச நேரம் கொதிக்கவிட்டு, அடுப்பை அணைச்சு வடிகட்டுங்க.",

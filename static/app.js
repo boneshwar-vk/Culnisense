@@ -845,7 +845,7 @@ async function heard(wav, whileSpeaking) {
     if (i === 'choose' && !Steer.sure()) return;     // something half written is on the page
     S.applied = turn; remember('Cook', out.heard);
   }
-  const ready = setLanguage(out.detected ? lang : S.want);      // only content is ever "detected"; the rest keeps the language
+  const ready = setLanguage((S.tongue ||= Barge.tongue())(S.want, out, screen === 'cooking' && !S.finished));      // one question in Tamil does not turn the steps into Tamil (barge.js). Only content is ever "detected"; the rest keeps the language
   if (stops !== S.stops) return;                     // the user said stop after saying this
   if ((i === 'next' || i === 'previous') && from !== S.run) return;   // the step already moved while this was being heard
   if (i === 'resume' && S.finished && S.screen === 'cooking') return;

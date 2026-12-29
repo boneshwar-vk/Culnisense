@@ -67,6 +67,19 @@ def left(seconds: float, lang: str) -> str:
     return f"about {words[n - 1]} more minute{'s' * (n > 1)}" if lang == "en-IN" else f"இன்னும் {words[n - 1]} நிமிஷம்"
 
 
+# "Keep watching the pan." That is what the app is there for
+LOOK = {"ta-IN": re.compile(r"(ன்னு|வரைக்கும்|வரை|நேரம்|தொடர்ந்து)\s(\S+\s)?பாருங்க(ள்)?[.!]?$"), "hi-IN": re.compile(r"देखते रह(िए|ें|ो)[।.!]?$"),
+        "en-IN": re.compile(r"^(just )?(keep (watching|an eye|looking)|watch (for|the|it|until)|look for)\b", re.I)}
+
+
+def no_watching(text: str, lang: str) -> str:
+    """Without the sentences that only have the cook watch the pan. If nothing else was said, they stay."""
+    if lang not in LOOK:
+        return text
+    kept = [s for s in re.split(r"(?<=[.!?।])\s+", text) if not LOOK[lang].search(s)]
+    return " ".join(kept) or text
+
+
 def _say(text: str, lang: str) -> str:
     if lang == "ta-IN":
         for rule, to in TAMIL:

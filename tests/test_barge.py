@@ -58,6 +58,18 @@ class BargeTests(unittest.TestCase):
             out = self.ask([[t, {"saying": saying, **options}] for t in texts])
             self.assertEqual([(t, v) for t, v in zip(texts, out) if v != expected], [], f"{options} {lang}")
 
+    def tongue(self, *said, cooking=True, now="en-IN"):
+        code = f"""const B = require({json.dumps(str(STATIC / 'barge.js'))}), go = B.tongue(); let now = {json.dumps(now)};
+console.log(JSON.stringify({json.dumps(said)}.map(l => now = go(now, {{ detected: !!l, lang: l || now }}, {json.dumps(cooking)}))))"""
+        return json.loads(subprocess.run(["node", "-"], input=code, capture_output=True, text=True, check=True, timeout=30).stdout)
+
+    def test_one_question_in_another_language_does_not_turn_the_steps(self):
+        en, ta = "en-IN", "ta-IN"
+        self.assertEqual(self.tongue(en, ta, "", en, ta, ta, en, ta), [en] * 8)                   # English with Tamil here and there. "": "next", "okay"
+        self.assertEqual(self.tongue(en, ta, ta, ta, en), [en, en, en, ta, ta])                   # three in a row: now it is Tamil, and one English word does not end it
+        self.assertEqual(self.tongue(ta, ta), [ta, ta])                                           # the first words of somebody who opened the page in English
+        self.assertEqual(self.tongue(en, ta, cooking=False), [en, ta])                            # only the steps at the stove are held
+
     def test_listening_words_let_it_go_on(self):
         for intent in ("yes", "next", "question", "ignore"):         # whatever the model made of them
             self.all(each(NODS) + each(HUMS), "keep", intent=intent)

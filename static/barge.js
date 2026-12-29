@@ -8,6 +8,7 @@
 //   Barge.yes(text) → it says yes and nothing else, whatever the model made of it
 //   Barge.named(text, items, loose) → which of the items [{ id, name }] it names. loose: "the powder" is enough. .unsure: "chilli", and there are two
 //   Barge.answer(text, name) → 'yes', 'no' or '' to "Remove? Say yes or no." Only a clear yes is one
+//   Barge.tongue()(now, out, cooking) → the language the app goes on in. At the stove one sentence in another language gets its answer in it, and no more
 //   Barge.no(text, { intent, items, last, open }) → it denies: "no", "this is not sugar". last: the id the app named last
 //   Barge.put(text) → something has gone into the pan: "I put the salt in", "नमक डाल दिया". Not for a question, a "not" or a plan
 //   Barge.not(text) → there is a "not" in it. Barge.asks(text) → a question
@@ -209,6 +210,14 @@ var Barge = (() => {
     const order = new Set([...plain(name).split(' '), ...'please it do remove delete that now'.split(' ')]), said = plain(text).split(' ').filter((w, i) => !i || !order.has(w)).join(' ');
     return yes(said) ? 'yes' : '';
   };
-  return { verdict, yes, no, not, answer, put, asks: question, named };
+  // Many cook in English and ask one thing in Tamil. Then the steps stay in English. Three such sentences in a row are a change of language, and
+  // so is the first one of somebody who was not heard yet in the language of the page.
+  const tongue = () => { let home = '', other = '', times = 0; return (now, out, cooking) => {
+    if (!out.detected || !out.lang) return now;
+    if (out.lang === now) { home = now; times = 0; return now; }
+    times = out.lang === other ? times + 1 : 1; other = out.lang;
+    if (cooking && home === now && times < 3) return now;
+    home = out.lang; times = 0; return out.lang; }; };
+  return { verdict, yes, no, not, tongue, answer, put, asks: question, named };
 })();
 if (typeof module !== 'undefined') module.exports = Barge;

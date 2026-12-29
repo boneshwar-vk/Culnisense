@@ -429,6 +429,8 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))
     if intent == "question" and reply and lang != "en-IN":
         reply = in_script_or_translated(reply, lang)
+    if stove and re.match(r"Eyes, \d+ seconds ago:", eyes):      # it sees the pan well
+        reply = colloquial.no_watching(reply, lang)
     return {"intent": intent, "dish": dish, "reply": reply if intent == "question" else ""}
 
 

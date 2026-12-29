@@ -164,7 +164,7 @@ const cut = () => { turnOf++; talking = null; Voice.stop(); speaker.pause(); win
 const hush = () => { toSay = []; cut(); };
 const caption = text => { const c = $('#caption'); c.textContent = text; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); };
 function say(text, opts = {}) {                                            // text: English words of the app, or a list of [text, in English]
-  const parts = (typeof text === 'string' ? [[text, true]] : text).filter(p => p[0]); if (!parts.length) return; const { urgent = false, now = false, step = false, still = () => true } = opts, item = { parts, urgent: urgent || !!opts.loud, step, still, q: opts.q };
+  const parts = (typeof text === 'string' ? [[text, true]] : text).filter(p => p[0]); if (!parts.length) return; const { urgent = false, now = false, step = false, still = () => true } = opts, item = { parts, urgent: urgent || !!opts.loud, step, still, q: opts.q, lang: opts.lang };
   saidLast = [text, opts]; caption(parts.map(p => p[0]).join(' ')); if (!voiceOn && !soundOn) return;
   if (step) toSay = toSay.filter(w => !w.step);
   if (urgent || (now && !talking?.urgent)) cut(); if (urgent || now) toSay.unshift(item); else toSay.push(item); speakUp();
@@ -174,18 +174,18 @@ async function speakUp() {
   const mine = turnOf; if (talking) return;
   while (mine === turnOf && (talking = toSay.shift() || null)) { if (talking.still()) await utter(talking, () => mine === turnOf); if (mine === turnOf) talking = null; }
 }
-async function clipsOf(text, english, wait) {                              // what was said once is not paid for again
-  const key = X.lang + english + text; let got = spokenBefore.get(key); if (got) return got;
-  const sentAt = performance.now(); got = await api('/api/speak', { wait, json: { lang: X.lang, text, translate: english } }); spokenBefore.set(key, got); under('speak', `“${text}” in ${X.lang}`, performance.now() - sentAt); return got;
+async function clipsOf(text, english, wait, lang = X.lang) {                              // what was said once is not paid for again
+  const key = lang + english + text; let got = spokenBefore.get(key); if (got) return got;
+  const sentAt = performance.now(); got = await api('/api/speak', { wait, json: { lang, text, translate: english } }); spokenBefore.set(key, got); under('speak', `“${text}” in ${lang}`, performance.now() - sentAt); return got;
 }
-async function utter({ parts, urgent, still, q }, mine) {
+async function utter({ parts, urgent, still, q, lang = X.lang }, mine) {
   const all = parts.map(p => p[0]).join('\n');
   try {
-    const got = await Promise.all((X.lang === 'en-IN' ? [[all, false]] : parts).map(([t, english]) => clipsOf(t, english, urgent ? 6000 : 20000))), clips = got.flatMap(g => g.audio); if (!mine() || !still()) return;
+    const got = await Promise.all((lang === 'en-IN' ? [[all, false]] : parts).map(([t, english]) => clipsOf(t, english, urgent ? 6000 : 20000, lang))), clips = got.flatMap(g => g.audio); if (!mine() || !still()) return;
     X.saying = got.map(g => g.text || '').join(' ') || all; remember('You', X.saying); if (q) { q.text = X.saying; chef?.aloud(q.say, now()); }
     Voice.stop(); speaker.pause(); if (voiceOn) return await Voice.play(clips, { urgent });
     for (const clip of clips) { if (!mine()) return; speaker.src = 'data:audio/wav;base64,' + clip; await speaker.play(); await new Promise(ok => { speaker.onended = speaker.onpause = ok; }); }
-  } catch (_) { if (!mine()) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && X.lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(all), { lang: 'en-IN' })); } }
+  } catch (_) { if (!mine()) return; if (urgent && voiceOn) Voice.alarm(); else if (window.speechSynthesis && lang === 'en-IN') { speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(all), { lang: 'en-IN' })); } }
 }
 async function speakLanguage(code) {
   X.want = code; if (code === X.lang && X.recipe) return;
@@ -204,17 +204,18 @@ async function heard(wav, during) {                                        // du
   if (i !== 'ignore') remember('Cook', text);
   if (halt) { hush(); X.paused = true; return cook && say([own('paused')]); }
   if (i === 'resume') { X.paused = false; return speakBeat(true); }
-  if (cook && !X.paused && await about(text, i)) { if (out.detected) speakLanguage(out.lang); return; }
+  const goOn = () => { const to = (X.tongue ||= Barge.tongue())(X.want, out, cook); if (to !== X.want) speakLanguage(to); };      // one question in Tamil does not turn the steps into Tamil (barge.js)
+  if (cook && !X.paused && await about(text, i)) return goOn();
   if (i === 'ignore') return;
-  if (out.detected) speakLanguage(out.lang);
+  goOn();
   if (X.phase === 'sure' || X.phase === 'fit') { if (['yes', 'next', 'start'].includes(i)) return accept(); if (i === 'no' || i === 'previous') return byHand(); return; }
   if (cook ? i === 'next' : ['next', 'yes', 'start'].includes(i)) { if (at === X.beat || (cook && BEATS[at].s === BEATS[X.beat].s)) return cook ? saidNext(out.quick) : next(); return; }
   if (i === 'start' && cook && BEATS[at].end) return start();
   if (i === 'previous') return goBack() || back(true);
   if (i === 'repeat') return speakBeat(true);
   if (i === 'cue') { const cue = X.recipe?.steps[BEATS[X.beat].s].cue; X.guide = X.real; return cue ? say([own('look'), [cue]], { now: true }) : speakBeat(true); }
-  if (i === 'look') { const frame = grab(true); if (!frame) return say(words('blind'), { now: true }); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); if (l) { say([[l.reply]], { now: true }); under('look', l.reply, 0, frame); } return; }
-  if (out.reply) say([[out.reply]], { now: true });
+  if (i === 'look') { const frame = grab(true); if (!frame) return say(words('blind'), { now: true }); const l = await api('/api/look', { json: { lang: out.lang, question: out.heard, frames: [frame], recipe_id: RECIPE, step: BEATS[at].s } }).catch(() => null); if (l) { say([[l.reply]], { now: true, lang: out.lang }); under('look', l.reply, 0, frame); } return; }
+  if (out.reply) say([[out.reply]], { now: true, lang: out.lang });
 }
 
 // ---- the moments of the recipe ----
