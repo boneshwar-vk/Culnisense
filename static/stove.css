@@ -53,6 +53,7 @@
 }
 @media not ((max-width:559px) and (min-height:481px)){#steps{display:none}}
 body:not(.stove) #steps{display:none}
+.stove #acts :is(#repeat,#next){gap:0}      /* their words are not shown, and a gap beside nothing pushed the sign to the left */
 /* one piece for each step. The one now fills up as its time goes by; full means that the time is over, not that it is done */
 #steps i{position:relative;flex:1;height:5px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--frost) 45%,transparent)}
 #steps i::before{content:"";position:absolute;inset:0;border-radius:3px;background:var(--hero);transform:scaleX(var(--at,0));transform-origin:0 50%;transition:transform 1s linear}
