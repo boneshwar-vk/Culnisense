@@ -175,7 +175,7 @@ const Stock = (() => {
     ["Instant noodles", "more", "g", 140, 280, 70, {"cup": 60, "pc": 70, "pack": 70, "keep": 240}, "noodles, noodle, maggi, maggi noodles, masala noodles"],
     ["Papad", "more", "g", 50, 200, 20, {"pc": 10, "keep": 180}, "appalam, pappadam, papadum, appadam"],
     ["Pav", "more", "pc", 6, 8, 160, {"pc": 40, "keep": 4}, "pav buns, pao, ladi pav, pav bread, bun, buns, dinner rolls"],
-    ["Bread", "more", "g", 400, 400, 60, {"each": 28, "slice": 28, "pc": 400, "keep": 4}, "bread slices, brown bread, white bread, sandwich bread, whole wheat bread, milk bread"],
+    ["Bread", "more", "g", 400, 400, 60, {"each": 28, "slice": 28, "pc": 400, "keep": 4}, "bread slices, brown bread, wheat bread, white bread, sandwich bread, whole wheat bread, milk bread"],
     ["Eggs", "more", "pc", 10, 12, 100, {"pc": 50, "keep": 21}, "egg, anda, ande, muttai, motte, brown eggs, boiled eggs"],
     ["Sev", "more", "g", 60, 200, 40, {"cup": 65, "keep": 90}, "thick sev, nylon sev, ratlami sev, bhujia, aloo bhujia"],
     ["Farsan", "more", "g", 60, 400, 40, {"cup": 75, "keep": 90}, "mixture, namkeen, chivda, mixed farsan"],

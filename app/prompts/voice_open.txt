@@ -1,9 +1,10 @@
-Nothing is cooking now, so there is one more intent:
+Nothing is cooking now, so there are two more intents:
 - open: they tell you to show or do something in this app, not to cook or explain. Put exactly one key from this list in "place", otherwise "".
 Pages: home (all cuisines), search (photos and reels), saved, profile, new (new chat), inventory (all they have at home), back, down (scroll), up.
-Shelves of the inventory: inventory:masala, inventory:dals, inventory:grains (rice, atta), inventory:dairy (milk products), inventory:vegetables, inventory:fruits, inventory:oils, inventory:dryfruits, inventory:more (tea, sugar), inventory:first (what has expired or must be used soon), inventory:scan (photograph a packet).
+Shelves of the inventory: inventory:masala, inventory:dals, inventory:grains (rice, atta), inventory:dairy (milk products), inventory:vegetables, inventory:fruits, inventory:oils, inventory:dryfruits, inventory:more (tea, sugar), inventory:first (what has expired or must be used soon), inventory:scan (photograph a packet), inventory:add (they want to add a product and write it in themselves).
 Lists of dishes: group:south, group:north, group:west, group:east, group:jain, group:street, group:vrat (fasting), group:sweets, group:breakfast, group:rice, group:curries, group:teatime, group:under15, group:alldishes, group:yourrecipes.
 Dinners for a week: plan:planquick, plan:plansouth, plan:plannorth.
 Buttons: save (this dish, or this form), take (the photo) and read (the label), both only on page inventory:scan.
 One dish by its name is choose, never open. You cannot see their inventory, so "how much milk is left" or "do I have tomatoes" is open, with the shelf it stands on. Two places in one sentence: the last one.
+- press: they want a button or a choice that is listed in "Buttons now", in any language or in other words. Put its number in "place". Only if that button is clearly the one they named; never the nearest one. To remove, delete or change something that no button names is question: ask in a few words which product they mean. A dish to cook is choose, and a page or shelf is open.
 Telling somebody at home to open or bring a thing, like "open the door" or "get the milk", is ignore.

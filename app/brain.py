@@ -5,6 +5,7 @@ from contextvars import copy_context
 from collections import deque
 import hashlib, json, threading, time, uuid
 import httpx
+from functools import lru_cache
 from . import colloquial, config, foods, meter, notes, places, sarvam_api as sv, store, trace
 from .prompts import load
 
@@ -176,7 +177,7 @@ INTENTS = {"choose", "start", "next", "previous", "repeat", "wait", "resume", "s
            "question", "ignore"}         # and "open", while nothing is cooking
 # Only these say something in a language. The rest are commands and fillers ("next", "yes", "okay"), which people
 # borrow from other languages, so they never change the language of the conversation.
-CONTENT = {"choose", "look", "cue", "question", "open"}
+CONTENT = {"choose", "look", "cue", "question", "open"}      # "press" is an order like "next"
 
 
 # Whole phrases only, so ordinary talk in the kitchen never skips a step.
@@ -272,10 +273,10 @@ def eyes_line(seen: str, sure: str, age: int = 0) -> str:
 
 
 def converse(text: str, tag: str | None, confidence: float | None, current: str, recipe: dict | None, step: int,
-             eyes: str = "", talk: str = "", page: str = "", pan: str = "") -> dict:
+             eyes: str = "", talk: str = "", page: str = "", pan: str = "", buttons: list[str] | None = None) -> dict:
     """What the user wants, and the language to answer in. current is the language of the conversation so far."""
     lang, detected = spoken_language(tag, confidence, current)
-    out = understand(text, lang, recipe, step, eyes, talk, page, current, pan)
+    out = understand(text, lang, recipe, step, eyes, talk, page, current, pan, buttons)
     # "inventory, please" and "go back" are said in every language
     short = out["intent"] == "open" and (":" not in out["place"] and out["place"] not in places.PAGES or len(places.plain(text)) < 3 and not places.INDIC.search(text))
     if out["intent"] not in CONTENT or short:
@@ -340,22 +341,38 @@ def listening(free: bool) -> str:
     if not free:
         return prompt
     head, tail = prompt.rsplit("Output JSON only", 1)
-    return head + load("voice_open") + "\n\nOutput JSON only" + tail.replace("|ignore", "|open|ignore").replace('"dish": str,', '"dish": str, "place": str,')
+    return head + load("voice_open") + "\n\nOutput JSON only" + tail.replace("|ignore", "|open|press|ignore").replace('"dish": str,', '"dish": str, "place": str,')
 
 
 ASKS = re.compile(r"[?？]|\b(what|how|which|when|why|where)\b|क्या|कौन|कितन|कैसे|काय|किती|என்ன|எவ்வளவு|எப்படி|ಏನ|ಎಷ್ಟು|ಹೇಗೆ|ఏమి|ఏం|ఎంత|എന്ത|എത്ര|কী|কত|શું|કેટલ|ਕੀ |ਕਿੰਨ|କଣ|କେତେ", re.I)
 
 
-def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "", page: str = "", current: str = "", pan: str = "") -> dict:
-    """page: where the cook is in the app, such as "inventory:dairy", and "cooking" while a pan is on."""
+@lru_cache(maxsize=1)
+def dish_names() -> dict[tuple[str, ...], str]:
+    """The name of every dish of the app, in every language of the app."""
+    english = [r["name"] for r in store.search("", 10_000)]
+    said = {tuple(places.plain(t)): n for table in (json.loads(config.TRANSLATIONS.read_text(encoding="utf-8")) if config.TRANSLATIONS.exists() else {}).values() for n in english if (t := table.get(n))}
+    return {k: n for k, n in {**said, **{tuple(places.plain(n)): n for n in english}}.items() if k}
+
+
+def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str = "", talk: str = "", page: str = "", current: str = "", pan: str = "", buttons: list[str] | None = None) -> dict:
+    """buttons: what can be pressed on this page. page: where the cook is in the app, such as "inventory:dairy", and "cooking" while a pan is on."""
     stove = page.startswith("cooking")
     free = bool(page) and not stove
     quick = quick_command(text, free) if recipe or free else ""
     if stove and not quick and tuple(places.plain(text)) in OKAY:      # the most frequent word at the stove. The page knows if a question was open
         quick = "yes"
+    pressed = lambda n: trace.add("App decision", "press a button", f'heard: "{text}"', f"button: {buttons[n]}") or {"intent": "press", "dish": "", "place": "", "reply": "", "button": n}
+    named = places.button(text, buttons, page) if free and buttons else -1
+    if named >= 0 and not quick and page.startswith("inventory:"):      # "open the milk" in front of the milk: the bottle, and not its shelf
+        return pressed(named)
+    called, ordered = places.named_dish(text, dish_names(), page) if free else ("", False)
+    if ordered and not quick:                        # "open the tea page" is the dish; in the inventory it is the packet
+        trace.add("App decision", "a dish by its name, no model call", f'heard: "{text}"', f"dish: {called}")
+        return {"intent": "choose", "dish": called, "place": "", "reply": ""}
     words = [screen_words(x) for x in dict.fromkeys((current or lang, lang, "en-IN"))]
     if page and (not quick or quick == "previous" and free):
-        quick = next((m for _, table in words if (m := places.offered(text, page, table))), quick)
+        quick = next((m for said in (text, places.bare_order(text) if free else "") if said for _, table in words if (m := places.offered(said, page, table))), quick)
     place = quick[5:] if quick.startswith("open ") else "" if quick and quick != "previous" else places.find(text, page, {k: v for names, _ in reversed(words) for k, v in names.items()})
     if place and (free or not quick):                # at the stove "go back" is the step before
         trace.add("App decision", "open a page, no model call", f'heard: "{text}"', f"page: {place}")
@@ -363,14 +380,22 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     if quick:
         trace.add("App decision", "instant command, no model call", f'heard: "{text}"', f"intent: {quick}")
         return {"intent": quick, "dish": "", "reply": "", "quick": True}      # the page knows by it that these words are no echo of a longer sentence
+    if named >= 0:
+        return pressed(named)
     bare = []                                        # asked once more first: a bare sentence does not say if it was an order, or only the TV
-    out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk, pan=pan) + (f"Page now: {page}\n" if free else "") + f"User said: {text}\nAnswer with the JSON object only.",
+    out = sv.chat_json(listening(free), situation(recipe, step, lang, eyes, text, talk, pan=pan) + (f"Page now: {page}\n" + ("Buttons now: " + "; ".join(f"{n} {b}" for n, b in enumerate(buttons, 1)) + "\n" if buttons else "") if free else "") + f"User said: {text}\nAnswer with the JSON object only.",
                        plain=lambda t: bare.append(t) or ({"intent": "question", "reply": said} if len(bare) > 1 and (said := spoken(t, lang)) else None))
     intent, dish, reply = (v if isinstance(v := out.get(k), str) else "" for k in ("intent", "dish", "reply"))
     intent = intent.strip().lower()
     if free and intent == "open" and (place := places.known(str(out.get("place") or ""))):
         trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: open, page: {place}")
         return {"intent": "open", "dish": "", "place": place, "reply": "", "asks": place.startswith("inventory")}      # said in one's own words, so perhaps about one product: the app looks for its name
+    if free and buttons and intent == "press":
+        n = re.search(r"\d+", str(out.get("place") or ""))
+        if n and 0 < int(n[0]) <= len(buttons):
+            return pressed(int(n[0]) - 1)
+    if called and intent == "choose":
+        dish = called                                # the model writes "lemon poha" for lemon rice, or leaves the name in Hindi
     if intent not in INTENTS:  # the model strayed from the list: still give its answer, if it wrote one
         intent = "question" if reply else "ignore"
     if reply and (intent == "next" and ASKS.search(text) or intent == "cue" and (eyes or pan)):

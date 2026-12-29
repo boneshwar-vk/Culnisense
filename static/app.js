@@ -145,6 +145,7 @@ function title() {
   const h = heading(), name = S.recipe ? S.recipe.name : S.screen === 'home' && S.view === 'browse' ? '' : S.screen === 'home' && S.view === 'new' ? S.t.newchat : h && h.textContent;
   document.title = name ? `${name} | Culnisense` : 'Culnisense';
   const brand = $('tohome'); brand.classList.toggle('tight', brand.scrollWidth > brand.clientWidth + 1);      // no room beside a long word for Back: the menu has it too
+  const bar = brand.parentElement; bar.classList.remove('slim'); bar.classList.toggle('slim', bar.scrollWidth > bar.clientWidth + 1);      // a small phone and a long word for Back: only its arrow
 }
 function arrive() {
   title();
@@ -456,7 +457,7 @@ function working() {
   const b = tapped; tapped = null; const t = setTimeout(() => { b?.classList.add('coming'); b?.setAttribute('aria-busy', true); }, 120);
   return () => { clearTimeout(t); b?.classList.remove('coming'); b?.removeAttribute('aria-busy'); };
 }
-async function openRecipe(id, loading, { chat = null, stay = false, interrupt = true, demo = false, after = null, aloud = false } = {}) {       // stay: on the recipe page, although the dish was begun. after: what is said first. aloud: it was asked for by voice
+async function openRecipe(id, loading, { chat = null, stay = false, interrupt = true, demo = false, after = null, aloud = Date.now() - (S.called || 0) < 800 } = {}) {       // stay: on the recipe page, although the dish was begun. after: what is said first. aloud: it was asked for by voice
   const lang = S.lang, mine = S.opening = {}, there = working();
   try {
     const recipe = await (loading || fetchRecipe(id, lang));
@@ -472,7 +473,11 @@ async function openRecipe(id, loading, { chat = null, stay = false, interrupt = 
   if (chat && !stay) return goCamera();                       // carry on where it was left
   show('confirm'); await after; if (mine !== S.opening || S.screen !== 'confirm') return;
   // Whoever tapped it can read. Only what has to be soaked or boiled first is said to everybody
-  say([aloud && S.recipe.name + '.', S.recipe.before, aloud && S.t.saystart].filter(Boolean).join(' '), { interrupt });
+  const goes = aloud && !S.recipe.before, stops = S.stops, here = () => mine === S.opening && S.screen === 'confirm' && stops === S.stops;      // "make tea" goes on to the first step by itself, unless something has to be soaked or boiled before
+  await say(goes ? S.t.saylets.replace('{x}', () => S.recipe.name) : [aloud && S.recipe.name + '.', S.recipe.before, aloud && S.t.saystart].filter(Boolean).join(' '), { interrupt });
+  if (!goes) return;
+  for (let n = 0; n < 60 && here() && (S.loud || S.alarm || n < 8); n++) await new Promise(r => setTimeout(r, 200));      // the page is seen, and the sentence heard to its end
+  if (here()) goCamera(true);
 }
 function resumeChat(id) { const chat = Records.get(id); if (chat) openRecipe(chat.dish, null, { chat }); }
 
@@ -556,20 +561,24 @@ async function closeUp() {
   return best.url;
 }
 
-async function goCamera() {
+// goes: it was asked for by voice, so the first step begins as soon as the pan is in the picture, or after a while without it
+async function goCamera(goes = false) {
   show('camera'); keepClips();
   const run = S.run, stops = S.stops; let told = false;      // taken first: "stop" may come while the camera is still starting
   await startCamera();
+  const begin = () => { if (goes && S.screen === 'camera' && run === S.run && stops === S.stops) startStep(S.from); };
+  if (S.nocam) return begin();
   for (let tries = 0; tries < 4 && S.screen === 'camera' && run === S.run && stops === S.stops; tries++) {
     await new Promise(r => setTimeout(r, 2500));
     const frame = grab(), lang = S.lang; if (!frame || S.screen !== 'camera') continue;
     try {
       const out = await api('/api/camera-check', { json: { lang, frames: [frame] } });
       if (S.screen !== 'camera' || stops !== S.stops) return;
-      $('tip').textContent = out.say; S.viewed = !!out.ok; if (out.ok) return;
+      $('tip').textContent = out.say; S.viewed = !!out.ok; if (out.ok) return begin();
       if (!told) { told = true; say(out.say, { lang }); }      // how to move it is said once, and that all is well not at all
-    } catch (e) { notice(e.message); return; }
+    } catch (e) { notice(e.message); return begin(); }
   }
+  begin();
 }
 
 // ---- cooking ----
@@ -781,11 +790,12 @@ async function heard(wav, whileSpeaking) {
   let out, stops = S.stops;
   const offs = S.offs, was = S.screen, turn = ++S.turn, from = S.run, about = S.recipe && S.recipe.id, left = () => about !== (S.recipe && S.recipe.id);               // answers can come back in another order than they were said
   const age = S.eyes ? Math.round((Date.now() - S.eyes.at) / 1000) : 99;
+  const offered = Steer.buttons();                    // what can be pressed on this page, for "press add by hand"
   const eyes = age <= 10 ? { eyes: S.eyes.seen, eyes_sure: S.eyes.sure, eyes_age: age } : {};   // older than that says little
   thinking++;
   try {
     out = await api('/api/listen', { wait: 25000, ...form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
-      talk: S.talk.join('\n'), page: Steer.page(), ...(S.screen === 'cooking' ? { cooked: Math.round(Added.cooked() / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
+      talk: S.talk.join('\n'), page: Steer.page(), ...(offered.length ? { buttons: offered.map(b => b.name).join('\n') } : {}), ...(S.screen === 'cooking' ? { cooked: Math.round(Added.cooked() / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
   } catch (e) { if (whileSpeaking) Voice.resume(); return notice(e.message); }
   finally { thinking--; }
   if ($('notice').textContent === S.t.nonet) notice('');      // it is back
@@ -799,13 +809,17 @@ async function heard(wav, whileSpeaking) {
   S.said = out.heard; showHeard();
   S.heard = out.heard;
   if (!left() && atStove() && await Added.heard(out)) return;      // yes, no, or the name of something that goes in (added.js)
+  if (S.screen === 'home') out = Steer.meant(out);
+  else { const date = ['question', 'ignore'].includes(out.intent) && Steer.kitchen(out.heard); if (date) out = { ...out, intent: 'question', reply: date }; }      // "when does the paneer expire", at the stove: answered, and the step stays
   const i = out.intent;
   if (left()) {                                      // said about a dish that is closed now: only "stop" still counts
     if (i === 'stop' || i === 'wait') { Voice.stop(); S.stops++; if (S.screen === 'cooking') { S.paused = true; sayPaused(); setMic(); } }
     return;
   }
+  if (Steer.answer(out.heard)) return;               // "Remove? Say yes or no."
   if (i === 'ignore') return;                        // background chatter must not change the language either
   Records.line('you', out.heard);
+  if (i === 'press') return was === S.screen && from === S.run ? Steer.push(offered[out.button]) : undefined;
   const halt = i === 'stop' || i === 'wait';
   if (halt) { Voice.stop(); Steer.stop(); S.paused = true; stops = ++S.stops; }   // before anything that can take time
   const lang = out.lang, run = S.run, screen = S.screen, content = ['choose', 'look', 'cue', 'question', 'open'].includes(i);
@@ -821,8 +835,8 @@ async function heard(wav, whileSpeaking) {
   if ((i === 'next' || i === 'previous') && from !== S.run) return;   // the step already moved while this was being heard
   if (i === 'resume' && S.finished && S.screen === 'cooking') return;
   if (i === 'resume') { S.paused = false; S.alerted = 0; }              // watch the pan again at once
-  if (i === 'open') return Steer.open(out.place, ready, turn, out.asks ? out.heard : '');
-  if (i === 'next' && S.screen === 'confirm') return goCamera();            // on from the recipe, and on from the view of the pan
+  if (i === 'open') return Steer.open(out.place, ready, turn, out.asks === true ? out.heard : out.asks || '');
+  if (i === 'next' && S.screen === 'confirm') return goCamera(true);        // on from the recipe, and on from the view of the pan
   if (i === 'next' && S.screen === 'camera') return startStep(S.from);
   if (S.screen !== 'cooking' && (i === 'previous' || i === 'next')) return Steer.turn(i);
   if (S.screen === 'home' && (i === 'start' || i === 'resume')) return Steer.start(i);
@@ -847,7 +861,7 @@ async function heard(wav, whileSpeaking) {
   if (halt) { if (S.paused) sayPaused(); return; }
   if (i === 'resume' && S.screen === 'cooking') { return say(S.recipe && stepWords(S.step), { interrupt: true }); }
   if (i === 'start' || i === 'resume' || (i === 'yes' && S.screen !== 'cooking' && (S.screen !== 'camera' || S.viewed))) {      // "okay" to "move the camera closer" starts nothing
-    if (S.screen === 'confirm') return goCamera();
+    if (S.screen === 'confirm') return goCamera(true);
     if (S.screen === 'camera') return startStep(S.from);
     S.paused = false; return;
   }
@@ -922,7 +936,7 @@ $('stop').onclick = () => {                          // the same as saying "stop
   else { Voice.stop(); S.paused = true; S.stops++; sayPaused(); }
   setMic();
 };
-$('tocamera').onclick = goCamera;
+$('tocamera').onclick = () => goCamera();
 $('start').onclick = () => startStep(S.from);
 // Two quick taps are one: a step must not be skipped by a wet thumb. The button is the cook's own decision, so nothing is asked.
 $('next').onclick = () => { if (Date.now() - S.stepStart > 700) nextStep(); };

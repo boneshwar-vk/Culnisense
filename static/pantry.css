@@ -11,7 +11,7 @@
 
 /* ---- the rack ---- */
 /* ---- what stands above the cupboard: as high on every page of it ---- */
-.pt-top{display:grid;grid-template:"name say voice acts" minmax(56px,auto)/fit-content(40%) minmax(0,1fr) auto auto;align-items:center;gap:var(--s2) var(--s4)}
+.pt-top{display:grid;grid-template:"name say acts" minmax(56px,auto)/fit-content(40%) minmax(0,1fr) auto;align-items:center;gap:var(--s2) var(--s4)}
 .pt-title{grid-area:name;display:flex;align-items:center;gap:var(--s4)}
 .pt-title .back{flex:none}
 #v-inventory .pt-title h1{margin:0}
@@ -21,9 +21,9 @@
 .pt-first{display:grid;width:100%;min-height:48px;align-content:center;text-align:start;font-size:calc(17px*max(.9,var(--k)))}
 .pt-names{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pt-first .pt-sign{display:inline-block;width:19px;margin-inline-end:7px;vertical-align:-3px}
 /* less room, or longer words: the name and the switch, below them what to know and the buttons. What does not fit there takes one more line, and no word is cut */
-@container page (min-width:640px) and (max-width:899px){#v-inventory .pt-top{display:flex;flex-wrap:wrap;gap:0 var(--s4)}#v-inventory .pt-title{flex:1 1 60%;min-height:56px}#v-inventory .pt-voice{flex:none}#v-inventory .pt-say{order:1;flex:1 1 260px;min-height:56px}#v-inventory .pt-top>.pt-ways{order:2;flex:none;margin-inline-start:auto}}
-@container page (min-width:900px) and (max-width:1249px){:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-top{display:flex;flex-wrap:wrap;gap:0 var(--s4)}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-title{flex:1 1 60%;min-height:56px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-voice{flex:none}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-say{order:1;flex:1 1 260px;min-height:56px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-top>.pt-ways{order:2;flex:none;margin-inline-start:auto}}
-@container page (max-width:639px){.pt-top{display:flex;flex-wrap:wrap;gap:0 12px}.pt-title{flex:999 1 auto;min-height:48px}.pt-top>.pt-voice{flex:1 0 auto;justify-content:space-between;min-height:48px;padding-inline:0;font-size:16px}.pt-top>:is(.pt-say,.pt-ways){flex:1 0 100%}.pt-say{order:1}.pt-top>.pt-ways{order:2}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}.pt-title .back{display:none}.pt-say{min-height:48px}.pt-say.none{min-height:10px}.pt-say:has(.pt-none){padding-bottom:12px}.pt-names{white-space:normal;padding-inline-start:26px;text-indent:-26px}.pt-first{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}.pt-first b{font-weight:var(--w);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.pt-who{display:none}}
+@container page (min-width:640px) and (max-width:899px){#v-inventory .pt-top{display:flex;flex-wrap:wrap;gap:0 var(--s4)}#v-inventory .pt-title{flex:1 1 60%;min-height:56px}#v-inventory .pt-say{order:1;flex:1 1 260px;min-height:56px}#v-inventory .pt-top>.pt-ways{order:2;flex:none;margin-inline-start:auto}}
+@container page (min-width:900px) and (max-width:1249px){:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-top{display:flex;flex-wrap:wrap;gap:0 var(--s4)}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-title{flex:1 1 60%;min-height:56px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-say{order:1;flex:1 1 260px;min-height:56px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) #v-inventory .pt-top>.pt-ways{order:2;flex:none;margin-inline-start:auto}}
+@container page (max-width:639px){.pt-top{display:flex;flex-wrap:wrap;gap:0 12px}.pt-title{flex:999 1 auto;min-height:48px}.pt-top>:is(.pt-say,.pt-ways){flex:1 0 100%}.pt-say{order:1}.pt-top>.pt-ways{order:2}#v-inventory .pt-title h1{font-size:calc(29px*var(--k));line-height:1.2}.pt-title .back{display:none}.pt-say{min-height:48px}.pt-say.none{min-height:10px}.pt-say:has(.pt-none){padding-bottom:12px}.pt-names{white-space:normal;padding-inline-start:26px;text-indent:-26px}.pt-first{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}.pt-first b{font-weight:var(--w);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.pt-who{display:none}}
 .pt-example{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 var(--s3);padding:0 var(--s3);text-align:center;color:var(--ink)}
 #v-inventory .pt-example .link{color:inherit}
 @container page (min-width:640px){#v-inventory[data-page=item] .pt-title h1{font-size:calc(34px*var(--k))}}
@@ -230,13 +230,6 @@
 :root:not(:lang(en)) [data-size=phone] .pt-taken{order:1}      /* longer words: the stars first */
 @container page (max-width:639px){.pt-top+.pt-told{margin-top:12px}.in-item .pt-state{margin-top:10px}}
 
-/* ---- voice control: a switch like a real one, sunk, with a raised knob ---- */
-.pt-voice{grid-area:voice;justify-self:end;display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 4px;font-size:calc(18px*max(.9,var(--k)));line-height:1.2;text-align:start}
-.pt-voice i{flex:none;position:relative;width:62px;height:34px;border-radius:17px;background:var(--well);box-shadow:var(--in);transition:background .2s}
-.pt-voice i::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:26px;height:26px;border-radius:50%;background:var(--mist);transition:transform .2s var(--ease),background .2s}
-.pt-voice[aria-checked=true] i{background:var(--hero)}.pt-voice[aria-checked=true] i::after{background:var(--hero-ink);transform:translateX(28px)}
-.pt-voice:hover i{outline:2px solid var(--frost);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.pt-voice i,.pt-voice i::after{transition:none}}
 .pt-cam{display:inline-flex;align-items:center;justify-content:center;gap:10px}
 .pt-count{margin:0}
 /* ---- the nutrition table ---- */

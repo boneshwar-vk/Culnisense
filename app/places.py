@@ -38,7 +38,7 @@ WATCH = """expired|expired items|expired things|expired products|expiring|expiri
 एक्सपायर|एक्सपायर्ड|एक्सपायरी|मियाद खत्म|काल बाह्य|मुदत संपलेली|मुदत संपली|मुदत संपलीय|एक्सपायर हुआ|एक्सपायर हो गया|काला बाहेर|காலாவதி|காலாவதியான|காலாவதியானது|எக்ஸ்பயர்|எக்ஸ்பயர்ட்|எக்ஸ்பைர்|గడువు ముగిసిన|గడువు ముగిసింది|గడువు ముగిసినవి|ఎక్స్‌పైర్|ఎక్స్‌పైర్డ్|ఎక్స్పైరీ
 ಅವಧಿ ಮುಗಿದ|ಅವಧಿ ಮುಗಿದಿದೆ|ಎಕ್ಸ್‌ಪೈರ್|ಎಕ್ಸ್‌ಪೈರಿ|കാലാവധി കഴിഞ്ഞ|കാലാവധി കഴിഞ്ഞത്|കാലാവധി കഴിഞ്ഞു|തീയതി കഴിഞ്ഞത്|തീയതി കഴിഞ്ഞ|എക്സ്പയർ|എക്സ്പയറി|মেয়াদ শেষ|মেয়াদ শেষ হয়েছে|এক্সপায়ার|এক্সপায়ারি|એક્સપાયર|એક્સપાયરી|મુદત પૂરી|મિયાદ પૂરી|ਐਕਸਪਾਇਰ|ਐਕਸਪਾਇਰੀ|ਮਿਆਦ ਖਤਮ|ଏକ୍ସପାୟାର|ଏକ୍ସପାଇରି|ମିଆଦ ଶେଷ|ମିଆଦ ସରିଛି""".replace("\n", "|")
 # place key: its names. "inventory:", "group:" and "plan:" are followed by the page inside.
-PLACES = {**PAGES, **{f"inventory:{k}": v for k, v in SHELVES.items()}, "inventory:first": WATCH, "inventory:scan": "scan|scanner",
+PLACES = {**PAGES, **{f"inventory:{k}": v for k, v in SHELVES.items()}, "inventory:first": WATCH, "inventory:scan": "scan|scanner", "inventory:add": "add by hand|write it by hand|enter by hand",
           **{f"group:{k}": v for k, v in {**KITCHENS, **LISTS}.items()}, "group:yourrecipes": "my own recipes|my own dishes|my recipes|your recipes|own recipes",
           "plan:planquick": "plans|plans for the week|week plan|weekly plan|meal plan|dinner plan|quick week", "plan:plansouth": "south indian week|south indian plan", "plan:plannorth": "north indian week|north indian plan"}
 
@@ -234,6 +234,56 @@ def find(text: str, page: str = "", labels: dict[str, str] | None = None) -> str
     return place if order or not dish and page and (not weak and len(name) > 1 or as_dish or place == "search" and len(words) == 1) else ""
 
 
+PRESS = set("""press click tap touch hit push select choose pick tick check mark button option on switch turn दबाओ दबाएं दबाइए दबा क्लिक टैप चुनो चुनें चुनिए बटन करो करें दाबा दाब निवडा बटण
+கிளிக் அழுத்து அழுத்துங்கள் அமுக்கு டேப் தேர்ந்தெடு பட்டன் பண்ணு பண்ணுங்க செய் ಒತ್ತಿ ಒತ್ತು ಕ್ಲಿಕ್ ಆಯ್ಕೆ ಮಾಡಿ ಮಾಡು ಬಟನ್ నొక్కు నొక్కండి క్లిక్ ఎంచుకో బటన్ చేయి చేయండి
+അമർത്തൂ അമർത്തുക ക്ലിക്ക് തിരഞ്ഞെടുക്കൂ ബട്ടൺ ചെയ്യൂ চাপো টিপুন ক্লিক বোতাম করো করুন દબાવો ક્લિક બટન કરો ਦਬਾਓ ਕਲਿੱਕ ਬਟਨ ਕਰੋ ଦବାନ୍ତୁ କ୍ଲିକ୍ ବଟନ କରନ୍ତୁ""".split())
+ORDER = {w for said, order in ORDERS.items() if order == "open" for w in said} - {"what", "is", "in", "do", "have", "i"}
+
+
+def button(text: str, names: list[str], page: str = "") -> int:
+    """Which button of the page is meant, counted from 0, or -1. Its whole name has to be said, and nothing else but an order to press or open it: "milk products" is a shelf, not the milk."""
+    said, best = plain(text), (0, -1)
+    if not said or len(said) > 14:
+        return -1
+    for n, name in enumerate(names):
+        words = plain(name)
+        for at in range(len(said) - len(words) + 1 if words else 0):
+            rest = said[:at] + said[at + len(words):]
+            if said[at:at + len(words)] != words or any(w not in PRESS | ORDER | FILL | THIS for w in rest):
+                continue
+            # a bare name is an order only where it can be nothing else: two words, or a product on its own shelf
+            if (len(words) > 1 or page.startswith("inventory:") or any(w in PRESS | ORDER for w in rest)) and len(words) > best[0]:
+                best = (len(words), n)
+    return best[1]
+
+
+MAKE = {w for x in """make cook prepare start brew try making cooking recipe page dish
+बनाओ बनाइए बनाना बनाएं बनाते बनानी बनाने पकाओ पकाना पकाएं शुरू चालू है हैं रेसिपी बनवा बनवूया बनवायचा बनवायची बनवायचं करूया
+செய்யலாம் செய்யணும் செய்ய செய் செய்யுங்க போடலாம் போடு போடணும் போடுங்க பண்ணலாம் பண்ணணும் சமைக்கலாம் சமைக்கணும் சமை ஆரம்பி ரெசிபி வேணும்
+చేద్దాం చేయాలి పెడదాం పెట్టు వండుదాం వండాలి మొదలుపెట్టు కావాలి రెసిపీ ಮಾಡೋಣ ಮಾಡಬೇಕು ಶುರು ಬೇಕು ಅಡುಗೆ ರೆಸಿಪಿ
+ഉണ്ടാക്കാം ഉണ്ടാക്കണം ഉണ്ടാക്കൂ ഇടാം വേണം തുടങ്ങാം റെസിപ്പി বানাও বানাব বানাবো বানাতে রাঁধব রান্না চাই শুরু রেসিপি
+બનાવો બનાવીએ બનાવવી બનાવવું બનાવવા શરૂ રેસિપી ਬਣਾਓ ਬਣਾਉਣੀ ਬਣਾਉਣਾ ਬਣਾਈਏ ਸ਼ੁਰੂ ਰੈਸਿਪੀ ବନାଅ ବନାଇବା ରାନ୍ଧିବା ଆରମ୍ଭ ରେସିପି""".split() for w in plain(x)}
+
+
+def named_dish(text: str, names: dict[tuple[str, ...], str], page: str = "") -> tuple[str, bool]:
+    """The dish whose name was said (the longest one), and whether the rest of the sentence is only an order to cook or open it: "make tea", "चाय बनाओ".
+    names: {the words of a name, in any language: the English name}. In the inventory "open the tea" is the packet."""
+    said, best = plain(text), ()
+    for n in range(min(5, len(said)), 0, -1):
+        if best := next(((names[tuple(said[i:i + n])], said[:i] + said[i + n:]) for i in range(len(said) - n + 1) if tuple(said[i:i + n]) in names), ()):
+            break
+    if not best:
+        return "", False
+    dish, rest = best
+    opens = not page.startswith("inventory") and any(w in ORDER for w in rest)
+    return dish, (opens or any(w in MAKE for w in rest)) and all(w in MAKE | FILL or opens and w in ORDER for w in rest)
+
+
+def bare_order(text: str) -> str:
+    """"press add by hand" without the word for pressing."""
+    return " ".join(w for w in plain(text) if w not in PRESS - FILL)
+
+
 def works(act: str, page: str) -> bool:
     """Whether the page has the button that this order is for."""
     return page.startswith(("inventory:add", "inventory:edit", "dish", "search:")) if act == "save" else page == "inventory:scan"
@@ -244,7 +294,7 @@ def works(act: str, page: str) -> bool:
 QUOTED = {"saystart": ["start"], "camsay": ["start"], "sayresume": ["resume"], "yesno": ["no", "next"], "sayopen": ["open inventory", "open group:south"],
           "sayshelf": ["open inventory:dairy", "open inventory:first", "open back"]}
 BUTTONS = {"start": "start", "cookthis": "start", "resume": "resume", "continue": "resume", "nextshort": "next", "rep": "repeat", "again": "open home",
-           "invtake": "open take", "invread": "open read", "invsave": "open save", "save": "open save"}
+           "invtake": "open take", "invread": "open read", "invhand": "open inventory:add", "invsave": "open save", "save": "open save"}
 # At the stove only what stands there counts, because "it's done" and "start" are said about many things. The page is "cooking:unsure" while
 # the app asks if the step is done, and "cooking:held" while it is paused.
 STOVE = {"cooking": {"nextshort", "rep"}, "cooking:unsure": {"nextshort", "rep", "yesno"}, "cooking:held": {"nextshort", "rep", "sayresume", "resume"}}

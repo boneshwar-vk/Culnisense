@@ -399,9 +399,10 @@ def say(text: str, lang: str, translate: bool) -> dict:
 @app.post("/api/listen")
 async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0),
                  eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form(""), page: str = Form(""),
-                 cooked: float | None = Form(None), put: str | None = Form(None)):
+                 cooked: float | None = Form(None), put: str | None = Form(None), buttons: str = Form("")):
     """lang is the language of the conversation so far. eyes is what the camera model saw last, talk the last few lines, page where the cook is.
     cooked: how many seconds this step has been cooking. put: the ids of what went into the pan in it, with commas between them.
+    buttons: the names of what can be pressed on the page, one in each line; "button" in the reply counts them from 0.
     The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
@@ -414,7 +415,8 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
         r = store.get(recipe_id) if recipe_id else None
         out = brain.converse(text, speech["tag"], speech["confidence"], lang, r, max(step, 0),
                              brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-1800:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "",
-                             brain.stove_line(r, step, min(max(cooked, 0), 360_000) if cooked is not None and cooked == cooked else None, put.split(",")[:40] if put is not None else None))
+                             brain.stove_line(r, step, min(max(cooked, 0), 360_000) if cooked is not None and cooked == cooked else None, put.split(",")[:40] if put is not None else None),
+                             [" ".join(b.split())[:60] for b in buttons.split("\n")[:60]] if buttons else None)
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}

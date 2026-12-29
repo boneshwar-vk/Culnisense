@@ -33,7 +33,7 @@ class StoveTests(unittest.TestCase):
         """The time, a look that cannot tell, a good view and the list of ingredients are on the screen only."""
         for key in ("timeup", "cant", "ready", "cmds", "ingredients"):
             self.assertNotRegex(APP + ADDED, rf"(?:say|tellCook|sayKey)\([^;\n]*{key}\b", key)
-        self.assertIn("if (out.ok) return;", part("goCamera"))
+        self.assertIn("if (out.ok) return begin();", part("goCamera"))
 
     def test_only_the_rules_and_the_cook_move_a_step_on(self):
         calls = [line.strip() for line in (APP + ADDED).splitlines() if re.search(r"(?<!function )\bnextStep\(", line)]

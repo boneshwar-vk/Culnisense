@@ -7,6 +7,7 @@
 // quick: the server knew the whole sentence as a command ("next").
 //   Barge.yes(text) → it says yes and nothing else, whatever the model made of it
 //   Barge.named(text, items, loose) → which of the items [{ id, name }] it names. loose: "the powder" is enough. .unsure: "chilli", and there are two
+//   Barge.answer(text, name) → 'yes', 'no' or '' to "Remove? Say yes or no." Only a clear yes is one
 //   Barge.no(text, { intent, items, last, open }) → it denies: "no", "this is not sugar". last: the id the app named last
 //   Barge.put(text) → something has gone into the pan: "I put the salt in", "नमक डाल दिया". Not for a question, a "not" or a plan
 //   Barge.not(text) → there is a "not" in it. Barge.asks(text) → a question
@@ -201,6 +202,13 @@ var Barge = (() => {
     if (/^(no|not) (more|enough|need|longer|much|so|too|sure)\b/.test(plain(text))) return false;
     return (first && (hits.some(i => i.id !== last) || (said[at] !== short('not') && !!(open || intent !== 'question')))) || (intent === 'no' && !!open);
   }
-  return { verdict, yes, no, not, put, asks: question, named };
+  // The answer to "Remove? Say yes or no.": 'yes', 'no' or ''. A no anywhere wins, and a yes may be followed only by the order itself.
+  const LEAVE = new RegExp('வேண்டா|வேணா|వద్దు|వద్ద|ಬೇಡ|വേണ്ട|रहने द|राहू द|मत |নাক|থাক|રહેવા|ਰਹਿਣ|ਰਹਿਨ|ଥାଉ|\\b(cancel|leave it|keep it|wait|stop|vendam|venam|vaddu|beda|venda|mat|nako)\\b', 'i');
+  const answer = (text, name = '') => {
+    if (not(text) || no(text) || LEAVE.test(text)) return 'no';
+    const order = new Set([...plain(name).split(' '), ...'please it do remove delete that now'.split(' ')]), said = plain(text).split(' ').filter((w, i) => !i || !order.has(w)).join(' ');
+    return yes(said) ? 'yes' : '';
+  };
+  return { verdict, yes, no, not, answer, put, asks: question, named };
 })();
 if (typeof module !== 'undefined') module.exports = Barge;

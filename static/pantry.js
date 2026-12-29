@@ -169,12 +169,7 @@ const Pantry = (() => {
     return put(el('div', 'cup-room'), put(el('div', 'cup ' + kind), put(el('div', 'cup-top' + (example ? ' says' : '')), example), put(el('div', 'cup-case'), ...inside), el('i', 'cup-foot')));
   }
   // The name, the ways to add something, and one or two lines: as high on every page, so that the cupboard stands still when its doors move
-  // Voice control: off until somebody wants it. It switches the ears of the whole app on, and the page says so.
-  function voice() {
-    const b = button('pt-voice', 'voice', () => Ears.turn(!Ears.on), el('span', '', S.t.voicecontrol), el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', Ears.on); return b;
-  }
-  addEventListener('c-ears', () => box.querySelectorAll('.pt-voice').forEach(b => b.setAttribute('aria-checked', Ears.on)));
-  const head = (name, say, acts, before) => put(el('header', 'pt-top'), put(el('div', 'pt-title'), before, name), voice(), acts, put(el('div', 'pt-say' + (say ? '' : ' none')), say));
+  const head = (name, say, acts, before) => put(el('header', 'pt-top'), put(el('div', 'pt-title'), before, name), acts, put(el('div', 'pt-say' + (say ? '' : ' none')), say));
   // Between two pages of the cupboard its doors swing shut, and when they open the other things are in it. The new page is there from the first moment, complete
   // and with the focus on its heading. What moves lies over it: the old things and two doors. So whatever comes in between (another page, another language, a second tap) only takes that away.
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), SHUT = 450, REST = 50, WIDE = 550, OUT = 106;
@@ -633,7 +628,22 @@ const Pantry = (() => {
   }
   for (const e of ['c-step', 'c-screen', 'c-language']) addEventListener(e, finished);
   // For the voice (steer.js): the page is opened as with a tap, and what a cook who cannot look wants to know about it.
-  function go(at) { if (at === 'scan') { from = ''; return begin('scan'); } if (!here() || arg() !== at) open(at); else draw(); }
+  function go(at) { if (at === 'scan' || at === 'add') { from = ''; return begin(at); } if (!here() || arg() !== at) open(at); else draw(); }
+  const name = at => at === 'first' ? S.t.invwatch : at === 'add' ? S.t.invhand : at.startsWith('item:') ? nameOf(Stock.get(at.slice(5)) || { name: '' }) : at && S.t['cat' + at] || S.t.inventory;
+  // What was asked about one product, in two short sentences: how much is left, or when it was bought and when it expires.
+  const DATES = /expir|bought|buy|purchase|date|when|\bold\b|fresh|एक्सपा|मियाद|मुदत|तारीख|कब|कधी|खरीद|घेत|காலாவதி|எக்ஸ்ப|தேதி|எப்ப|எப்போ|வாங்கி|గడువు|ఎక్స్|తేదీ|ఎప్పు|కొన్న|ಅವಧಿ|ಎಕ್ಸ್|ದಿನಾಂಕ|ಯಾವಾಗ|ಖರೀದಿ|കാലാവധി|തീയതി|എക്സ്|എപ്പോ|വാങ്ങി|মেয়াদ|মেয়াদ|এক্সপা|তারিখ|কখন|কবে|কিনে|એક્સપા|મુદત|તારીખ|ક્યારે|ખરીદ|ਐਕਸ|ਮਿਆਦ|ਤਾਰੀਖ|ਕਦੋਂ|ਖਰੀਦ|ଏକ୍ସ|ମିଆଦ|ତାରିଖ|କେବେ|କିଣ/i;
+  const COUNT = /how (much|many)|\bleft\b|remain|enough|कितन|किती|बच|எவ்வளவு|எத்தனை|மிச்ச|மீதி|ఎంత|ఎన్ని|మిగిల|ಎಷ್ಟು|ಉಳಿ|എത്ര|ബാക്കി|কত|বাকি|કેટલ|બાક|ਕਿੰਨ|ਬਾਕੀ|କେତେ|ବାକି/i;
+  const about = text => DATES.test(text) ? 'dates' : COUNT.test(text) ? 'count' : '';
+  function tell(id, text) {
+    const item = Stock.get(id); if (!item) return '';
+    const s = Stock.state(item), what = about(text), x = nameOf(item), p = nearest(item), put = (key, with_) => S.t[key].replace(/\{(\w)\}/g, (_, k) => with_[k]);
+    if (s.out) return `${x}: ${S.t.invout}.`;
+    const on = p?.expires && (s.days === null || s.expired) ? away(p.expires) : s.days, end = on === null || on === undefined ? '' : put(on < 0 ? 'sayended' : 'sayends', { n: near(on) }), left = `${x}: ${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}.`;
+    if (what === 'count') return [left, (s.expired || s.soon) && end].filter(Boolean).join(' ');
+    const got = p?.added && put('saybought', { x, d: Local.date(dayOf(p.added), { day: 'numeric', month: 'long' }) });
+    return [what !== 'dates' && left, got || (what === 'dates' && `${x}.`), end || S.t.saynodate].filter(Boolean).map(start).join(' ');
+  }
+  const list = at => { const names = sorted(at ? Stock.inCat(at) : Stock.all()).filter(i => !Stock.state(i).out).map(nameOf); return names.length ? `${name(at)}: ${names.slice(0, 5).join(', ')}${names.length > 5 ? `, ${fill('invandmore', number(names.length - 5))}` : ''}.` : `${name(at)}: ${S.t.invnone.replace(/[.।]$/, '')}.`; };
   function say(at) {
     const item = at.startsWith('item:') && Stock.get(at.slice(5));
     if (item) {
@@ -644,5 +654,5 @@ const Pantry = (() => {
     if (at === 'first') return `${S.t.invwatch}. ${dates || S.t.invcalm}`;
     return at ? `${shelf(at)}. ${items.length ? [count(items.length), needs(items)].filter(Boolean).join(', ') : S.t.invnone}` : `${S.t.inventory}. ${items.length ? dates || S.t.invcalm : S.t.invempty}`;
   }
-  return { draw, go, say };
+  return { draw, go, say, name, tell, about, list };
 })();

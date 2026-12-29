@@ -122,7 +122,20 @@ footer,#last,#notice{margin:0 clamp(16px,2.6vw,40px)}
 [data-size=phone]:is([data-left=open],[data-right=open]) :is(main,.top){opacity:.35}     /* Stop stays bright */
 [data-size=phone] .top{order:-2;display:flex;align-items:center;gap:var(--s2);padding:calc(4px + env(safe-area-inset-top)) 8px 0}
 [data-size=phone] .top>#openright{margin-inline-start:auto}
-#back{flex:none}.top .tight{visibility:hidden}.top .brand{overflow:hidden;min-height:48px;padding:0 8px;border-radius:14px;font-size:21px;font-weight:var(--wb);white-space:nowrap}      /* the name leads home, on every page but the pan */
+#back{flex:none}.top .tight{visibility:hidden;padding:0;margin-inline-end:calc(0px - var(--s2))}.slim #back{width:44px;overflow:hidden;padding-inline:44px 0;white-space:nowrap}.top .brand{overflow:hidden;min-height:48px;padding:0 8px;border-radius:14px;font-size:21px;font-weight:var(--wb);white-space:nowrap}      /* the name leads home, on every page but the pan */
+/* one small switch at the top of every page, so that it never scrolls away: everything a tap does can be said */
+#byvoice{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:48px;margin-inline-start:auto;padding:0 8px;border-radius:14px;font-size:16px;line-height:1.2;color:var(--mist);white-space:nowrap}
+#byvoice .i{width:20px;height:20px}
+#byvoice i{flex:none;position:relative;width:42px;height:24px;border-radius:12px;background:var(--well);box-shadow:var(--in);transition:background .2s}
+#byvoice i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:var(--mist);transition:transform .2s var(--ease),background .2s}
+#byvoice[aria-checked=true]{color:var(--ink)}#byvoice[aria-checked=true] i{background:var(--hero)}#byvoice[aria-checked=true] i::after{background:var(--hero-ink);transform:translateX(18px)}
+#byvoice:hover i{outline:2px solid var(--frost);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#byvoice i,#byvoice i::after{transition:none}}
+[data-size=phone]:not([data-screen=home][data-view=browse]) #byvoice span,[data-size=phone].scrolled #byvoice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* voice off: the switch above says so, and a second control below would only take room. The dish by voice ("New chat") and the stove keep theirs */
+[data-screen=home]:not([data-view=new]) footer:has(#hearbar[data-state=off]),[data-screen=confirm] #hearbar[data-state=off]{display:none}
+[data-size=phone] #byvoice~#openright{margin-inline-start:0}
+body:not([data-size=phone]) .top{order:-2;display:flex;padding:4px clamp(16px,2.6vw,40px) 0}body:not([data-size=phone]) .top>:not(#byvoice){display:none}
 [data-screen=home][data-view=browse] #back,:is([data-screen=camera],[data-screen=cooking]) .brand{display:none}
 [data-screen=home][data-view=browse]:not(.scrolled) .brand{visibility:hidden}                      /* the page itself begins with the name */
 [data-size=phone] main{padding:var(--s3) 16px}
@@ -334,7 +347,7 @@ body:not(.warned) #warn{display:none}         /* one left behind when the dish w
 /* ---- at the stove: the camera is the page. The step, the question and the buttons lie on it over a soft shade; below it only the voice and the last words ---- */
 .stove #mid{display:grid;grid-template:"top" auto "cam" auto "voice" auto "last" minmax(0,1fr)/minmax(0,1fr);--edge:8px;--under:216px;--ice:color-mix(in srgb,var(--ground) 74%,transparent)}
 [data-size=phone].stove #mid{--under:270px}
-.stove .top{grid-area:top}
+.stove .top{grid-area:top}body.stove:not([data-size=phone]) .top{position:absolute;z-index:3;inset-inline-end:0;top:0}
 .stove main{grid-area:cam;height:max(66cqh,100cqh - var(--under));overflow:hidden;padding:var(--s1) var(--edge) 0}
 .stove footer{display:contents}
 .stove #plate{position:relative;display:block}
