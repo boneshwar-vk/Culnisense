@@ -47,6 +47,11 @@ class Amounts(unittest.TestCase):
         self.assertEqual((out["lang"], out["reply"]), ("ta-IN", "ரெண்டு டீஸ்பூன் சர்க்கரை."))
         self.assertIn("The recipe says: 2 tsp sugar", asked.call_args.args[1])
 
+    def test_the_start_page_has_its_words_before_the_server_answers(self):
+        root = pathlib.Path(amounts.__file__).parent.parent / "static"; page = (root / "index.html").read_text(encoding="utf-8"); en = json.loads((root / "strings.json").read_text(encoding="utf-8"))["en"]
+        for key in ("chef", "tapdish", "how2", "how3", "begin"):
+            self.assertIn(f'data-t="{key}">{en[key]}</span>', page)
+
 
 if __name__ == "__main__":
     unittest.main()
