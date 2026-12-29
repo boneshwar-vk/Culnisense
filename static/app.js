@@ -795,7 +795,7 @@ async function heard(wav, whileSpeaking) {
   thinking++;
   try {
     out = await api('/api/listen', { wait: 25000, ...form({ audio: [wav, 'speech.wav'], lang: S.want, step: S.step, recipe_id: S.recipe ? S.recipe.id : '',
-      talk: S.talk.join('\n'), page: Steer.page(), ...(offered.length ? { buttons: offered.map(b => b.name).join('\n') } : {}), ...(S.screen === 'cooking' ? { cooked: Math.round(Added.cooked() / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
+      talk: S.talk.join('\n'), page: Steer.page(), kitchen: Pantry.sheet(), ...(offered.length ? { buttons: offered.map(b => b.name).join('\n') } : {}), ...(S.screen === 'cooking' ? { cooked: Math.round(Added.cooked() / 1000), put: Added.put().join(',') } : {}), ...eyes }) });
   } catch (e) { if (whileSpeaking) Voice.resume(); return notice(e.message); }
   finally { thinking--; }
   if ($('notice').textContent === S.t.nonet) notice('');      // it is back
@@ -835,7 +835,7 @@ async function heard(wav, whileSpeaking) {
   if ((i === 'next' || i === 'previous') && from !== S.run) return;   // the step already moved while this was being heard
   if (i === 'resume' && S.finished && S.screen === 'cooking') return;
   if (i === 'resume') { S.paused = false; S.alerted = 0; }              // watch the pan again at once
-  if (i === 'open') return Steer.open(out.place, ready, turn, out.asks === true ? out.heard : out.asks || '');
+  if (i === 'open') return Steer.open(out.place, ready, turn, out.asks === true ? out.heard : out.asks || '', out.named, out.spoken);
   if (i === 'next' && S.screen === 'confirm') return goCamera(true);        // on from the recipe, and on from the view of the pan
   if (i === 'next' && S.screen === 'camera') return startStep(S.from);
   if (S.screen !== 'cooking' && (i === 'previous' || i === 'next')) return Steer.turn(i);

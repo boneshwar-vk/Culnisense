@@ -347,7 +347,7 @@ def strings(lang: str):
     names = [*brain.product_names(), *brain.ELSEWHERE]
     made = brain.tr_many([table["en"][k] for k in missing] + names, lang)
     said = dict(zip(missing, made))
-    return {**{k: built.get(k) or said[k] for k in table["en"]}, "names": dict(zip(names, made[len(missing):]))}
+    return {**{k: built.get(k) or said[k] for k in table["en"]}, "names": {**dict(zip(names, made[len(missing):])), **({"Rice": raw} if (raw := brain.RAW_RICE.get(lang)) else {})}}
 
 
 NOT_FOOD = set("""about aged and beaten big boil boiled broken chopped clove cloves coarsely cold cooked cooled crumbled crushed cubed cubes cup cups cut done drained dried dry
@@ -399,10 +399,11 @@ def say(text: str, lang: str, translate: bool) -> dict:
 @app.post("/api/listen")
 async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recipe_id: str = Form(""), step: int = Form(0),
                  eyes: str = Form(""), eyes_sure: str = Form(""), eyes_age: int = Form(0), talk: str = Form(""), page: str = Form(""),
-                 cooked: float | None = Form(None), put: str | None = Form(None), buttons: str = Form("")):
+                 cooked: float | None = Form(None), put: str | None = Form(None), buttons: str = Form(""), kitchen: str = Form("")):
     """lang is the language of the conversation so far. eyes is what the camera model saw last, talk the last few lines, page where the cook is.
     cooked: how many seconds this step has been cooking. put: the ids of what went into the pan in it, with commas between them.
     buttons: the names of what can be pressed on the page, one in each line; "button" in the reply counts them from 0.
+    kitchen: what they have at home, one product in each line.
     The reply's "lang" is the language to answer in; "detected" is false when that is only the one passed in."""
     lang_ok(lang)
     data = await audio.read()
@@ -416,7 +417,8 @@ async def listen(audio: UploadFile = File(...), lang: str = Form("en-IN"), recip
         out = brain.converse(text, speech["tag"], speech["confidence"], lang, r, max(step, 0),
                              brain.eyes_line(eyes, eyes_sure, min(max(eyes_age, 0), 999)), " / ".join(talk.split("\n"))[-1800:], page if re.fullmatch(r"[a-z]{1,12}(:[a-z0-9]{1,12})?", page) else "",
                              brain.stove_line(r, step, min(max(cooked, 0), 360_000) if cooked is not None and cooked == cooked else None, put.split(",")[:40] if put is not None else None),
-                             [" ".join(b.split())[:60] for b in buttons.split("\n")[:60]] if buttons else None)
+                             [" ".join(b.split())[:60] for b in buttons.split("\n")[:60]] if buttons else None,
+                             "\n".join(" ".join(k.split())[:160] for k in kitchen.split("\n")[:120] if k.strip()))
         if out["intent"] == "choose":
             out["matches"] = store.search(out["dish"], 3)
         return {"heard": text, **out}

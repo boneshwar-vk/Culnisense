@@ -296,7 +296,8 @@ port private. While this is on, Token Factory is not used.
 
 - Camera frames, photos of packs and speech go to Sarvam (camera pictures to your own GPU, if you set one) to be processed. The app does not save them.
 - Signing in is optional: you can go on without it, and nothing is held back. With Google, your name, email and Google's number for the account are kept in the server's database, nothing else; the app never sees a password. Without Google, the name and email stay in your browser.
-- Your history, saved dishes, videos and kitchen inventory stay in your browser.
+- Your history, saved dishes, videos and kitchen inventory stay in your browser. When you talk to the app, the list of what is in the inventory is sent with your words, so that it can answer from it. It is not stored.
+- The inventory starts with invented sample products, so that there is something to ask about. **Start my own** empties it.
 - Your browser also asks other companies for parts of the page, and they see your internet address: Google Fonts for the letters on every page,
   cdn.jsdelivr.net (the AR page and the step previews) and cdnjs.cloudflare.com (the step previews) for code, Google if you sign in with it, and YouTube when you play one of its videos.
 - It saves recipes you add, private to their link, the text of a reply when you press "That sounded wrong", and translations, so that no line is translated twice.

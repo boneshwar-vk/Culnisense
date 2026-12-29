@@ -163,7 +163,7 @@ const Pantry = (() => {
   // One piece of furniture for every page: the same top, case, foot and boards at the same place. Only what stands in it changes.
   const BAYS = 3;
   function cupboard(kind, ...inside) {
-    const example = Stock.isExample() && put(el('div', 'pt-example'), el('p', '', S.t.invexample), button('link', 'clear', () => {
+    const example = Stock.isExample() && put(el('div', 'pt-example'), button('link', 'clear', () => {
       const was = Stock.clear(); tellCook(arg(), () => S.t.invcleared, () => Stock.unclear(was)); draw(); atTop();
     }, S.t.invclear));
     return put(el('div', 'cup-room'), put(el('div', 'cup ' + kind), put(el('div', 'cup-top' + (example ? ' says' : '')), example), put(el('div', 'cup-case'), ...inside), el('i', 'cup-foot')));
@@ -621,7 +621,7 @@ const Pantry = (() => {
     if (last.late) return slot.replaceChildren(el('p', 'mist', S.t.invlater));
     if (last.back) return slot.replaceChildren(el('p', 'mist', S.t.invputback));
     const names = got.slice(0, most).map(({ item, qty, past }) => `${nameOf(item)} ${roughly(qty, item.unit, item)}`.replace(/ (?=\S+$)/, '\u00a0') + (past ? ` (${S.t.invpastits})` : '')), rest = got.length - names.length;
-    const says = `${S.t[last.sample ? 'invtakenex' : 'invtaken']}: ${names.join(', ')}`, lost = !kept() && el('span', 'pt-lost', ' ' + S.t.invlost);
+    const says = `${S.t.invtaken}: ${names.join(', ')}`, lost = !kept() && el('span', 'pt-lost', ' ' + S.t.invlost);
     // The line itself opens the rest, so that nothing more stands between the stove and the stars
     const text = rest > 0 ? button('pt-all mist', 'rest', () => { last.all = true; line(); slot.querySelector('[data-key=taken]').focus({ preventScroll: true }); }, says + ', ', el('u', '', fill('invandmore', number(rest))), lost) : put(el('p', 'mist'), says, lost);
     slot.replaceChildren(text, button('link', 'taken', () => { Stock.undo(last.chat); last.back = true; line(); $('again').focus({ preventScroll: true }); }, S.t.undo));
@@ -633,15 +633,17 @@ const Pantry = (() => {
   // What was asked about one product, in two short sentences: how much is left, or when it was bought and when it expires.
   const DATES = /expir|bought|buy|purchase|date|when|\bold\b|fresh|एक्सपा|मियाद|मुदत|तारीख|कब|कधी|खरीद|घेत|காலாவதி|எக்ஸ்ப|தேதி|எப்ப|எப்போ|வாங்கி|గడువు|ఎక్స్|తేదీ|ఎప్పు|కొన్న|ಅವಧಿ|ಎಕ್ಸ್|ದಿನಾಂಕ|ಯಾವಾಗ|ಖರೀದಿ|കാലാവധി|തീയതി|എക്സ്|എപ്പോ|വാങ്ങി|মেয়াদ|মেয়াদ|এক্সপা|তারিখ|কখন|কবে|কিনে|એક્સપા|મુદત|તારીખ|ક્યારે|ખરીદ|ਐਕਸ|ਮਿਆਦ|ਤਾਰੀਖ|ਕਦੋਂ|ਖਰੀਦ|ଏକ୍ସ|ମିଆଦ|ତାରିଖ|କେବେ|କିଣ/i;
   const COUNT = /how (much|many)|\bleft\b|remain|enough|कितन|किती|बच|எவ்வளவு|எத்தனை|மிச்ச|மீதி|ఎంత|ఎన్ని|మిగిల|ಎಷ್ಟು|ಉಳಿ|എത്ര|ബാക്കി|কত|বাকি|કેટલ|બાક|ਕਿੰਨ|ਬਾਕੀ|କେତେ|ବାକି/i;
-  const about = text => DATES.test(text) ? 'dates' : COUNT.test(text) ? 'count' : '';
+  const HAVE = /\b(do|have) (i|we)\b.*\b(have|got)\b|\b(is|are) there\b|\bhave (i|we) got\b|है क्या|हैं क्या|क्या .*(है|हैं)|आहे का|आहेत का|இருக்கா|இருக்குதா|உண்டா|ఉందా|ఉన్నాయా|ಇದೆಯಾ|ಇದ್ಯಾ|ಇದೆಯೇ|ಇದಿಯಾ|ഉണ്ടോ|আছে|છે ?\?|છે કે|ਹੈ ?\?|ਹਨ ?\?|ਹੈ ਕੀ|ਕੀ .*(ਹੈ|ਹਨ)|ଅଛି/i;
+  const about = text => DATES.test(text) ? 'dates' : COUNT.test(text) ? 'count' : HAVE.test(text) ? 'have' : '';
   function tell(id, text) {
     const item = Stock.get(id); if (!item) return '';
     const s = Stock.state(item), what = about(text), x = nameOf(item), p = nearest(item), put = (key, with_) => S.t[key].replace(/\{(\w)\}/g, (_, k) => with_[k]);
     if (s.out) return `${x}: ${S.t.invout}.`;
     const on = p?.expires && (s.days === null || s.expired) ? away(p.expires) : s.days, end = on === null || on === undefined ? '' : put(on < 0 ? 'sayended' : 'sayends', { n: near(on) }), left = `${x}: ${roughly(Stock.left(item), item.unit, item)} ${S.t.remaining}.`;
-    if (what === 'count') return [left, (s.expired || s.soon) && end].filter(Boolean).join(' ');
     const got = p?.added && put('saybought', { x, d: Local.date(dayOf(p.added), { day: 'numeric', month: 'long' }) });
-    return [what !== 'dates' && left, got || (what === 'dates' && `${x}.`), end || S.t.saynodate].filter(Boolean).map(start).join(' ');
+    if (what === 'dates') return [got || `${x}.`, end || S.t.saynodate].map(start).join(' ');
+    const when = got && got.replace(`${x}: `, '');      // the name was said already
+    return [what === 'have' && S.t.sayyes, left, when, end].filter(Boolean).map(start).join(' ');
   }
   const list = at => { const names = sorted(at ? Stock.inCat(at) : Stock.all()).filter(i => !Stock.state(i).out).map(nameOf); return names.length ? `${name(at)}: ${names.slice(0, 5).join(', ')}${names.length > 5 ? `, ${fill('invandmore', number(names.length - 5))}` : ''}.` : `${name(at)}: ${S.t.invnone.replace(/[.।]$/, '')}.`; };
   function say(at) {
@@ -654,5 +656,20 @@ const Pantry = (() => {
     if (at === 'first') return `${S.t.invwatch}. ${dates || S.t.invcalm}`;
     return at ? `${shelf(at)}. ${items.length ? [count(items.length), needs(items)].filter(Boolean).join(', ') : S.t.invnone}` : `${S.t.inventory}. ${items.length ? dates || S.t.invcalm : S.t.invempty}`;
   }
-  return { draw, go, say, name, tell, about, list };
+  // What has gone off or has to be used soon, the most urgent first: "Fresh cream: Use within 2 days."
+  const alerts = (at, most) => (at ? Stock.inCat(at) : Stock.all()).filter(wants).sort((a, b) => Stock.state(a).days - Stock.state(b).days).slice(0, most).map(i => `${nameOf(i)}: ${ending(i).text}.`).join(' ');
+  // The whole kitchen for the voice model, which answers in every language: one product in each line, in English and with its name in the cook's language, what ends first on top
+  function sheet() {
+    Stock.begin(); const says = n => n < 0 ? `expired ${-n} day${n === -1 ? '' : 's'} ago` : n > 60 ? `use within ${Math.round(n / 30.4)} months` : n ? `use within ${n} day${n === 1 ? '' : 's'}` : 'use today', long = iso => dayOf(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+    const parts = (n, big, small) => [Math.floor(n / 1000) && `${Math.floor(n / 1000)} ${big}`, Math.round(n % 1000 / 10) * 10 && `${Math.round(n % 1000 / 10) * 10} ${small}`].filter(Boolean).join(' ');      // "1 kg 150 g": 1.15 was read out wrongly
+    const due = i => { const s = Stock.state(i); return s.out || s.days === null ? 1e6 : s.expired ? 2e6 : s.days; };
+    let gone = '';
+    return Stock.all().sort((a, b) => due(a) - due(b)).map(i => {
+      const s = Stock.state(i), p = nearest(i), n = Stock.left(i), days = p?.expires && (s.days === null || s.expired) ? away(p.expires) : s.days;
+      const much = i.unit === 'pc' ? `${n}` : n >= 1000 ? parts(n, i.unit === 'ml' ? 'litre' : 'kg', i.unit) : `${Math.round(n)} ${i.unit}`;
+      const top = s.expired && !s.out && !gone ? gone = 'Expired:\n' : '';
+      return `${top}${i.name}${nameOf(i) === i.name ? '' : ` (${nameOf(i)})`}: ${s.out ? 'finished' : [`${much} left`, p?.added && `bought ${long(p.added)}, ${-away(p.added) || 'today'}${away(p.added) ? ` day${away(p.added) === -1 ? '' : 's'} ago` : ''}`, days === null || days === undefined ? '' : says(days)].filter(Boolean).join(', ')}`;
+    }).join('\n');
+  }
+  return { draw, go, say, name, tell, about, list, alerts, sheet };
 })();

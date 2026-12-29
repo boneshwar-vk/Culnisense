@@ -573,7 +573,13 @@ const Stock = (() => {
     get kept() { return kept; },
     // Call it when the inventory is opened. The first time it brings the example kitchen, beside whatever the cook already has.
     get opened() { return wasSeen(); },
-    begin() { if (wasSeen()) return false; nowSeen(); this.example(); return true; },
+    begin() { if (wasSeen()) { this.renew(); return false; } nowSeen(); this.example(); return true; },
+    // The kitchen that is there from the start lives in the present: on a new day its milk is again of these days, and not long past its date.
+    // What the cook added stays, and a kitchen that was cleared stays empty.
+    renew() {
+      let made = ''; try { made = localStorage.getItem(KEY + '-made'); } catch (_) { return; }
+      if (made !== MADE() && this.isExample()) this.example();
+    },
     left: item => sum(item.packs, p => p.left),
     used: item => sum(item.packs, p => p.size - p.left - (p.thrown || 0)),       // of all packs that are remembered, finished ones too
     // The word for one of an item counted in pieces: coriander comes in bunches
@@ -798,31 +804,33 @@ const Stock = (() => {
     example() {
       const d = data(), have = new Set(d.items.filter(i => !i.sample).map(i => i.kind));
       nowSeen();
+      try { localStorage.setItem(KEY + '-made', MADE()); } catch (_) {}
       d.items = [...d.items.filter(i => !i.sample), ...EXAMPLE.filter(([name]) => !have.has(name)).map(sampleItem)];
       save();
     }
   };
 
-  // ---- the example kitchen: what a family of four might have. Invented, and marked as an example wherever it is shown ----
+  // ---- the kitchen that is there from the start, for the demo: what a family of four might have. The app treats it like any other ----
+  const MADE = () => today() + ' 2';                            // the number changes with the list below
   // name, then for each pack: size, left, made (days ago), good for (days from today), bought (days ago). null: no date on it.
   const EXAMPLE = [
     ["Turmeric powder", [200, 120, 95, 270, 31]], ["Red chilli powder", [200, 60, 80, 190, 38]], ["Kashmiri chilli powder", [100, 72, 70, 200, 40]],
     ["Coriander powder", [200, 30, 75, 195, 36]], ["Cumin seeds", [100, 45, 60, 305, 26]], ["Mustard seeds", [100, 55, 90, 275, 30]], ["Garam masala", [100, 64, 110, 160, 42]],
-    ["Hing", [50, 38, 120, 420, 60]], ["Cardamom", [50, 31, 100, 265, 45]],
+    ["Hing", [50, 38, 120, 420, 60]], ["Cardamom", [50, 31, 100, 265, 45]], ["Black pepper", [100, 62, 85, 330, 34]],
     ["Toor dal", [1000, 0, 90, 150, 40], [1000, 640, 35, 205, 12]], ["Moong dal", [500, 180, 60, 180, 29]], ["Urad dal", [500, 260, 50, 190, 24]],
-    ["Chickpeas", [500, 210, 85, 215, 33]], ["Rajma", [500, 330, 100, 200, 35]],
+    ["Chickpeas", [500, 210, 85, 215, 33]], ["Rajma", [500, 330, 100, 200, 35]], ["Chana dal", [500, 340, 70, 185, 27]],
     ["Rice", [5000, 2150, 45, 320, 17]], ["Basmati rice", [1000, 370, 120, 420, 28]], ["Atta", [5000, 1200, 20, 70, 12]], ["Rava", [500, 160, 40, 80, 27]],
-    ["Besan", [500, 280, 65, 5, 30]], ["Poha", [500, 230, 50, 130, 25]], ["Dosa batter", [1000, 350, 7, -2, 6]],
+    ["Besan", [500, 280, 65, 5, 30]], ["Poha", [500, 230, 50, 130, 25]], ["Dosa batter", [1000, 350, 7, -2, 6]], ["Maida", [500, 310, 45, 75, 21]],
     ["Milk", [1000, 0, 2, 0, 2], [1000, 1000, 0, 3, 0]], ["Curd", [400, 0, 8, 2, 6], [400, 400, 2, 8, 1]], ["Paneer", [200, 0, 14, -2, 12], [200, 200, 5, 7, 3]],
     ["Butter", [500, 210, 60, 120, 27]], ["Fresh cream", [250, 160, 8, 2, 6]],
     ["Onions", [2000, 1150, null, 18, 8]], ["Tomatoes", [1000, 420, null, 4, 5]], ["Potatoes", [2000, 1300, null, 19, 9]], ["Ginger", [200, 110, null, 10, 9]],
     ["Garlic", [250, 160, null, 30, 11]], ["Green chillies", [100, 15, null, -1, 5]], ["Coriander leaves", [100, 35, null, 1, 4]], ["Okra", [500, 0, null, -1, 6]],
-    ["Lemons", [6, 3, null, 9, 8]], ["Green peas", [500, 290, 60, 110, 20]],
+    ["Lemons", [6, 3, null, 9, 8]], ["Green peas", [500, 290, 60, 110, 20]], ["Carrots", [500, 360, null, 9, 4]], ["Capsicum", [250, 250, null, 6, 2]], ["Curry leaves", [25, 14, null, 7, 4]],
     ["Bananas", [12, 5, null, 3, 2]], ["Apples", [1000, 620, null, 12, 6]], ["Pomegranate", [500, 500, null, 14, 3]],
     ["Cooking oil", [1000, 0, 80, 190, 23], [1000, 780, 40, 230, 3]], ["Ghee", [500, 190, 45, 225, 30]], ["Mustard oil", [500, 340, 70, 200, 35]],
     ["Cashews", [250, 110, 60, 90, 30]], ["Almonds", [250, 140, 75, 105, 28]], ["Raisins", [250, 185, 90, 180, 34]], ["Peanuts", [500, 60, 70, 50, 30]],
     ["Tea leaves", [500, 190, 60, 305, 22]], ["Sugar", [1000, 380, 100, 620, 8]], ["Salt", [1000, 560, 150, 580, 15]], ["Coffee powder", [200, 85, 40, 140, 16]],
-    ["Instant noodles", [280, 140, 75, 165, 25]]
+    ["Instant noodles", [280, 140, 75, 165, 25]], ["Bread", [400, 260, 3, 2, 3]], ["Biscuits", [250, 125, 40, 140, 11]]
   ];
   // The same lines as the recipes in app/recipes_data.py (the tests compare them), so that the example has used what these dishes need.
   const COOKED_DISHES = {

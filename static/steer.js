@@ -18,14 +18,11 @@ const Steer = (() => {
   const opened = x => S.t.sayopened.replace('{x}', () => x);
   function words(place) {
     const [name, arg = ''] = place.split(':');
-    if (arg === 'first') return [Pantry.say(arg).replace(/[\s.।]*$/, '.'), ...warned()].join(' ');      // that is a question: what has to be used first?
-    if (name === 'inventory') return opened(Pantry.name(place.slice(10)));
+    if (arg === 'first') return [Pantry.say(arg).replace(/[\s.।]*$/, '.'), Pantry.alerts('', 4)].join(' ').trim();      // that is a question: what has to be used first?
+    if (arg === 'item') return Pantry.tell(place.slice(15), '');                       // how much is left, when it was bought, and how long it is good
+    if (name === 'inventory') return [opened(Pantry.name(place.slice(10))), ['add', 'scan', 'edit'].includes(arg) ? '' : Pantry.alerts(arg, 2)].join(' ').trim();
     if (['home', 'browse', 'new'].includes(name)) return S.t.what;
     return opened(name === 'group' ? Home.label(arg) : S.t[name === 'plan' ? arg : name] || '');
-  }
-  function warned() {                                              // which things, and what is wrong with them: "Curd: Expired 2 days ago."
-    return [...document.querySelectorAll('#v-inventory .thing')].filter(t => !t.closest('.was') && t.querySelector('.plate.warned')).slice(0, 3)
-      .map(t => `${t.querySelector('.pt-name').textContent}: ${t.querySelector('.thing-warn').textContent}.`);
   }
 
   // ---- what is half written, or photographed, is not thrown away by a word that was perhaps misheard: the first time the app only says so ----
@@ -86,22 +83,30 @@ const Steer = (() => {
 
   // The model cannot see the kitchen, so what is asked about a product is answered from the app's own list, whatever the model made of it.
   // Away from the inventory only words that can mean nothing else count: "when do I add the milk" is about a dish.
+  // Said in the kitchen about what goes into the pan or on the list for a dish, and not about what stands in the cupboard
+  const RECIPE = /\b(add|need|needs|put|pour|cook|make|dish|recipe|instead|enough|for|cup|cups|spoon|spoons|goes)\b|बना|डाल|चाहिए|लगेग|बनव|लाग|பண்ண|செய்ய|சமை|போட|சேர்|வேண|தேவை|చేయ|వేయ|కావాలి|వండ|ಮಾಡ|ಹಾಕ|ಬೇಕ|ഉണ്ടാക്ക|ഇട|ചേർ|വേണ|বানা|রান্না|দেব|লাগ|બનાવ|નાખ|જોઈ|ਬਣਾ|ਪਾਉ|ਪਾਵਾਂ|ਚਾਹੀਦ|ବନା|ପକା|ଦରକାର/i;
   const EXPIRY = /expir|\bbought\b|एक्सपा|मियाद|காலாவதி|எக்ஸ்ப|గడువు|ఎక్స్|ಅವಧಿ|ಎಕ್ಸ್|കാലാവധി|എക്സ്|মেয়াদ|মেয়াদ|এক্সপা|એક્સપા|મુદત|ਐਕਸ|ਮਿਆਦ|ଏକ୍ସ|ମିଆଦ/i;
   function meant(out) {
     if (!['question', 'open', 'press', 'choose'].includes(out.intent)) return out;
     const said = out.heard, inside = S.view === 'inventory', shelf = out.intent === 'open' && /^inventory/.test(out.place);
-    const kind = EXPIRY.test(said) ? 'dates' : inside || shelf ? Pantry.about(said) : '';
+    const kind = EXPIRY.test(said) ? 'dates' : inside || shelf || !RECIPE.test(said) ? Pantry.about(said) : '';
     if (kind || shelf) Stock.begin();                                        // the first question can come before the inventory was ever opened
+    if (out.intent === 'question' && out.reply && RECIPE.test(said)) return out;      // what to cook from it: the model has the list too
     if (kind && (out.intent !== 'choose' || kind === 'dates')) {
-      const { items, none } = Stock.asked(said, '');
-      if (items.length || none.length || (out.intent !== 'open' && inside)) return { ...out, intent: 'open', place: shelf && out.place !== 'inventory:first' ? out.place : 'inventory', asks: said };
+      let { items, none } = Stock.asked(said, '');
+      if (!items.length && out.item) { const by = Stock.asked(out.item, ''); if (by.items.length) return { ...out, asks: said, named: by.items[0].id }; }      // a word the app does not know, but the model does: "బియ్యం"
+      if (items.length || none.length || (out.intent !== 'open' && inside && !out.reply)) return { ...out, intent: 'open', place: shelf && out.place !== 'inventory:first' ? out.place : 'inventory', asks: said };
     }
+    // "open the milk", in front of the closed cupboard: the milk, and not only its shelf
     const cat = shelf && S.t['cat' + out.place.slice(10)], named = !!cat && said.toLowerCase().includes(cat.toLowerCase());      // "பால் பொருட்கள்" is the shelf, though "பால்" is the milk
+    const one = shelf && !kind && !named && !Barge.asks(said) && !/product|shelf|items|things/i.test(said) ? Stock.asked(said, '').items : [];
+    if (one.length === 1 && out.place !== 'inventory:first') return { ...out, place: 'inventory', asks: said };
+    if (out.asks && out.reply && !named) return { ...out, asks: said, spoken: out.reply };
     return shelf && (!out.asks || named) && out.place !== 'inventory:first' && Barge.asks(said) ? { ...out, asks: '?' } : { ...out, asks: out.asks ? said : '' };      // "what is in the fruits shelf": the shelf was named, and no product
   }
 
   // asks: the words themselves, when somebody asked about their kitchen: "how much curd is left" opens the curd, and not only its shelf
-  async function open(place, ready, said = 0, asks = '') {
+  async function open(place, ready, said = 0, asks = '', named = '', spoken = '') {
     const mine = ++turn; let answer = '';
     if (place === 'down' || place === 'up') {
       if (reels()) return void press(place === 'down' ? '.x-reels .x-down' : '.x-reels .x-up');
@@ -118,13 +123,14 @@ const Steer = (() => {
     if (name === 'inventory' && asks && arg !== 'scan') {
       if (ready) { await Promise.race([ready, new Promise(r => setTimeout(r, MAX_WAIT))]); if (mine !== turn) return; }      // the products are looked up by their names in this language
       const { items, none } = Stock.asked(asks, arg && arg !== 'first' ? arg : ''), open = S.view === 'inventory' && String(S.arg).startsWith('item:') && Stock.get(S.arg.slice(5));
-      if (!items.length && !none.length && open && Pantry.about(asks)) items.push(open);      // "when does it expire", in front of the milk
+      if (!items.length && named && Stock.get(named)) items.push(Stock.get(named));
+      if (!items.length && !none.length && open && (!arg || arg === open.cat) && Pantry.about(asks)) items.push(open);      // "when does it expire", in front of the milk
       items.push(...Stock.asked(asks, '').items.filter(i => items.length && !items.includes(i)).slice(0, 4 - items.length));      // "milk and rice" stand on two shelves
       if (items.length === 1) place = 'inventory:' + (arg = 'item:' + items[0].id);
       const kind = Pantry.about(asks), asked = kind || Barge.asks(asks);
-      answer = asked || items.length > 1 || none.length ? [...items.slice(0, 3).map(i => Pantry.tell(i.id, asks)), ...none.map(n => `${n}: ${S.t.invnot}.`)].join(' ') : '';
-      if (!answer && kind && arg !== 'first') answer = S.t.saynothere;                    // "when does the bread expire", and there is no bread
-      else if (!answer && asked && arg !== 'first') answer = Pantry.list(arg || '');      // "what is in the milk products?"
+      answer = asked || items.length > 1 || none.length ? [...items.slice(0, 3).map(i => Pantry.tell(i.id, asks)), ...none.map(n => S.t.saynone.replace('{x}', () => S.lang === 'en-IN' ? n.toLowerCase() : n))].join(' ') : '';
+      if (!answer && spoken) answer = spoken;                                             // the shelf opens, and the model has read the product from the list
+      if (!answer && asked && arg !== 'first') answer = Pantry.list(arg || '');      // "what is in the milk products?"
     }
     if (name === 'inventory') {
       if (arg && arg !== 'scan' && !(S.screen === 'home' && S.view === 'inventory')) {      // from another page: first the whole cupboard opens, then the shelf that was asked for

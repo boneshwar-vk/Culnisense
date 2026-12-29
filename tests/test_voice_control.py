@@ -87,6 +87,55 @@ class YesOrNo(unittest.TestCase):
         self.assertEqual([got[t] for t in words[-7:]], ["no", "", "", "", "no", "yes", "yes"])
 
 
+class Kitchen(unittest.TestCase):
+    """What is at home is real for the app: it is told the whole list, also at the stove, and answers from it."""
+    LIST = "Milk (பால்): 1 litre left, bought 29 December, use within 3 days\nRice: 2 kg 150 g left, bought 12 December, use within 320 days"
+
+    def test_the_voice_model_gets_the_list(self):
+        for page in ("browse", "cooking"):
+            with patch.object(brain.sv, "chat_json", return_value={"intent": "question", "reply": "Yes, one litre."}) as ask:
+                self.assertEqual(brain.understand("could you tell me about our milk", "en-IN", None, 0, page=page, current="en-IN", kitchen=self.LIST)["reply"], "Yes, one litre.")
+            system, user = ask.call_args[0][:2]
+            self.assertIn("Their kitchen:\nMilk", user)
+            self.assertIn("It is real, complete", system)
+            self.assertTrue(system.rstrip().endswith("}"))                      # the shape of the answer stays last
+
+    def test_the_product_that_was_named(self):
+        lines = "Fresh cream (फ़्रेश क्रीम): 160 ml left\nMilk (दूध): 1 litre left\nCoconut milk: 200 ml left\nOnions (प्याज़): 1 kg left"
+        for text, names in (("चाय के लिए कितना दूध चाहिए", ["Milk (दूध)"]), ("one onion or two", ["Onions (प्याज़)"]), ("घर में प्याज कितना बचा है", ["Onions (प्याज़)"]), ("what can I cook", [])):
+            self.assertEqual([x.split(":")[0] for x in brain.asked_about(text, lines)], names, text)
+
+    def test_nothing_is_said_about_a_kitchen_that_was_not_sent(self):
+        with patch.object(brain.sv, "chat_json", return_value={"intent": "ignore"}) as ask:
+            brain.understand("could you tell me about our milk", "en-IN", None, 0, page="browse", current="en-IN")
+        self.assertNotIn("It is real, complete", ask.call_args[0][0])
+
+    def test_the_product_is_named_for_the_page(self):
+        out = said("బియ్యం ఎంత ఉంది", "te-IN", "inventory:item", model={"intent": "open", "place": "inventory:grains", "dish": "Rice"})
+        self.assertEqual((out["place"], out["item"], out["asks"]), ("inventory:grains", "Rice", True))
+
+    def test_no_text_calls_it_an_example(self):
+        texts = json.loads((config.ROOT / "static" / "strings.json").read_text(encoding="utf-8"))["en"]
+        self.assertEqual([k for k, t in texts.items() if "example" in str(t).lower() and k not in ("invseeex", "invcleared")], [])
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_the_dates_move_with_the_days(self):
+        """Opened a week ago, the milk is still as fresh as on the first day; what the cook added stays, and a cleared kitchen stays empty."""
+        code = """
+const kept = {}, localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: k => { delete kept[k]; } };
+const window = { addEventListener() {}, dispatchEvent() {} }, addEventListener = () => {}, dispatchEvent = () => {}, document = { addEventListener() {} };
+const Real = Date; let shift = 0; globalThis.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + shift); } static now() { return Real.now() + shift; } };
+""" + (config.ROOT / "static" / "stock.js").read_text(encoding="utf-8") + """
+const milk = () => Stock.state(Stock.get('example-milk')).days, out = [];
+Stock.begin(); Stock.add({ name: 'Ragi flour', cat: 'grains', unit: 'g', size: 500 }); out.push(milk());
+shift = 7 * 864e5; out.push(milk()); Stock.begin(); out.push(milk(), Stock.all().filter(i => i.name === 'Ragi flour').length);
+Stock.clear(); shift = 8 * 864e5; Stock.begin(); out.push(Stock.all().length); console.log(JSON.stringify(out));
+"""
+        got = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, timeout=30)
+        self.assertEqual(got.returncode, 0, got.stderr[-600:])
+        self.assertEqual(json.loads(got.stdout), [3, -4, 3, 1, 1])
+
+
 class Page(unittest.TestCase):
     def test_one_switch_and_it_asks_before_deleting(self):
         html, steer = ((config.ROOT / "static" / f).read_text(encoding="utf-8") for f in ("index.html", "steer.js"))

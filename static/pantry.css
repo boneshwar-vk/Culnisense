@@ -72,11 +72,10 @@
 @container page (max-width:639px){.cup{--over:10px;--post:9px;--thick:11px;--zone:52px;--high:clamp(108px,(100dvh - 530px)/3,120px)}.cup.rack{--high:clamp(66px,(100dvh - 404px)/3 - 81px,120px);--u:calc(var(--high)/316)}
 .bay .plate{position:static;align-self:stretch;display:block;align-content:center;width:calc(100% - 4px);margin:-4px 2px 8px;padding:4px 2px 5px}.bay .plate>b{display:inline;font-size:16px;line-height:1.15}.bay-more{display:contents}.bay-many{white-space:nowrap}.bay-many:not(:has(.bay-unit)){display:block}.bay-many:has(.bay-unit)::before{content:"("}.bay-many:has(.bay-unit)::after{content:")"}.bay .plate>b,.bay-many{position:relative;z-index:3}.bay-unit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .shelf-row{--wl:3px;--wr:3px}.thing-brand{display:block;margin:0;line-height:1.15}.thing .plate{width:calc(100% - 8px);margin-inline:4px;padding-inline:2px}#v-inventory .plate>.thing-warn{line-height:max(1.15,var(--lh))}.thing-name>.pt-sign{width:19px;vertical-align:-4px}
-#v-inventory .pt-example{gap:0 8px;padding:0 6px;font-size:16px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .pt-example>p{padding-top:8px}
+#v-inventory .pt-example{gap:0 8px;padding:0 6px;font-size:16px}
 :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .bay .plate{padding-inline:1px}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .bay .plate>b{font-size:clamp(14px,3.95cqw,16px);line-height:1.25}
 :root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .thing .plate{width:calc(100% - 4px);margin-inline:2px;padding-inline:0}:root:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)) .thing .pt-name{font-size:clamp(13.8px,3.85cqw,16px);letter-spacing:-.01em}#v-inventory .plate>.thing-warn:is(:lang(ta),:lang(ml),:lang(kn),:lang(te)){font-size:clamp(13.4px,4.1cqw,16px)}      /* these words are long, and letters and signs must not be parted */
 .pt-top>.pt-ways{flex-wrap:nowrap}.pt-top>.pt-ways>*{flex:0 1 auto;min-width:min-content}.pt-top>.pt-ways>.quiet{flex-shrink:4}.pt-top>.pt-ways>.soft{padding-inline:16px}.pt-say:not(.none){padding-bottom:6px}}
-@container page (max-width:339px){.pt-example>p{padding-top:8px}}
 /* a low screen: the whole cupboard is still seen in one look */
 @media (max-height:800px){@container page (min-width:640px){.cup{--over:12px}.cup.rack{--zone:58px;--high:clamp(84px,(100dvh - 254px - var(--over))/3 - var(--thick) - var(--zone),110px)}}}
 
