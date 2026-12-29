@@ -6,7 +6,7 @@ from collections import deque
 import hashlib, json, threading, time, uuid
 import httpx
 from functools import lru_cache
-from . import colloquial, config, foods, meter, notes, places, sarvam_api as sv, store, trace
+from . import amounts, colloquial, config, foods, meter, notes, places, sarvam_api as sv, store, trace
 from .prompts import load
 
 LANG_NAMES = {"kn-IN": "Kannada", "ta-IN": "Tamil", "hi-IN": "Hindi", "en-IN": "English", "te-IN": "Telugu",
@@ -408,8 +408,9 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
         home += f"Recipe of {called}, for {r.get('serves') or 2}: {'; '.join(r['ingredients'])}\n"
     if asked := asked_about(text, kitchen):
         home += "They ask about: " + " / ".join(asked) + "\n"
+    line = amounts.asked(text, recipe, lang) if recipe and recipe.get("steps") else ""      # for the sugar the voice model gave the amount of the milk
     bare = []                                        # asked once more first: a bare sentence does not say if it was an order, or only the TV
-    out = sv.chat_json(listening(free, bool(home)), home + situation(recipe, step, lang, eyes, text, talk, pan=pan) + (f"Page now: {page}\n" + ("Buttons now: " + "; ".join(f"{n} {b}" for n, b in enumerate(buttons, 1)) + "\n" if buttons else "") if free else "") + f"User said: {text}\nAnswer with the JSON object only.",
+    out = sv.chat_json(listening(free, bool(home)), home + situation(recipe, step, lang, eyes, text, talk, pan=pan) + (f"They ask how much of this goes in. The recipe says: {line}\n" if line else "") + (f"Page now: {page}\n" + ("Buttons now: " + "; ".join(f"{n} {b}" for n, b in enumerate(buttons, 1)) + "\n" if buttons else "") if free else "") + f"User said: {text}\nAnswer with the JSON object only.",
                        plain=lambda t: bare.append(t) or ({"intent": "question", "reply": said} if len(bare) > 1 and (said := spoken(t, lang)) else None))
     intent, dish, reply = (v if isinstance(v := out.get(k), str) else "" for k in ("intent", "dish", "reply"))
     intent = intent.strip().lower()
@@ -429,6 +430,10 @@ def understand(text: str, lang: str, recipe: dict | None, step: int, eyes: str =
     trace.add("App decision", "intent router", f'heard: "{text}"', f"intent: {intent}" + (f", dish: {dish}" if dish else ""))
     if intent == "question" and reply and lang != "en-IN":
         reply = in_script_or_translated(reply, lang)
+    if line and intent == "question" and reply and (sure := amounts.right(reply, line, lang, talk)) != reply:
+        trace.add("App decision", "the recipe has the last word on amounts", f"the voice model said: {reply}", f"read out: {sure}")
+        reply = sure
+    reply = re.sub(r"\bEyes (பாத்தா|பார்த்தா|படி|says? (that )?|sees? (that )?)[ ,]*", "", reply)      # the label from its prompt
     if stove and re.match(r"Eyes, \d+ seconds ago:", eyes):      # it sees the pan well
         reply = colloquial.no_watching(reply, lang)
     return {"intent": intent, "dish": dish, "reply": reply if intent == "question" else ""}
