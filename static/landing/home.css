@@ -81,6 +81,7 @@ section{padding-block:clamp(44px,7vw,92px)}
 /* ---- the parts below ---- */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,76px);align-items:center}
 .two p{margin-top:18px;color:var(--mist);max-width:34em;text-wrap:pretty}
+.two .by{white-space:nowrap}.two .by b{color:var(--ink);font-size:1.22em;font-weight:700;line-height:1}
 .two .go{margin-top:28px}
 #how h3{margin-top:14px;font-size:clamp(20px,1.7vw,25px);font-weight:600;line-height:1.3}
 #how h3+p{margin-top:10px}
