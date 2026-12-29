@@ -275,13 +275,16 @@ def eyes_line(seen: str, sure: str, age: int = 0) -> str:
     return f"Eyes, {age} seconds ago{'' if sure == 'high' else ', not sure'}: {' '.join(seen.split())[:400]}" if seen else ""
 
 
+ORDER = re.compile(r"^\W*(can you |please )?(open|show|go to)\W*\w{3,}", re.I)
+
+
 def converse(text: str, tag: str | None, confidence: float | None, current: str, recipe: dict | None, step: int,
              eyes: str = "", talk: str = "", page: str = "", pan: str = "", buttons: list[str] | None = None, kitchen: str = "") -> dict:
     """What the user wants, and the language to answer in. current is the language of the conversation so far."""
     lang, detected = spoken_language(tag, confidence, current)
     out = understand(text, lang, recipe, step, eyes, talk, page, current, pan, buttons, kitchen)
-    # "inventory, please" and "go back" are said in every language
-    short = out["intent"] == "open" and (":" not in out["place"] and out["place"] not in places.PAGES or len(places.plain(text)) < 3 and not places.INDIC.search(text))
+    # "inventory, please" and "go back" are said in every language. "Open the inventory" is English, and brings the page back to it
+    short = out["intent"] == "open" and (":" not in out["place"] and out["place"] not in places.PAGES or len(places.plain(text)) < 3 and not ORDER.search(text) and not places.INDIC.search(text))
     if out["intent"] not in CONTENT or short:
         if lang != current:
             trace.add("App decision", "language router", f'"{text}" is a command, tagged {lang}', f"language stays: {current}")

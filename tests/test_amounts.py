@@ -52,6 +52,17 @@ class Amounts(unittest.TestCase):
         for key in ("chef", "tapdish", "how2", "how3", "begin"):
             self.assertIn(f'data-t="{key}">{en[key]}</span>', page)
 
+    def test_english_words_bring_an_english_page_back(self):
+        for text, detected in (("Open inventory.", True), ("Open TheInventory.", True), ("Open the inventory.", True), ("Inventory, please.", False), ("Go back.", False), ("Next.", False)):
+            out = brain.converse(text, "en-IN", 1, "ta-IN", None, 0, page="home")
+            self.assertEqual((out["lang"], out["detected"]), ("en-IN" if detected else "ta-IN", detected), text)
+
+    def test_every_visit_begins_in_english(self):
+        app = (pathlib.Path(amounts.__file__).parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn("navigator.language", app)
+        self.assertNotIn("localStorage.setItem('culnisense.lang'", app)
+        self.assertIn("type === 'reload'", app)
+
 
 if __name__ == "__main__":
     unittest.main()

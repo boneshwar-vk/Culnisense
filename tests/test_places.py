@@ -133,10 +133,10 @@ class Understanding(unittest.TestCase):
             answer = c.get(path)
             self.assertEqual((answer.status_code, answer.headers.get("cache-control")), (200, "no-cache"), path)
 
-    def test_no_model_call_and_no_change_of_language_for_two_words(self):
+    def test_an_order_needs_no_model_call_and_brings_its_language(self):
         with mock.patch.object(brain.sv, "chat_json", side_effect=AssertionError("no model needed")):
             out = brain.converse("open inventory", "en-IN", 0.99, "ta-IN", None, 0, page="browse")
-            self.assertEqual((out["intent"], out["place"], out["lang"]), ("open", "inventory", "ta-IN"))
+            self.assertEqual((out["intent"], out["place"], out["lang"]), ("open", "inventory", "en-IN"))      # English is what the page goes back to
             out = brain.converse("इन्वेंटरी खोलो", "hi-IN", 0.99, "en-IN", None, 0, page="browse")
             self.assertEqual((out["place"], out["lang"], out["detected"]), ("inventory", "hi-IN", True))
 

@@ -383,7 +383,7 @@ async function loadLanguage(code) {
     return;
   }
   if (S.want !== code) return;          // the user has changed language again
-  try { localStorage.setItem('culnisense.lang', code); } catch {}
+  try { sessionStorage.setItem('culnisense.lang', code); } catch {}
   S.lang = code; S.t = strings; document.documentElement.lang = code.slice(0, 2).replace('od', 'or');       // Odia is "od" for the voice, "or" for a browser
   $('tip').textContent = ''; notice(''); painted = ''; showHeard(); setMic(); showSight();
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = S.t[el.dataset.t] || el.textContent);
@@ -987,9 +987,8 @@ const booted = (async () => {
   const cfg = S.cfg;
   Media = await fetch('/static/media.json').then(r => r.json()).catch(() => ({}));
   layout(); setView('browse');
-  // The language of the last visit, so that a dish on the stove goes on in it after a reload. The next words can change it as always.
-  let tongue; try { tongue = localStorage.getItem('culnisense.lang'); } catch {}
-  tongue ||= (navigator.language || '').slice(0, 2).toLowerCase().replace(/^or$/, 'od') + '-IN';      // the first visit: the language of the phone
+  // Every visit begins in English, and the first words in another language change it. Only a page that is loaded again goes on as it was, so that a dish on the stove does.
+  let tongue = ''; try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') tongue = sessionStorage.getItem('culnisense.lang') || ''; localStorage.removeItem('culnisense.lang'); } catch {}
   if (/^(hi|mr|ta|te|kn|ml|bn|gu|pa|od)-IN$/.test(tongue)) S.lang = tongue;
   while (!S.t.what) { await setLanguage(S.lang); if (!S.t.what) await pause(); }
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');
