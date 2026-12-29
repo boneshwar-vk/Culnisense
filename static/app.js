@@ -970,16 +970,26 @@ $('begin').onclick = async () => {
   awake(); document.addEventListener('visibilitychange', awake);       // the phone drops it whenever the app is hidden
   await booted; if (deaf) notice(S.t.nomic);
   const link = new URLSearchParams(location.search), asked = decodeURIComponent(location.pathname.split('/')[2] || '') || link.get('dish'), page = link.get('open');      // a shared link opens its dish; the menu of the home page opens a page
-  const was = Way.resume();                          // after a reload: where the cook was
+  const go = S.go, was = !go && Way.resume();                          // after a reload: where the cook was
   if (!was && ['search', 'saved', 'inventory', 'profile'].includes(page)) view(page);
   // That it cannot smell gas is said once on every device; it always stands on the page with the camera.
   let known = false; try { known = !!localStorage.getItem('culnisense.safety'); } catch {}
   const greet = (...keys) => say(keys.map(k => S.t[k]).join('\n'), { logged: true }).then(() => { const text = S.saying; if (!known) setTimeout(() => { if (S.saying === text) try { localStorage.setItem('culnisense.safety', '1'); } catch {} }, 6000); }), first = known ? [] : ['safety'];      // not if it was cut off
-  if (!was && asked) openRecipe(asked, null, { interrupt: false, after: !known && Promise.race([greet('safety'), new Promise(r => setTimeout(r, 4000))]) });
+  if (go && go.place) { if (!known) greet('safety'); Steer.open(go.place, null, 0, go.heard || ''); }      // said on the home page (landing/listen.js)
+  else if (!was && asked) openRecipe(asked, null, { interrupt: false, ...(go ? { aloud: true } : {}), after: !known && Promise.race([greet('safety'), new Promise(r => setTimeout(r, 4000))]) });
   else if (was) { if (!known) greet('safety'); }
   else greet(...(Voice.listening ? [...first, 'say'] : ['chef', ...first]));      // by touch the chef says hello, and asks for nothing
 };
 
+// Who comes from the home page by voice has tapped already. Where the browser lets this page speak without another tap (Chrome, and Safari once it may listen), the start page goes by itself.
+try { const said = JSON.parse(sessionStorage.getItem('culnisense.go')); sessionStorage.removeItem('culnisense.go'); if (said && Date.now() - said.at < 20000) S.go = said; } catch {}
+if (S.go) (async () => {
+  let ears, test; try {
+    ears = await navigator.mediaDevices.getUserMedia({ audio: true }); test = new (window.AudioContext || window.webkitAudioContext)();
+    await Promise.race([test.resume(), new Promise(r => setTimeout(r, 800))]); if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));      // the ears come after this file
+    if (test.state === 'running' && !S.begun) $('begin').click();
+  } catch {} finally { test?.close().catch(() => {}); setTimeout(() => ears?.getTracks().forEach(t => t.stop()), 4000); }
+})();
 $('app').inert = !$('begin').hidden;                   // behind the start page nothing can be reached
 const booted = (async () => {
   const pause = () => { $('begin').querySelector('.lead').textContent = 'Waiting for the server…'; return new Promise(r => setTimeout(r, 3000)); };
@@ -988,7 +998,7 @@ const booted = (async () => {
   Media = await fetch('/static/media.json').then(r => r.json()).catch(() => ({}));
   layout(); setView('browse');
   // Every visit begins in English, and the first words in another language change it. Only a page that is loaded again goes on as it was, so that a dish on the stove does.
-  let tongue = ''; try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') tongue = sessionStorage.getItem('culnisense.lang') || ''; localStorage.removeItem('culnisense.lang'); } catch {}
+  let tongue = S.go ? S.go.lang : ''; try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') tongue = sessionStorage.getItem('culnisense.lang') || ''; localStorage.removeItem('culnisense.lang'); } catch {}
   if (/^(hi|mr|ta|te|kn|ml|bn|gu|pa|od)-IN$/.test(tongue)) S.lang = tongue;
   while (!S.t.what) { await setLanguage(S.lang); if (!S.t.what) await pause(); }
   if (!cfg.ready) notice(S.t.nokey || 'Add SARVAM_API_KEY to .env and restart.');

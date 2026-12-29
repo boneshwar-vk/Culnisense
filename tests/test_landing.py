@@ -31,6 +31,12 @@ class Landing(unittest.TestCase):
         self.assertIn('<a id="voice" href="/app"', HOME.split("</header>")[0])
         key = "'culnisense.voice'"                                              # both pages write it the same way
         self.assertIn(f"sessionStorage.setItem({key}, 'on')", (HERE / "home.js").read_text(encoding="utf-8"))
+        listen = (HERE / "listen.js").read_text(encoding="utf-8")                 # with a microphone it stays on this page
+        self.assertIn(f"sessionStorage.setItem({key}, 'on')", listen)
+        self.assertIn("sw.removeAttribute('href')", listen)
+        self.assertLess(HOME.index("/static/audio.js"), HOME.index("/static/landing/listen.js"))
+        app = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("'culnisense.go'", listen); self.assertIn("'culnisense.go'", app)
         self.assertIn(f"KEY = {key}", (ROOT / "static" / "steer.js").read_text(encoding="utf-8"))
 
     def test_home_has_six_kitchens_and_the_makers(self):

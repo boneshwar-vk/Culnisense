@@ -12,7 +12,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && !wide.matches && isOpen()) set(false); });
   wide.addEventListener('change', () => { root.classList.remove('menu'); told(); });
   $('menu').addEventListener('click', e => { if (e.target.closest('a[href^="#"]') && !wide.matches) set(false, false); });
-  $('voice').addEventListener('click', () => { try { sessionStorage.setItem('culnisense.voice', 'on'); } catch (_) {} });      // Ears in steer.js reads it when the app starts
+  $('voice').addEventListener('click', e => { if (e.currentTarget.hasAttribute('href')) try { sessionStorage.setItem('culnisense.voice', 'on'); } catch (_) {} });      // only where this page cannot listen (listen.js): Ears in steer.js reads it when the app starts
   told();
   // the menu shows which part is being read; what is out of sight does not move
   const links = [...document.querySelectorAll('#menu a[href^="#"]')];
