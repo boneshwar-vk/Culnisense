@@ -322,16 +322,19 @@ function go(button, act) {
 }
 
 // ---- the last two things said, and the whole conversation ----
+let aged;                                            // after a while it is no news any more: on a phone at the stove it goes away (stove.css)
 function showLast() {
   const chat = S.recipe && Records.current, lines = chat ? chat.lines : [], read = lines.findIndex(l => l.who === 'app');
   // On the recipe page it waits until the cook has said something there: before that it would only repeat the ingredients.
   // At the stove it is the last thing the cook said and the last thing the app said, in the order they were said.
   const two = S.screen === 'confirm' && (read < 0 || !lines.slice(read).some(l => l.who === 'you')) ? [] : !atStove() ? lines.slice(-2)
     : ['you', 'app'].map(who => lines.findLast(l => l.who === who)).filter(Boolean).sort((a, b) => lines.lastIndexOf(a) - lines.lastIndexOf(b));
-  $('last').hidden = !two.length;
+  const told = atStove() ? lines.findLastIndex(l => l.who === 'app' && l.text.includes(`${S.t.step} ${S.step + 1}.`)) : -1;      // the step stands above in large letters, and what came before it is over (stove.css)
+  $('last').hidden = !two.length; $('last').classList.remove('old'); clearTimeout(aged); aged = setTimeout(() => $('last').classList.add('old'), 12000);
   ['last1', 'last2'].forEach((id, n) => {
     const line = two[n - 2 + two.length]; $(id).hidden = !line; if (!line) return;
-    $(id).dataset.who = line.who; $(id).firstChild.textContent = line.who === 'you' ? S.t.you : 'Culnisense'; $(id).lastChild.textContent = line.text;
+    $(id).dataset.who = line.who; $(id).classList.toggle('step', lines.lastIndexOf(line) <= told);
+    $(id).firstChild.textContent = line.who === 'you' ? S.t.you : 'Culnisense'; $(id).lastChild.textContent = line.text;
   });
 }
 function openTalk() {
@@ -348,6 +351,7 @@ function openTalk() {
   shutter.focus({ preventScroll: true });
 }
 function closeTalk() { if (!$('talk').hidden) { giveBack($('talk'), $('whole')); $('talk').hidden = true; $('talk').replaceChildren(); } }
+$('sees').onclick = () => atStove() && openTalk();      // on a phone the last words go away, and this line stands in their place
 addEventListener('c-record', () => { showLast(); showHeard(); if (!$('talk').hidden && S.recipe) moreTalk(); });
 function moreTalk() {                                // only the lines change: the focus and the reader's place stay
   const body = $('talk').querySelector('.lines'); if (!body || !Records.current) return;
@@ -611,13 +615,21 @@ function showJust(text = '', kind = '') {
 // What to look for (#cue) goes before a step becomes too small to read; a tap on the step shows it then.
 const FITS = [[1.7, .3], [1.5, .3], [1.35, .32], [1.2, .34], [1.1, .36], [1, .4], [.92, .44], [1, .4, 1], [.92, .47, 1], [.85, .55, 1], [.78, .64, 1], [.72, 1, 1], [.85, 1, 2], [.72, 1, 2]];      // the last two: a very small window, without the ingredients
 function fit() {
-  const box = $('words'), text = $('cooking'), mid = $('mid'); if (S.screen !== 'cooking' || !box.clientHeight) return;
+  const box = $('words'), text = $('cooking'), mid = $('mid'); if (S.screen !== 'cooking') return;
+  if (getComputedStyle(box).display === 'contents') return fitSheet(mid);
+  if (!box.clientHeight) return;
   const edges = (list, side) => [...list].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect()[side]);
   const fits = most => { if (S.finished) return box.scrollHeight <= box.clientHeight + 1;
     return Math.max(...edges(text.children, 'bottom')) - Math.min(...edges(text.children, 'top')) <= box.clientHeight * most && text.scrollHeight <= text.clientHeight + 1 && row.scrollHeight <= row.clientHeight + 1; };
   const row = $('adding'); row.classList.remove('over'); mid.classList.remove('bare');
   mid.style.setProperty('--above', Math.max(44, ...edges([...$('status').children, $('camon')], 'bottom').map(y => y - box.getBoundingClientRect().top + ($('just').matches('.rise') ? 6 : 0))) + 'px');      // the lines above stay free
   for (const [f, most, tight] of FITS) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); mid.classList.toggle('bare', tight > 1 && $('askbox').dataset.kind !== 'what'); if (fits(most)) return; }
+  row.classList.toggle('over', row.scrollHeight > row.clientHeight + 1);
+}
+// On an upright phone the words stand below the camera (stove.css): as large as they can be while the camera keeps most of the screen
+function fitSheet(mid) {
+  const row = $('adding'); row.classList.remove('over'); mid.classList.remove('bare');
+  for (const [f, tight] of [[1.3], [1.15], [1], [.88], [1, 1], [.88, 1], [.76, 1]]) { mid.style.setProperty('--fit', f); mid.classList.toggle('tight', !!tight); mid.classList.toggle('least', f < .8); if ($('pic').clientHeight - 24 >= mid.clientHeight * .6) return; }
   row.classList.toggle('over', row.scrollHeight > row.clientHeight + 1);
 }
 // A long step covers the pan. Six seconds after it was read aloud two lines of it stay; a tap, "repeat" and a question bring all of it back.
@@ -636,12 +648,15 @@ let fitting; const refit = () => { cancelAnimationFrame(fitting); fitting = requ
 new MutationObserver(refit).observe($('words'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 { let was = ''; new ResizeObserver(() => { const now = $('mid').clientWidth + '|' + $('mid').clientHeight; if (now !== was) { was = now; refit(); } }).observe($('mid')); }
 addEventListener('c-screen', refit); document.fonts?.addEventListener?.('loadingdone', refit);
+// How much of the time of this step is over, on its piece of the line above the step
+function stepTime() { const m = S.recipe && S.recipe.steps[S.step]?.minutes; $('steps').children[S.step]?.style.setProperty('--at', m ? Math.min(1, S.cooked / (m * 60000)).toFixed(3) : 0); }
 function renderStep() {
   tell('step');
   if (S.finished) { $('now').textContent = S.t.done; return; }
   const mins = Math.round(S.recipe.steps[S.step].minutes || 0);
   $('stepno').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`; $('stepmin').textContent = mins ? (S.t.about || '').replace(/\p{Nd}+/u, mins) : '';
   $('now').textContent = S.recipe.steps[S.step].say;
+  $('steps').replaceChildren(...S.recipe.steps.map((_, i) => el('i', i < S.step ? 'past' : ''))); stepTime();
   $('warnstep').textContent = `${S.t.step} ${S.step + 1} / ${S.recipe.steps.length}`;
   $('cuetext').textContent = S.recipe.steps[S.step].cue || ''; $('cue').hidden = !S.recipe.steps[S.step].cue;
 }
@@ -732,7 +747,7 @@ async function watch() {                             // one check at a time, so 
   if (!cooking) return;
   const step = S.recipe.steps[S.step];
   if (step.minutes && !S.timedUp && S.cooked > step.minutes * 60000) { S.timedUp = true; showJust(); }       // on the screen only: aloud it is a question (chef.js)
-  Added.time(); fold();
+  stepTime(); Added.time(); fold();
   if (S.busy || now < S.eased || now - S.looked < Added.gap()) return;
   const frame = grab();
   if (frame) return check(frame);

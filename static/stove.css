@@ -1,0 +1,60 @@
+/* At the stove, on a phone held upright: the camera fills the screen from edge to edge, and nothing but what it sees is written on it. All words and buttons
+   stand on one sheet below. The boxes around them (main, #plate, #words, #status) step aside, so that each part has a row of its own and none can lie on another:
+   the camera takes whatever is left. No row is measured in cqh, which Safari keeps from before its toolbar moved. */
+@media (max-width:559px) and (min-height:481px){
+  body.stove #mid{--pad:18px;grid-template:"top" auto "cam" minmax(0,1fr) "prog" auto "cook" auto "acts" auto/minmax(0,1fr)}
+  .stove :is(main,#plate,#words,#status){display:contents}
+  .stove .top{z-index:4;padding-bottom:14px;background:linear-gradient(color-mix(in srgb,var(--ground) 82%,transparent) 55%,transparent)}
+  .stove #pic{position:relative;inset:auto;grid-area:1/1/3/2;margin-bottom:-24px;border-radius:0;box-shadow:none}
+  .stove #camon{inset:auto auto 40px 16px}
+
+  /* on the camera: only what it sees, or what cannot wait */
+  .stove :is(#sees,#just,#demotag){grid-area:cam;z-index:2;align-self:end;justify-self:start;max-width:calc(100% - 2*var(--pad));margin:0 var(--pad) 38px;padding:8px 14px;border-radius:18px;font-size:max(16px,17px*var(--k));line-height:1.3;color:var(--ink);background:color-mix(in srgb,var(--ground) 84%,transparent)}
+  .stove #sees{padding-inline-start:32px;pointer-events:auto;cursor:pointer}
+  .stove #sees::before{inset-inline-start:14px;top:calc(8px + .65em - 4px)}
+  .stove #just.up{display:none}                      /* the full line above the step says it */
+  .stove #demotag{align-self:start;margin-block:0}
+  .stove #just.rise{margin:0 var(--pad) 40px;padding:14px 18px;border-radius:24px;font-size:max(20px,27px*var(--k));color:var(--hero-ink);background:var(--hero)}
+  .stove #notice{margin:0 var(--pad)}
+
+  /* the sheet */
+  .stove .prog{grid-area:prog;z-index:2;justify-content:space-between;gap:6px 12px;padding:14px var(--pad) 0;border-radius:24px 24px 0 0;font-size:max(15px,16px*var(--k));line-height:1.3;color:var(--mist);background:var(--ground)}
+  .stove #stepno{color:var(--ink)}
+  .stove #steps{display:flex;gap:6px;flex:0 0 100%;order:-1}
+  .stove #cooking{grid-area:cook;z-index:2;position:static;max-height:46dvh;padding:6px var(--pad) 0;gap:4px;background:var(--ground)}
+  .stove:not(.asking) .brief #now{font-size:max(20px,25px*var(--k))}      /* the two lines that stay of a long step are read from the other side of the stove */
+  .stove #cooking #adding{margin:2px 0 0;gap:8px}
+  .stove #adding button{min-height:44px;padding:4px 14px 4px 12px;border-radius:22px;background:var(--slab)}
+  .stove #adding button:last-child{padding-inline-end:14px}
+  .stove #cue{color:var(--mist)}.stove #cuetext{color:var(--ink)}
+  /* one row for the thumb: the voice, Stop, again, next */
+  .stove #acts{grid-area:acts;z-index:4;margin:0;padding:12px var(--pad) calc(14px + env(safe-area-inset-bottom)) calc(var(--pad) + 72px);gap:8px;background:var(--ground)}
+  .stove #acts .soft{min-height:58px;border-radius:29px}
+  .stove #acts #stop{flex:1 1 0;margin:0}
+  .stove #acts :is(#repeat,#next){flex:0 0 58px;width:58px}
+  .stove #hearbar{grid-area:acts;z-index:5;align-self:start;justify-self:start;min-height:0;margin:0;padding:12px 0 0 var(--pad)}
+  .stove #hearbar .wave{width:64px;height:58px;border-radius:29px}
+  .stove #hearbar>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}      /* the button shows it by its look. This is for a screen reader */
+
+  /* what was just said, like a subtitle, in the place of what the camera sees. It goes by itself, and the camera never changes its size for it */
+  .stove #last{grid-area:cam;z-index:2;align-self:end;justify-self:start;max-width:calc(100% - 2*var(--pad));margin:0 var(--pad) 38px;padding:10px 16px;border-radius:18px;background:color-mix(in srgb,var(--ground) 90%,transparent)}
+  .stove #last.old,.stove #last p.step,.stove #last #last1:has(+#last2:not(.step,[hidden])),.stove #last:not(:has(p:not(.step,[hidden]))),.stove:has(#just:not([hidden],.up)) #last{display:none}
+  .stove #mid:has(#last:not(.old,[hidden]) p:not(.step,[hidden])) #sees{display:none}
+  .stove #last p span{-webkit-line-clamp:3!important}
+  .stove #last p[data-who=you]{width:auto;max-width:none;margin:0;padding:0;border-radius:0;background:none}
+  .stove #last p[data-who=you] span::before{content:"“"}.stove #last p[data-who=you] span::after{content:"”"}
+
+  .stove #talk{inset:0 0 calc(84px + env(safe-area-inset-bottom));padding-block:62px 12px}
+  .stove #warn{z-index:3;min-height:58%;padding:22px var(--pad) calc(100px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+  body.stove.warned :is(#acts,#hearbar){background:none}
+  body.stove.warned #mid::after{content:none}.stove.warned #pic{border-radius:0!important}
+  .stove.warned .top{--ink:var(--hero);--mist:var(--hero);color:var(--hero);background:linear-gradient(color-mix(in srgb,var(--hero-ink) 82%,transparent) 55%,transparent)}
+  .stove.nocam #just{margin-top:0}
+}
+@media not ((max-width:559px) and (min-height:481px)){#steps{display:none}}
+body:not(.stove) #steps{display:none}
+/* one piece for each step. The one now fills up as its time goes by; full means that the time is over, not that it is done */
+#steps i{position:relative;flex:1;height:5px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--frost) 45%,transparent)}
+#steps i::before{content:"";position:absolute;inset:0;border-radius:3px;background:var(--hero);transform:scaleX(var(--at,0));transform-origin:0 50%;transition:transform 1s linear}
+#steps .past{--at:1}
+:dir(rtl) #steps i::before{transform-origin:100% 50%}
