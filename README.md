@@ -7,7 +7,7 @@
 **Try it: https://culnisense.onrender.com** (no sign-in needed). No stove? Open the [app](https://culnisense.onrender.com/app) and tap
 **No stove? Try it on a sample video of tea**. The free server can take a minute to wake.
 
-**[Watch the explainer, 1:07](docs/culnisense-explainer.mp4)**
+**[Watch the demo on YouTube, 5:00](https://www.youtube.com/watch?v=YbUgWSBQidA)**, or the [short explainer, 1:07](docs/culnisense-explainer.mp4)
 
 **Open source** under the [MIT licence](LICENSE): read it, use it, change it, run your own.
 
@@ -45,7 +45,7 @@ With a real stove: say **"tea"** and point the camera at the pan.
 | **Says when it is not sure** | Only a sure "done", twice in a row, moves you on. Otherwise it asks you to stir or look |
 | **Warns you** | Speaks up at once if it sees a boil-over, heavy smoke or flames in the pan, in your language or, if translation fails, in English |
 | **Any Indian language, no setting** | Speak Tamil, and it answers in Tamil, and every dish, step and button changes with it. The words for ten languages ship with the app. "Next" or "okay" never switch the language |
-| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait". "Open the inventory", "South Indian food" or "go back" turns the pages too. The app starts by touch, and speaks as your chef; the **Voice control** switch in the inventory, or a tap on the signal, turns the microphone on for the whole app |
+| **Hands-free** | No button to hold, so it works with messy hands and with low vision. Interrupt it with "stop" or "wait". "Open the inventory", "South Indian food" or "go back" turns the pages too. The app starts by touch, and speaks as your chef; the **Voice control** switch at the top of every page, or a tap on the signal, turns the microphone on for the whole app |
 | **Your own recipes** | Type, paste, speak, or upload a PDF or photo. It becomes a dish with steps |
 | **Knows your kitchen** | **Inventory** is a kitchen cupboard with nine shelves: masalas, dals, milk products, vegetables and more. Open one and its doors swing shut and open again with what is on that shelf, how much is left and until when. A red sign means expired, a yellow one means use it soon. Photograph a pack, front, back and nutrition table, check what was read, and it keeps the amount, the made date, the expiry and the table. Every dish you finish is taken off, and it says about how long the rest will last. It opens with an example kitchen; what you add stays in your browser |
 | **Remembers** | Every dish keeps its entire conversation, and an unfinished one can be continued. Kept in your browser only |
@@ -77,7 +77,8 @@ flowchart LR
 
 **The eyes never talk, and the voice never judges the pan.** The vision model only reports what it sees and how sure it is.
 Plain rules in [`app/brain.py`](app/brain.py) decide whether to move on, and Prism can veto a "done". Sarvam 105B is told what
-the eyes saw and speaks like a friend cooking beside you. The words for the next step are made while you are still on the
+the eyes saw and speaks like a friend cooking beside you. The recipe has the last word on amounts: an answer that names another amount is
+not read out, the line of the recipe is ([`app/amounts.py`](app/amounts.py)). The words for the next step are made while you are still on the
 current one, so there is no wait.
 
 ## Sarvam products used
@@ -136,6 +137,7 @@ Open http://localhost:8000/app and tap once (http://localhost:8000 is the home p
 | `python -m scripts.eval_live` | Measures the deployed app: the camera on the sample video, 10 languages, speed |
 | `bash scripts/mac_benchmark.sh` | Compares four open vision models with today's, on a Mac ([details](benchmark_vision.md)) |
 | `python -m scripts.small_pictures` | Makes the small copies of the dish pictures for the tiles, after a picture has changed |
+| `python scripts/landing_film.py <folder>` | Joins new voices for the film on the home page, one WAV for each line. Needs ffmpeg and numpy |
 | `python -m scripts.translate_all` | Translates what is new or changed in the screens and recipes into `app/translations.json` |
 
 ## Using it by voice
@@ -148,18 +150,22 @@ it ignores its own voice.
 Indian food", "open saved", "scroll down", "go back". Plain orders like these are recognised on the server without a model call
 ([`app/places.py`](app/places.py)), also by the names on the labels in the cook's language; anything put differently goes to the
 voice model. The app starts by touch: the microphone
-is asked for only when the cook turns on **Voice control** in the inventory or taps the signal at the foot of the page. It stays on for that visit.
+is asked for only when the cook turns on **Voice control** at the top of any page or taps the signal at the foot of it. It stays on for that visit.
+The home page listens too: it scrolls to its parts and answers questions there, and a dish or the inventory opens the app, which goes on
+with what was said ([`listen.js`](static/landing/listen.js)).
 
 Short forms are written on the screen and said in full: "2 tbsp" is heard as "2 tablespoons" ([`app/spoken.py`](app/spoken.py)).
 
 ## How the language is chosen
 
-There is no language setting. Each thing the cook says decides the language of the answer:
+There is no language setting. Every visit begins in English, and from then on each thing the cook says decides the language of the answer:
 
 1. **Saaras** gets the audio with `language_code="unknown"` and returns the words, a language tag such as `ta-IN`, and a confidence.
 2. **The router** (`brain.spoken_language`) accepts the tag, or keeps the conversation's language when there is no tag, the
    confidence is low, or Bulbul has no voice for it.
 3. **Commands and fillers never change the language.** "Next" in a Marathi conversation stays Marathi. This goes by meaning, not a word list.
+   While cooking, one question in another language is answered in that language and the steps keep theirs; three such sentences in a row change the steps too, and so
+   does the first one of somebody who has not spoken the language of the page yet.
 4. **Sarvam 105B** answers in that language, and **Bulbul** speaks it. Screens and steps follow through Sarvam Translate.
 
 Choosing the language adds no model call: the tag comes back with the transcript. The texts of the app and the 49 recipes are in
@@ -177,7 +183,8 @@ translated while you wait. Speakers are welcome to correct a line there.
 Plain HTML, CSS and JavaScript, no build step. `static/app.js` holds cooking and voice; `home.js`,
 `new.js`, `left.js`, `side.js`, `explore.js` (search), `pantry.js`, `reviews.js` and `credits.js` hold the pages and panels around it; `steer.js` opens them by voice; `records.js`
 keeps the history and `stock.js` the kitchen inventory in the browser. The home page and the seven dish pages are in
-`static/landing/`; their words are in `dishes.json`.
+`static/landing/`; their words are in `dishes.json`. The 30-second film under "How it works" cooks paneer butter masala in English, Kannada,
+Tamil, Telugu, Hindi and Bengali. The page draws it live in time with the voices, which are Bulbul v4 Flash.
 
 **Pictures and videos** are listed in `static/media.json`, by dish id: `image`; `focus` (the point that must stay in the frame); `cutout` (a see-through picture); `round` (cut to
 a circle); `credit`; `videos`, each `{id, title}` for YouTube or `{src, label}` for a file in `static/`.
@@ -237,7 +244,7 @@ open the dish, then choose: "Start cooking" is the app as always, "Cook in AR" i
   in height. Without the model it looks for the edges of a rim by itself, which is much less sure in a real kitchen.
 - **Voice** works in both: next, back, repeat, stop, "what does it look like", or a question, in the languages of the app.
 
-Tested in an emulated Quest 3. A headset shows the room late and misjudges distance, and Meta advises against using one near a
+Tested in an emulated Quest 3, and used on a real one to make tea, as the [demo](https://www.youtube.com/watch?v=YbUgWSBQidA) shows. A headset shows the room late and misjudges distance, and Meta advises against using one near a
 stove, so take it off to lift, blend or carry anything hot, and never rely on the cameras alone. The hand model is the generic hand
 of the WebXR input profiles ([licence](static/xr/hand-LICENSE.txt)).
 
